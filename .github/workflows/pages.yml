@@ -67,6 +67,8 @@ jobs:
           node ml-dev/filmos/web/pagetest.mjs site || { echo "once more"; node ml-dev/filmos/web/pagetest.mjs site; }
       - name: The install page writes a camera's zip onto a card
         run: node ml-dev/filmos/web/installtest.mjs site
+      - name: The page's text is all there, in English and in Thai
+        run: node ml-dev/filmos/web/i18ntest.mjs site
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site

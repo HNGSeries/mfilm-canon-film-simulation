@@ -21,7 +21,7 @@ The camera side is free and open, for everyone.
 [![Threads](https://img.shields.io/badge/Threads-%40mfilm.official-3b352f?logo=threads&logoColor=white)](https://www.threads.com/@mfilm.official)
 [![X](https://img.shields.io/badge/X-%40mfilm__official-3b352f?logo=x&logoColor=white)](https://x.com/mfilm_official)
 
-**English** · [ภาษาไทย](README.th.md) · [Films](#68-films) · [Cameras](#cameras) · [Darkrooms](#develop-on-your-computer-darkrooms) · [Take it further](PORTING.md)
+**English** · [ภาษาไทย](README.th.md) · [Films](#68-films) · [Cameras](#cameras) · [Darkrooms](#develop-on-your-computer-darkrooms) · [FAQ](#faq) · [Take it further](PORTING.md)
 
 <br>
 
@@ -327,6 +327,29 @@ About 45 MB for Windows and 30 MB for a Mac.
 
 **It updates itself.** When a new version is out it says so at the top, shows what's new, and installs it with one
 click. Keep it somewhere you can write to (on a Mac, in Applications).
+
+---
+
+## FAQ
+
+**Is it safe for my camera? Do I need to wait before taking the SD card out?**
+Magic Lantern runs from the SD card and changes nothing permanent in the camera. If the camera doesn't start with the card in, take the battery and card out and it starts normally again. Each time you take the card out: switch the camera off, open the card door, and wait for the card light to blink and go out (or **5 seconds**, even if it doesn't blink). Opening the door wakes Canon's firmware briefly; pulling the card sooner can hang the camera and drain its battery (take the battery out and put it back to recover).
+
+**How do I uninstall M-Film and go back to Canon's camera?**
+Format the card in the camera. To stop the camera looking for Magic Lantern completely, run `ML-SETUP.FIR` again from *Firmware ver.* and choose to remove the boot flag.
+
+- **EOS 1300D:** connect to `mlinstall` and choose **Disable Boot Disk** instead.
+- **EOS M2:** **don't format the card** (it must keep its boot flags, and M-Film's zip has no `ML-SETUP.FIR`). Delete `autoexec.bin` and the `ML` folder from the card and copy your original files back.
+
+Full steps: [TESTING.md — Remove it](TESTING.md#4-remove-it).
+
+**What's the difference between developing in the camera and in Darkrooms?**
+Both use the same developing pipeline and colour tables, so a roll comes out in the same colours, and your RAWs stay on the card either way.
+
+- **In-camera darkroom:** free and unlimited, no computer needed, but slower and uses camera battery. Develops up to **2592 × 1728 (4.5 MP)** on an 18 MP camera.
+- **Darkrooms (with an S):** our companion desktop app for Windows and macOS — **not** the unrelated "Darkroom" photo editor. Develops fast at full RAW resolution (**5184 × 3456 / 18 MP** on an 18 MP camera) with EXIF and contact sheets. Free for **1 roll a day** (up to 36 frames) with a Google account, or unlimited with Darkrooms Full.
+
+Download it directly here: **[Darkrooms (with an S) — Latest Release](https://github.com/HNGSeries/Darkrooms-app/releases/latest)**.
 
 ---
 
