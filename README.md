@@ -333,13 +333,13 @@ click. Keep it somewhere you can write to (on a Mac, in Applications).
 ## FAQ
 
 **Is it safe for my camera? Do I need to wait before taking the SD card out?**
-Magic Lantern runs from the SD card and changes nothing permanent in the camera. If the camera doesn't start with the card in, take the battery and card out and it starts normally again. Each time you take the card out: switch the camera off, open the card door, and wait for the card light to blink and go out (or **5 seconds**, even if it doesn't blink). Opening the door wakes Canon's firmware briefly; pulling the card sooner can hang the camera and drain its battery (take the battery out and put it back to recover).
+Magic Lantern runs from the SD card and changes nothing permanent in the camera. If the camera doesn't start with the card in, take the battery and card out and it starts normally again. Each time you take the card out: switch the camera off, open the card door, and wait for the card light to blink and go out (or **5 seconds**, even if it doesn't blink). Opening the door wakes Canon's firmware briefly; pulling the card sooner can hang the camera and drain its battery (take the battery out and put it back to recover). Still, it is software on your camera at your own risk: keep a charged battery, and don't try it in the middle of a shoot.
 
 **How do I uninstall M-Film and go back to Canon's camera?**
 Format the card in the camera. To stop the camera looking for Magic Lantern completely, run `ML-SETUP.FIR` again from *Firmware ver.* and choose to remove the boot flag.
 
 - **EOS 1300D:** connect to `mlinstall` and choose **Disable Boot Disk** instead.
-- **EOS M2:** **don't format the card** (it must keep its boot flags, and M-Film's zip has no `ML-SETUP.FIR`). Delete `autoexec.bin` and the `ML` folder from the card and copy your original files back.
+- **EOS M2:** **don't format the card** (it must keep its boot flags, and M-Film's zip has no `ML-SETUP.FIR`). Delete `autoexec.bin` and the `ML` folder from the card. To go back to the Magic Lantern you had before M-Film, copy back the files you kept when you installed it.
 
 Full steps: [TESTING.md — Remove it](TESTING.md#4-remove-it).
 
