@@ -162,9 +162,23 @@ static void dbg(const char *fmt, ...)
 #else
 #define FOS_LV_ONLY 0
 #endif
+/* Movie mode as the film OS sees it. On the 50D the movie switch is a menu
+ * setting (Live View function settings -> Movie display): once it is on,
+ * is_movie_mode() is true for every LiveView frame, recording or not, so the
+ * HUD never drew there (#211). Only a recording keeps the screen from the film
+ * OS on the 50D. Canon's settings (expsim_step) still follow is_movie_mode(). */
+static int film_movie_mode()
+{
+#ifdef CONFIG_50D
+    return RECORDING ? 1 : 0;
+#else
+    return is_movie_mode();
+#endif
+}
+
 static int shooting_screen()
 {
-    return (lv || !FOS_LV_ONLY) && display_idle() && !is_movie_mode();
+    return (lv || !FOS_LV_ONLY) && display_idle() && !film_movie_mode();
 }
 
 /* Canon's screen is held while the HUD or the plate is up (hud_step), so
@@ -183,8 +197,8 @@ static int shooting_screen()
 #define FOS_TWO_DIALS 0
 #endif
 
-#define DBG_STATE(what) dbg("%s: ml=%d lv=%d idle=%d movie=%d mode=%d gui=%d", what, \
-                            ml_started, lv, display_idle(), is_movie_mode(), shooting_mode, CURRENT_GUI_MODE)
+#define DBG_STATE(what) dbg("%s: ml=%d lv=%d idle=%d movie=%d/%d mode=%d gui=%d", what, \
+                            ml_started, lv, display_idle(), film_movie_mode(), is_movie_mode(), shooting_mode, CURRENT_GUI_MODE)
 
 /* ---------------------------------------------------------------- log file */
 
@@ -771,7 +785,7 @@ static void film_ui_close()
      * show between ours (#19, #64). hud_step gives it back if ours doesn't
      * come; Canon's menu (AFTER_CANON_MENU) gets it now. */
     canon_handover = 0;
-    if (HUD_HOLDS && hud_enabled && roll_loaded && DISPLAY_IS_ON && !is_movie_mode() && !(ui_after & AFTER_CANON_MENU))
+    if (HUD_HOLDS && hud_enabled && roll_loaded && DISPLAY_IS_ON && !film_movie_mode() && !(ui_after & AFTER_CANON_MENU))
     {
         canon_gui_disable_front_buffer();
         clrscr();
@@ -1536,7 +1550,7 @@ static volatile int hud_showing = 0;    /* HUD drawn on the LiveView screen */
 
 static int hud_visible()
 {
-    return hud_enabled && roll_loaded && lv && display_idle() && !is_movie_mode() && !ui_running;
+    return hud_enabled && roll_loaded && lv && display_idle() && !film_movie_mode() && !ui_running;
 }
 
 /* a DSLR shooting through the viewfinder: the back screen shows Canon's
@@ -1544,7 +1558,7 @@ static int hud_visible()
 static int plate_visible()
 {
     return !FOS_LV_ONLY && hud_enabled && roll_loaded && !lv && display_is_on() && display_idle()
-        && !is_movie_mode() && !ui_running;
+        && !film_movie_mode() && !ui_running;
 }
 
 /* Magic Lantern's own LiveView overlays never draw: the film OS (or
@@ -1804,7 +1818,7 @@ static void hud_step()
     if (visible * 2 + plate != was_visible)
     {
         dbg("hud: visible %d plate %d (enabled %d roll %d lv %d movie %d ui %d)",
-            visible, plate, hud_enabled, roll_loaded, lv, is_movie_mode(), ui_running);
+            visible, plate, hud_enabled, roll_loaded, lv, film_movie_mode(), ui_running);
         was_visible = visible * 2 + plate;
         hud_all_stale();                    /* someone else's screen was there */
     }
