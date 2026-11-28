@@ -104,6 +104,7 @@ const STR = {
 };
 
 const TESTING_MD = 'https://github.com/HNGSeries/mfilm-canon-film-simulation/blob/main/TESTING.md';
+const DARKROOMS_DL = 'https://github.com/HNGSeries/Darkrooms-app/releases/latest';
 
 // the sections under the camera (index.html, js/sections.js)
 Object.assign(STR.en, {
@@ -144,9 +145,9 @@ Object.assign(STR.en, {
   'get.btn': 'Download: pay what you want',
   'faq.t': 'Questions',
   'faq.1.q': 'Can it break my camera?',
-  'faq.1.a': 'Magic Lantern runs from the card and changes nothing permanent in the camera. The worst that usually happens is that the camera doesn\'t start with the card in: take the battery and the card out, and it starts normally again. Still, it is software on your camera at your own risk: keep a charged battery, and don\'t try it in the middle of a shoot.',
-  'faq.2.q': 'How do I go back to Canon\'s camera?',
-  'faq.2.a': `Format the card in the camera. To stop the camera looking for Magic Lantern at all, run ML-SETUP.FIR again from Firmware ver. and remove the boot flag. On the 1300D, connect it to mlinstall and choose Disable Boot Disk instead. On the EOS M2, don't format the card: it has to keep its boot flags, and M-Film's zip has no ML-SETUP.FIR to put them back, or to remove the camera's boot flag (<a class="link" href="${TESTING_MD}#canon-eos-m2">TESTING.md</a>).`,
+  'faq.1.a': 'Magic Lantern runs from the card and changes nothing permanent in the camera. The worst that usually happens is that the camera doesn\'t start with the card in: take the battery and the card out, and it starts normally again. When taking the card out, switch the camera off, open the card door, and wait for the card light to blink and go out (or 5 seconds, even if it doesn\'t blink): pulling it sooner can hang the camera and drain its battery (take the battery out and put it back). Still, it is software on your camera at your own risk: keep a charged battery, and don\'t try it in the middle of a shoot.',
+  'faq.2.q': 'How do I uninstall it and go back to Canon\'s camera?',
+  'faq.2.a': `Format the card in the camera. To stop the camera looking for Magic Lantern at all, run ML-SETUP.FIR again from Firmware ver. and remove the boot flag. On the 1300D, connect it to mlinstall and choose Disable Boot Disk instead. On the EOS M2, don't format the card: it has to keep its boot flags, and M-Film's zip has no ML-SETUP.FIR to put them back or remove the camera's boot flag — delete autoexec.bin and the ML folder from the card instead (<a class="link" href="${TESTING_MD}#canon-eos-m2">TESTING.md</a>).`,
   'faq.3.q': 'Is it really free?',
   'faq.3.a': 'The camera side is free and open source (GPL-2.0), and its darkroom is free and unlimited. You can pay what you want for the download, $0 included. Darkrooms, the desktop program, is free for a roll a day.',
   'faq.4.q': 'Can I shoot JPEG?',
@@ -155,6 +156,8 @@ Object.assign(STR.en, {
   'faq.5.a': `Finish and develop the roll, copy your photos off, format the card in the camera, unzip the new version onto it and run Firmware ver. → update again. Don't unzip a new version over the old one. On the <a class="link" href="${TESTING_MD}#canon-eos-1300d">1300D</a>, choose Write card boot flags in mlinstall again in place of Firmware ver. → update. On the EOS M2, don't format the card or run Firmware ver. → update: follow <a class="link" href="${TESTING_MD}#canon-eos-m2">its steps in TESTING.md</a>.`,
   'faq.6.q': 'My camera isn\'t in the list.',
   'faq.6.a': 'M-Film needs Magic Lantern, which is mature on DIGIC 4 and 5 cameras. On newer ones (200D, 80D, M50, the R series) Magic Lantern itself is still experimental.',
+  'faq.7.q': 'In-camera darkroom vs Darkrooms on a computer: what\'s the difference?',
+  'faq.7.a': `Both develop the same way and use the same colour tables, so a roll comes out in the same colours, and your RAWs stay on the card either way. The camera's own darkroom is free and unlimited, but slower, uses camera battery, and develops up to 2592 × 1728 (4.5 MP on an 18 MP camera). <b>Darkrooms</b> (with an S — the companion desktop app, not the unrelated "Darkroom" photo editor) develops fast on Windows or Mac at full RAW resolution (5184 × 3456 on an 18 MP camera): free for 1 roll a day (up to 36 frames) with a Google account, or unlimited with Darkrooms Full. Download it directly from <a class="link" href="${DARKROOMS_DL}">Darkrooms' releases page</a>.`,
   'foot.tag': 'Your Canon, shot like film.', 'foot.project': 'Project', 'foot.releases': 'Releases',
   'foot.test': 'Test a camera', 'foot.issue': 'Report a problem', 'foot.more': 'More',
   'foot.manual': 'Manual (Thai)', 'foot.privacy': 'Darkrooms privacy', 'foot.coffee': 'Buy the developer a coffee', 'foot.follow': 'Follow',
@@ -197,9 +200,9 @@ Object.assign(STR.th, {
   'get.btn': 'ดาวน์โหลด: จ่ายเท่าไหร่ก็ได้',
   'faq.t': 'คำถามที่พบบ่อย',
   'faq.1.q': 'กล้องจะพังไหม?',
-  'faq.1.a': 'Magic Lantern รันจากการ์ด ไม่แก้อะไรในกล้องแบบถาวร อย่างแย่ที่สุดที่มักเจอคือเปิดกล้องไม่ขึ้นตอนใส่การ์ด ให้ถอดแบตและการ์ดออก กล้องก็กลับมาเปิดได้ปกติ แต่ก็เป็นซอฟต์แวร์บนกล้องที่ใช้ตามความเสี่ยงของคุณเอง ชาร์จแบตให้เต็ม และอย่าลองระหว่างงานถ่ายจริง',
-  'faq.2.q': 'อยากกลับไปใช้กล้อง Canon แบบเดิม ทำยังไง?',
-  'faq.2.a': `ฟอร์แมตการ์ดในกล้อง ถ้าไม่ให้กล้องหา Magic Lantern อีกเลย ให้รัน ML-SETUP.FIR อีกครั้งจาก Firmware ver. แล้วเลือกลบ boot flag ส่วน 1300D ให้ต่อกล้องกับ mlinstall แล้วกด Disable Boot Disk แทน ส่วน EOS M2 อย่าฟอร์แมตการ์ด เพราะการ์ดต้องมี boot flag อยู่ และใน zip ของ M-Film ไม่มี ML-SETUP.FIR ไว้ใส่คืน หรือลบ boot flag ของกล้อง (<a class="link" href="${TESTING_MD}#canon-eos-m2">TESTING.md</a>)`,
+  'faq.1.a': 'Magic Lantern รันจากการ์ด ไม่แก้อะไรในกล้องแบบถาวร อย่างแย่ที่สุดที่มักเจอคือเปิดกล้องไม่ขึ้นตอนใส่การ์ด ให้ถอดแบตและการ์ดออก กล้องก็กลับมาเปิดได้ปกติ ตอนถอดการ์ดออก ให้ปิดกล้อง เปิดฝาช่องการ์ด แล้วรอให้ไฟการ์ดกะพริบแล้วดับก่อน (หรือรอ 5 วินาที แม้ไฟไม่กะพริบ) ถ้าดึงออกเร็วกว่านั้น กล้องอาจค้างและกินแบต (ถอดแบตออกแล้วใส่กลับก็หาย) แต่ก็เป็นซอฟต์แวร์บนกล้องที่ใช้ตามความเสี่ยงของคุณเอง ชาร์จแบตให้เต็ม และอย่าลองระหว่างงานถ่ายจริง',
+  'faq.2.q': 'ถอนการติดตั้งและกลับไปใช้กล้อง Canon แบบเดิมยังไง?',
+  'faq.2.a': `ฟอร์แมตการ์ดในกล้อง ถ้าไม่ให้กล้องหา Magic Lantern อีกเลย ให้รัน ML-SETUP.FIR อีกครั้งจาก Firmware ver. แล้วเลือกลบ boot flag ส่วน 1300D ให้ต่อกล้องกับ mlinstall แล้วกด Disable Boot Disk แทน ส่วน EOS M2 อย่าฟอร์แมตการ์ด เพราะการ์ดต้องมี boot flag อยู่ และใน zip ของ M-Film ไม่มี ML-SETUP.FIR ไว้ใส่คืนหรือลบ boot flag ของกล้อง ให้ลบ autoexec.bin กับโฟลเดอร์ ML ออกจากการ์ดแทน (<a class="link" href="${TESTING_MD}#canon-eos-m2">TESTING.md</a>)`,
   'faq.3.q': 'ฟรีจริงไหม?',
   'faq.3.a': 'ส่วนในกล้องฟรีและเปิดซอร์ส (GPL-2.0) ห้องมืดในกล้องใช้ได้ไม่จำกัด ตอนดาวน์โหลดจ่ายเท่าไหร่ก็ได้ รวมถึง $0 ส่วน Darkrooms บนคอมใช้ฟรีได้วันละ 1 ม้วน',
   'faq.4.q': 'ถ่ายเป็น JPEG ได้ไหม?',
@@ -208,6 +211,8 @@ Object.assign(STR.th, {
   'faq.5.a': `ถ่ายให้จบม้วนแล้วล้าง ก๊อปรูปออก ฟอร์แมตการ์ดในกล้อง แตกไฟล์เวอร์ชันใหม่ลงการ์ด แล้วกด Firmware ver. → update อีกครั้ง อย่าแตกไฟล์ใหม่ทับของเก่า ส่วน <a class="link" href="${TESTING_MD}#canon-eos-1300d">1300D</a> ให้กด Write card boot flags ใน mlinstall อีกครั้ง แทนการกด Firmware ver. → update ส่วน EOS M2 อย่าฟอร์แมตการ์ดและอย่ากด Firmware ver. → update ให้ทำตาม<a class="link" href="${TESTING_MD}#canon-eos-m2">ขั้นตอนของรุ่นนี้ใน TESTING.md</a>`,
   'faq.6.q': 'ไม่มีกล้องของฉันในรายการ',
   'faq.6.a': 'M-Film ต้องใช้ Magic Lantern ซึ่งเสถียรบนกล้อง DIGIC 4 และ 5 ส่วนรุ่นใหม่กว่า (200D, 80D, M50, ซีรีส์ R) Magic Lantern เองยังอยู่ในขั้นทดลอง',
+  'faq.7.q': 'ล้างในกล้อง กับล้างใน Darkrooms บนคอม ต่างกันยังไง?',
+  'faq.7.a': `ทั้งสองแบบล้างด้วยวิธีและตารางสีเดียวกัน ม้วนเดียวกันจึงได้สีตรงกัน และไฟล์ RAW ยังอยู่บนการ์ดครบไม่ว่าจะล้างแบบไหน ห้องมืดในกล้องใช้ฟรีไม่จำกัด แต่ช้ากว่า กินแบตกล้อง และล้างได้สูงสุด 2592 × 1728 (4.5 MP บนกล้อง 18 MP) ส่วน <b>Darkrooms</b> (มีตัว S — โปรแกรมล้างบนคอมของ M-Film คนละตัวกับแอปแต่งรูป "Darkroom") ล้างเร็วบน Windows และ Mac ได้เต็มความละเอียดของ RAW (5184 × 3456 บนกล้อง 18 MP) ใช้ฟรีวันละ 1 ม้วน (ไม่เกิน 36 รูป) ด้วยบัญชี Google หรือใช้ไม่จำกัดด้วย Darkrooms Full โหลดตรงได้ที่<a class="link" href="${DARKROOMS_DL}">หน้า release ของ Darkrooms</a>`,
   'foot.tag': 'เปลี่ยน Canon ของคุณให้ถ่ายเหมือนกล้องฟิล์ม', 'foot.project': 'โปรเจกต์', 'foot.releases': 'ทุกเวอร์ชัน',
   'foot.test': 'ช่วยทดสอบกล้อง', 'foot.issue': 'แจ้งปัญหา', 'foot.more': 'อื่นๆ',
   'foot.manual': 'คู่มือ (ภาษาไทย)', 'foot.privacy': 'ความเป็นส่วนตัวของ Darkrooms', 'foot.coffee': 'เลี้ยงกาแฟผู้พัฒนา', 'foot.follow': 'ติดตาม',
