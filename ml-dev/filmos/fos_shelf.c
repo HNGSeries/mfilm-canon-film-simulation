@@ -66,16 +66,16 @@ static struct spring sheet;
 /* loading a roll */
 static int loading, load_t;
 
-/* the film supply: what the card names, and the last refusal, which fades */
+/* the film supply: what the card names, and the last refusal, which stays until a key */
 static int sup_ok;
 static char sup_msg[64];
-static int sup_msg_at = -1;
 
 static int sheet_drawn;             /* the last frame had the sheet on it */
 
 static char baked_clock[16];
 static void bake();
 static void shelf_damage();          /* used before it is defined: the refusal damages the shelf */
+static void paint_around(int at);    /* the shelf refresh paints before it is defined */
 
 /* the sample, full screen; changing what is shown goes through black, as
  * the prints do (fos_dark.c) */
@@ -146,6 +146,12 @@ void ui_cans_exposures(int exposures)
         if (cans[i].c) fos_can_set_exposures(cans[i].c, exposures);
 }
 
+/* is that film in the bag at the exposures the chip has? Everything is, with no supply */
+static int sup_has(int film)
+{
+    return !sup_ok || fos_supply_left(fos_films[film].key, fos_exposure_choices[exp_sel]) > 0;
+}
+
 /* the films of shelf g, and the place of film on it (0 if not there) */
 static int shelf_list(int g, int film)
 {
@@ -159,19 +165,38 @@ static int shelf_list(int g, int film)
         {
             int i = (int) (r & 0xFF) - 1, seen = 0;
             for (int j = 0; j < nlist; j++) seen |= list[j] == i;
-            if (i < 0 || i >= fos_nfilms || seen) continue;
+            if (i < 0 || i >= fos_nfilms || seen || !sup_has(i)) continue;
             if (i == film) at = nlist;
             list[nlist++] = i;
         }
         return at;
     }
     for (int i = 0; i < fos_nfilms && nlist < MAX_LIST; i++)
-        if (fos_films[i].group == g)
+        if (fos_films[i].group == g && sup_has(i))
         {
             if (i == film) at = nlist;
             list[nlist++] = i;
         }
     return at;
+}
+
+/* the shelf as the bag now is: the same shelf, at the same place, without the films that went */
+static void shelf_refresh()
+{
+    int keep = target;
+    if (nlist) keep = target;
+    shelf_list(group, -1);
+    if (!nlist) target = shelf_list(fos_films[ui_roll.loaded ? ui_roll.film : 0].group, -1);
+    target = nlist ? fos_clamp(keep, 0, nlist - 1) : 0;
+    group_at[group] = target;
+    pos.x = target;
+    pos.v = 0;
+    drop.x = 0;
+    drop.v = 0;
+    paint_around(target);
+    bake();
+    ui_clobbered = 1;
+    info_film = -1;
 }
 
 /* the labels the shelf will show first, painted now rather than mid-glide */
@@ -302,7 +327,7 @@ void shelf_enter(int arg)
 {
     exp_sel = fos_clamp(fos_port_get(FS_EXP), 0, FOS_NEXP - 1);
     sup_ok = ui_ultra() ? fos_supply_load() : 0;
-    sup_msg_at = -1;
+    sup_msg[0] = 0;
     exp_prev = exp_sel;
     exp_roll.x = 1; exp_roll.v = 0;
     int film = ui_roll.loaded && ui_roll.shot < ui_roll.exposures ? ui_roll.film : fos_port_get(FS_FILM);
@@ -354,16 +379,17 @@ static void start_loading()
         int wants = fos_exposure_choices[exp_sel], left = fos_supply_left(f->key, wants);
         if (left < 0) snprintf(sup_msg, sizeof(sup_msg), "No %d-exposure %s in the supply", wants, f->name);
         else if (left == 0) snprintf(sup_msg, sizeof(sup_msg), "No %d-exposure %s left", wants, f->name);
-        else if (fos_supply_take(f->key, wants)) { sup_msg[0] = 0; }
+        else if (fos_supply_take(f->key, wants)) sup_msg[0] = 0;
         else snprintf(sup_msg, sizeof(sup_msg), "The card would not take the can");
         if (sup_msg[0])
         {
-            /* nothing loaded, nothing lost: stay on the shelf and say what the bag has */
-            sup_msg_at = ui_now;
+            /* nothing loaded, nothing lost: stay on the shelf and say what the bag has, until a
+             * key is pressed, since a message on a timer is one you can miss */
             shelf_damage();
             return;
         }
         info_film = -1;                 /* the count on the label changed */
+        shelf_refresh();                /* a film that is now empty leaves the shelf */
     }
     loading = 1;
     load_t = 0;
@@ -540,6 +566,8 @@ static void sample_draw()
 void shelf_key(int k)
 {
     if (loading) return;
+    /* a refusal is read, then gone: any key but the one that asks again takes it away */
+    if (sup_msg[0] && k != FK_SET) { sup_msg[0] = 0; shelf_damage(); }
     /* the top dial: the shelves while browsing, the wheel in the sample and the question */
     if ((sm_state != SM_OFF || asking) && (k == FK_DIAL_L || k == FK_DIAL_R))
         k = k == FK_DIAL_L ? FK_WHEEL_L : FK_WHEEL_R;
@@ -578,7 +606,7 @@ void shelf_key(int k)
                 shelf_list(g, -1);
             }
             while (!nlist && g != from);
-            target = fos_clamp(group_at[g], 0, nlist - 1);
+            target = nlist ? fos_clamp(group_at[g], 0, nlist - 1) : 0;
             pos.x = target; pos.v = 0;
             drop.x = 1; drop.v = 0;
             drop_dir = dir;
@@ -591,10 +619,12 @@ void shelf_key(int k)
             exp_prev = exp_sel;
             exp_sel = (exp_sel + (k == FK_UP ? FOS_NEXP - 1 : 1)) % FOS_NEXP;
             info_film = -1;
+            if (sup_ok) shelf_refresh();     /* the cans of that size, not of the old one */
             exp_roll.x = 0; exp_roll.v = 0;
             ui_cans_exposures(fos_exposure_choices[exp_sel]);
             break;
         case FK_SET:
+            if (!nlist) { snprintf(sup_msg, sizeof(sup_msg), "No cans at %d exposures", fos_exposure_choices[exp_sel]); shelf_damage(); break; }
             if (roll_in_progress()) asking = 1;
             else start_loading();
             break;
@@ -623,7 +653,6 @@ void shelf_key(int k)
 
 int shelf_update(int dt)
 {
-    if (sup_msg_at >= 0 && ui_now - sup_msg_at < 2600) shelf_damage();
     if (sm_state != SM_OFF) return sample_update(dt);
     int moving = 0;
     char clock[16];
@@ -901,8 +930,7 @@ static void draw_info()
     int alpha = (int) (a * 256);
     int xo = (int) (-frac * 70);
     const struct fos_film *f = &fos_films[ni];
-    int age = sup_msg_at >= 0 && sup_msg[0] ? ui_now - sup_msg_at : -1;
-    int msg = alpha == OPAQUE && age >= 0 && age < 2600;
+    int msg = sup_msg[0] != 0;
 
     if (alpha > 0)
     {
@@ -918,11 +946,6 @@ static void draw_info()
             fos_text_c(cv, &fos_font_xs, 360 + xo, BRAND_Y, sup_brand(ni, brand, sizeof(brand)), C_ACCENT, alpha, 64);
             fos_text_c(cv, &fos_font_xl, 360 + xo, NAME_Y, f->name, C_TEXT, alpha, 0);
             if (!msg) fos_text_c(cv, &fos_font_sm, 360 + xo, DESC_Y, f->desc, C_TEXT2, alpha, 0);
-        }
-        if (msg)
-        {
-            int ma = age < 2200 ? OPAQUE : (int) ((2600 - age) * 256 / 400);
-            fos_text_cfit(cv, &fos_font_sm, 360 + xo, DESC_Y, sup_msg, C_RED, ma, 0, FOS_BIG(FOS_W, 640));
         }
         char b[16];
         snprintf(b, sizeof(b), "%d", f->box_iso);
@@ -979,8 +1002,28 @@ static void draw_loading()
     }
 }
 
+/* the bag has nothing at these exposures: the shelf has no canisters to show */
+static void draw_empty()
+{
+    ui_clobbered = 0;
+    ui_damage_all();
+    ui_bg_restore(0, 0, FOS_W, FOS_H);
+    fos_text_c(cv, &fos_font_xl, 360, NAME_Y - 16, "The bag is empty", C_TEXT, OPAQUE, 0);
+    fos_text_cfit(cv, &fos_font_sm, 360, DESC_Y - 4, sup_msg[0] ? sup_msg : "No cans at these exposures.",
+                  C_TEXT2, OPAQUE, 0, FOS_BIG(FOS_W, FOS_W - 80));
+}
+
+/* a refusal, over whatever the label is doing */
+static void draw_refusal()
+{
+    if (!sup_msg[0]) return;
+    fos_text_cfit(cv, &fos_font_sm, 360, DESC_Y, sup_msg, C_RED, OPAQUE, 0, FOS_BIG(FOS_W, 640));
+}
+
 void shelf_draw()
 {
+    /* a refusal is drawn over the shelf whatever the label is doing */
+
     if (sm_state != SM_OFF)
     {
         sample_draw();
@@ -989,6 +1032,13 @@ void shelf_draw()
     if (loading)
     {
         draw_loading();
+        return;
+    }
+    if (!nlist)
+    {
+        draw_empty();
+        draw_sheet();
+        sheet_drawn = sheet.x > 0;
         return;
     }
     if (ui_clobbered || sheet.x > 0 || sheet_drawn)
@@ -1007,6 +1057,7 @@ void shelf_draw()
     draw_canisters(0, 1, 0, 0);
     draw_dot_marker();
     draw_info();
+    draw_refusal();
     draw_sheet();
     sheet_drawn = sheet.x > 0;
 }

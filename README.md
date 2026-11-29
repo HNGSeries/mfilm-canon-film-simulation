@@ -147,8 +147,10 @@ asks, and remembers) or in *Settings → Print size*:
 
 - **Basic:** shoot, then develop. Stop early with *Finish roll* on the roll's page (the first row of Home).
 - **Realistic:** like a real film camera. Rewind the roll before it can be developed.
-- **Ultra:** as Realistic, and the shelf loads only the film a file on the card says you have. A can is spent
-  when you load it, and the shelf shows how many are left and refuses a can you have not got.
+- **Ultra:** as Realistic, and the shelf shows only the film a file on the card says you have, at the size
+  the exposures chip has. A can is spent when you load it, the label says how many are left, a film whose cans
+  are gone leaves the shelf, and a shelf with nothing at that size says the bag is empty rather than showing
+  cans you cannot load.
 - Either way the roll is the same on the card, so Darkrooms reads both.
 
 ### The film you have
