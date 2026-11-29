@@ -66,6 +66,10 @@ expect "Adobe RGB: frame 4 found"           "roll 007 frame 4 developed"
 expect "9999 wrap: all four RAWs"           "roll 008 (gold200): 4 frames, 4 RAW files"
 reject "9999 wrap: nothing missing"         "roll 008 frame [0-9]+: (no RAW|shot as JPEG)"
 for f in 1 2 3 4; do expect "9999 wrap: frame $f developed" "roll 008 frame $f developed"; done
+# Canon shot into a folder another device left (100DMCR6), the log is in 100CANON: found there (#220)
+expect "Another device's folder: all three RAWs" "roll 013 (portra800): 3 frames, 3 RAW files"
+reject "Another device's folder: nothing missing" "roll 013 frame [0-9]+: (no RAW|shot as JPEG)"
+for f in 1 2 3; do expect "Another device's folder: frame $f developed" "roll 013 frame $f developed"; done
 
 # Delete roll, on the card just developed: the files that go are exactly
 # the ones listed, and nothing else changes. (The rolls were developed at the
@@ -138,11 +142,12 @@ n=$(find out/cardl/DCIM/OCT1003 -name '*.JPG' | wc -l | tr -d ' ')
 [ "$n" = 4 ] && echo "ok    Long names fail: 4 JPEGs in OCT1003" || { echo "FAIL  Long names fail: $n JPEGs in OCT1003"; fail=1; }
 n=$(long_dirs out/cardl)
 [ "$n" = 0 ] && echo "ok    Long names fail: no empty long folders" || { echo "FAIL  Long names fail: $n long folders left"; fail=1; }
-# and a camera that can't remove a folder either: one left for each roll, not one more each time
+# and a camera that can't remove a folder either: one left for each roll (6, 7, 8 and 13), not one
+# more each time
 CARD=out/cardl ./mkcard.sh --problems >/dev/null
 for i in 1 2; do FOS_CARD=out/cardl/ FOS_LONG_DIRS_EMPTY=1 FOS_NO_RMDIR=1 "$sim" scenes/darkroom_problems.txt - >> "$log" 2>&1; done
 n=$(long_dirs out/cardl)
-[ "$n" = 3 ] && echo "ok    Long names fail, no folder removal: 3 left" || { echo "FAIL  Long names fail, no folder removal: $n left, not 3"; fail=1; }
+[ "$n" = 4 ] && echo "ok    Long names fail, no folder removal: 4 left" || { echo "FAIL  Long names fail, no folder removal: $n left, not 4"; fail=1; }
 # there, Delete roll still takes every file of the whole roll (008) and its
 # logs: only the folders stay, empty
 dcard=out/cardl FOS_NO_RMDIR=1 deletes "Delete roll, no folder removal: every file" delete_whole \

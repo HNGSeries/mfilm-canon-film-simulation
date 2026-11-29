@@ -87,6 +87,9 @@ if [ "${1:-}" = "--problems" ]; then
     roll 7 ektar100  12 4 "2026-10-02 09:00" adobe
     rm "$DIR/_MG_0506.CR2"                                  # frame 2: deleted on the camera
     wrap_roll 8 gold200 "2026-10-03 09:00"
+    # a folder another device left on the card, 100DMCR6: Canon shot into it, the log is in 100CANON (#220)
+    roll 13 portra800 36 3 "2026-09-30 09:00" adobe
+    mkdir -p "$CARD/DCIM/100DMCR6" && mv "$DIR"/_MG_05{09,10,11}.CR2 "$CARD/DCIM/100DMCR6/"
 elif [ "${1:-}" = "--gone" ]; then
     # a roll shot on a film that has since left the shelf (the cinema print films, #126), and one that hasn't
     file=600

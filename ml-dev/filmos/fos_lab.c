@@ -530,9 +530,55 @@ static void *try_frame_prefixes(char *path)
     return f;
 }
 
+/* Canon writes into a DCIM folder that was on the card already when its
+ * number is the one it is on, whatever its five letters (100DMCR6, left by
+ * another device), while the log names Magic Lantern's 100CANON (#220). A
+ * frame that isn't in the log's folder is looked for in the card's other
+ * folders of the same number; path then names the one it is in. Only the
+ * same number: in another one the same file number is another picture. */
+#define SAME_NUMBER_MAX 8
+struct same_number { const char *num; int n; char names[SAME_NUMBER_MAX][9]; };
+
+static int same_number_entry(void *ctx, const char *name, int is_dir)
+{
+    struct same_number *s = ctx;
+    if (is_dir && strlen(name) == 8 && !strncmp(name, s->num, 3) && s->n < SAME_NUMBER_MAX)
+        memcpy(s->names[s->n++], name, 9);
+    return 1;
+}
+
+static void *try_same_number_folders(char *path)
+{
+    char *dcim = strstr(path, "DCIM/");
+    if (!dcim) return 0;
+    char *folder = dcim + 5;                            /* NNNxxxxx/name */
+    if (strlen(folder) < 10 || folder[8] != '/' || folder[0] < '1' || folder[0] > '9') return 0;
+    char was[9], num[4], dir[64];
+    memcpy(was, folder, 8); was[8] = 0;
+    memcpy(num, folder, 3); num[3] = 0;
+    int len = (int) (folder - path);                    /* the card and "DCIM/" */
+    if (len >= (int) sizeof(dir)) return 0;
+    memcpy(dir, path, len - 1); dir[len - 1] = 0;       /* ...DCIM, without the '/' */
+    struct same_number s;
+    memset(&s, 0, sizeof(s));
+    s.num = num;
+    fos_port_list(dir, same_number_entry, &s);
+    for (int i = 0; i < s.n; i++)
+    {
+        if (!strcmp(s.names[i], was)) continue;
+        memcpy(folder, s.names[i], 8);
+        void *f = try_frame_prefixes(path);
+        if (f) return f;
+    }
+    memcpy(folder, was, 8);
+    return 0;
+}
+
 static void *open_frame_file(char *path)
 {
     void *f = try_frame_prefixes(path);
+    if (f) return f;
+    f = try_same_number_folders(path);
     if (f) return f;
 
     /* If not found on original card, check alternate card ('A' <-> 'B') */
@@ -545,6 +591,7 @@ static void *open_frame_file(char *path)
         else if (orig_drive == 'b') path[0] = 'a';
 
         f = try_frame_prefixes(path);
+        if (!f) f = try_same_number_folders(path);
         if (f)
         {
             /* Found on alternate card! Keep path[0] updated to the working card */
