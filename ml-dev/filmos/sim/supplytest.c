@@ -129,6 +129,63 @@ int main()
     ok(took == 0, "a card that will not take the record gives the can back");
     ok(fos_supply_left("portra400", 36) == 1, "so the can is still there");
 
+    /* a roll in the camera spends a can, with no frame shot: the roll is the record, not the button */
+    clean_card();
+    {
+        char line[128];
+        snprintf(line, sizeof(line), "v1\n%s 36 2\n", fos_films[0].key);
+        write_file("FILMSUP.TXT", line);
+    }
+    ok(fos_supply_load() == 1, "the list is read for the roll");
+    struct fos_roll r;
+    memset(&r, 0, sizeof(r));
+
+    /* the camera starts with that roll already in it: loaded before this bag was in charge */
+    fos_supply_mode(1);
+    r.loaded = 1; r.number = 7; r.film = 0; r.exposures = 36;
+    fos_supply_watch(&r);
+    ok(fos_supply_remaining() == 2, "a roll that was in the camera already is not charged for");
+    fos_supply_watch(&r);
+    ok(fos_supply_remaining() == 2, "and is not charged for on looking again");
+
+    /* a roll loaded now */
+    r.number = 8;
+    fos_supply_watch(&r);
+    ok(fos_supply_remaining() == 1, "a roll loaded now is charged");
+    ok(r.shot == 0, "and it was charged for a roll with no frame shot");
+    fos_supply_watch(&r);
+    ok(fos_supply_remaining() == 1, "the same roll is charged once only");
+    ok(fos_supply_load() == 1 && fos_supply_left(fos_films[0].key, 36) == 1, "and the card says so");
+
+    r.number = 9;
+    fos_supply_watch(&r);
+    ok(fos_supply_remaining() == 0, "the second can goes with the second roll");
+    r.number = 10;
+    fos_supply_watch(&r);
+    ok(fos_supply_remaining() == 0, "a third roll finds nothing to charge and does not fail");
+
+    /* changing the mode forgives the roll in the camera: it was loaded under the other rule */
+    fos_supply_mode(0);
+    clean_card();
+    {
+        char line[128];
+        snprintf(line, sizeof(line), "v1\n%s 36 1\n", fos_films[0].key);
+        write_file("FILMSUP.TXT", line);
+    }
+    ok(fos_supply_load() == 1, "the list is read after the mode changed");
+    fos_supply_mode(1);
+    memset(&r, 0, sizeof(r));
+    r.loaded = 1; r.number = 11; r.film = 0; r.exposures = 36;
+    fos_supply_watch(&r);
+    ok(fos_supply_remaining() == 1, "back in Ultra with a roll loaded, nothing is charged");
+
+    /* a film the bag has never had is loaded without a charge */
+    memset(&r, 0, sizeof(r));
+    r.loaded = 1; r.number = 20; r.film = 1; r.exposures = 36;      /* a film the list does not name */
+    fos_supply_watch(&r);
+    fos_supply_watch(&r);
+    ok(fos_supply_remaining() == 1, "another film's roll charges nothing");
+
     if (failures) { printf("supplytest: %d failed\n", failures); return 1; }
     printf("supplytest: all passed\n");
     return 0;

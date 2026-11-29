@@ -1332,14 +1332,51 @@ static int sup_write(void)
     return ok;
 }
 
-int fos_supply_take(const char *key, int exposures)
+static int sup_i_take(int i);
+
+/* the roll the bag was last charged for, and whether the shelf has been seen since the mode changed */
+static int sup_seen, sup_charged, sup_mode = -1;
+
+/* A roll is in the camera, and the bag is charged for it: a film that is loaded has left the bag whether
+ * or not a frame is ever shot, which is what a real camera does with a canister. Called wherever the UI
+ * has just read the port's roll, so the charge follows the roll itself rather than the button that loaded
+ * it, and a roll number is charged once. The first roll seen after a start, or after the mode changed, is
+ * taken as already charged: it was loaded before this bag was in charge, so its can was spent then. */
+void fos_supply_watch(const struct fos_roll *r)
 {
-    int i = sup_index(key, exposures);
-    if (i < 0 || sup[i].used >= sup[i].cans) return 0;
+    if (!r->loaded) { sup_seen = 1; sup_charged = 0; return; }
+    if (!sup_seen) { sup_seen = 1; sup_charged = r->number; return; }
+    if (r->number == sup_charged) return;
+    sup_charged = r->number;
+    if (!sup_n || r->film < 0 || r->film >= fos_nfilms) return;
+    int i = sup_index(fos_films[r->film].key, r->exposures);
+    if (i < 0) return;                              /* a film the bag never had: nothing to charge */
+    if (sup_i_take(i)) return;
+    fos_port_log("supply: a roll was loaded with no can left to charge");
+}
+
+/* the film mode as the shelf sees it: changing it, in either direction, means the roll in the camera
+ * was loaded under the other rule, so it is not charged */
+void fos_supply_mode(int ultra)
+{
+    if (ultra == sup_mode) return;
+    sup_mode = ultra;
+    sup_seen = 0;
+    sup_charged = 0;
+}
+
+static int sup_i_take(int i)
+{
+    if (i < 0 || i >= sup_n || sup[i].used >= sup[i].cans) return 0;
     sup[i].used++;
     if (sup_write()) return 1;
     sup[i].used--;                  /* a card that will not take it gives the can back */
     return 0;
+}
+
+int fos_supply_take(const char *key, int exposures)
+{
+    return sup_i_take(sup_index(key, exposures));
 }
 
 void fos_supply_reset(void)

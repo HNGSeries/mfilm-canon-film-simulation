@@ -207,6 +207,8 @@ int  fos_supply_left(const char *key, int exposures);   /* cans left, -1: the li
 int  fos_supply_take(const char *key, int exposures);   /* 1: a can taken and written down */
 int  fos_supply_remaining(void);                /* cans left over the whole list */
 void fos_supply_reset(void);                    /* forget what was taken, as a new order would */
+void fos_supply_watch(const struct fos_roll *r); /* charge the bag for the roll the camera now holds */
+void fos_supply_mode(int ultra);                /* the mode changed: the roll in the camera is not charged */
 void fos_port_roll(struct fos_roll *r);
 int  fos_port_get(int setting);
 void fos_port_set(int setting, int value);

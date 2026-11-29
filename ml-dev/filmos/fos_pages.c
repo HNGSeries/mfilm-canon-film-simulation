@@ -153,6 +153,7 @@ static void home_bake()
 void home_enter(int arg)
 {
     fos_port_roll(&ui_roll);
+    fos_supply_watch(&ui_roll);
     home_layout(arg);
     home_hl.x = home_sel; home_hl.v = 0;
     home_t = home_spun = 0;
@@ -1144,6 +1145,7 @@ static void roll_bake()
 void roll_enter(int arg)
 {
     fos_port_roll(&ui_roll);
+    fos_supply_watch(&ui_roll);
     dial.x = -1.5f; dial.v = 0;     /* from "S", like a fresh counter */
     roll_sheet_drawn = 0;
     asking_rewind = arg == 1 && ui_roll.loaded;     /* the roll has just been finished */
@@ -1198,6 +1200,7 @@ int roll_update(int dt)
         if (rewind_t > 1500)
         {
             fos_port_roll(&ui_roll);
+    fos_supply_watch(&ui_roll);
             if (rewind_then)
             {
                 dark_queue_clear();

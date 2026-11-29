@@ -326,8 +326,11 @@ static void contact_shadow(int cx, int y, int rx, int ry, int strength)
 void shelf_enter(int arg)
 {
     exp_sel = fos_clamp(fos_port_get(FS_EXP), 0, FOS_NEXP - 1);
+    fos_supply_mode(ui_ultra());
     sup_ok = ui_ultra() ? fos_supply_load() : 0;
     sup_msg[0] = 0;
+    fos_port_roll(&ui_roll);
+    fos_supply_watch(&ui_roll);         /* a roll loaded elsewhere is charged here */
     exp_prev = exp_sel;
     exp_roll.x = 1; exp_roll.v = 0;
     int film = ui_roll.loaded && ui_roll.shot < ui_roll.exposures ? ui_roll.film : fos_port_get(FS_FILM);
@@ -377,10 +380,10 @@ static void start_loading()
     {
         const struct fos_film *f = &fos_films[list[target]];
         int wants = fos_exposure_choices[exp_sel], left = fos_supply_left(f->key, wants);
+        /* the can is charged when the roll appears, not here: this only says whether there is one */
         if (left < 0) snprintf(sup_msg, sizeof(sup_msg), "No %d-exposure %s in the supply", wants, f->name);
         else if (left == 0) snprintf(sup_msg, sizeof(sup_msg), "No %d-exposure %s left", wants, f->name);
-        else if (fos_supply_take(f->key, wants)) sup_msg[0] = 0;
-        else snprintf(sup_msg, sizeof(sup_msg), "The card would not take the can");
+        else sup_msg[0] = 0;
         if (sup_msg[0])
         {
             /* nothing loaded, nothing lost: stay on the shelf and say what the bag has, until a
@@ -405,6 +408,7 @@ static void start_loading()
     fos_port_set(FS_RECENT, (int) now);
     fos_port_action(FA_LOAD, list[target], exp_sel);
     fos_port_roll(&ui_roll);
+    fos_supply_watch(&ui_roll);
 }
 
 /* what the next frame changes: the whole screen while the sheet or the

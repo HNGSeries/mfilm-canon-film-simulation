@@ -192,6 +192,7 @@ static void dark_hints()
 void dark_enter(int arg)
 {
     fos_port_roll(&ui_roll);
+    fos_supply_watch(&ui_roll);
     dark_mem();
     rescan();
     if (dm) memset(marked, 0, sizeof(marked));
