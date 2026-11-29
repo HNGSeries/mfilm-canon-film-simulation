@@ -69,6 +69,16 @@ _Avoid_: accurate, calibrated, verified, no reference yet
 A run of frames shot on one film stock, up to the roll's length.
 _Avoid_: session, album
 
+**Film mode**:
+How real the camera behaves about film. **Basic** develops a finished roll; **Realistic** rewinds it first, as a
+film camera does; **Ultra** rewinds it first and loads only the film the card says is in the supply.
+_Avoid_: difficulty, simulation level
+
+**Film supply**:
+The film a card carries in Ultra: `ML/FILMSUP.TXT` names a film, a can size and how many cans, and
+`ML/FILMSUP.USE`, written by the camera, says how many have been spent. One rolling of it is one **can**.
+_Avoid_: bag, inventory, stock list
+
 **Loading a roll**:
 Choosing a film stock and starting a roll. Where the camera allows it, the camera takes on the film stock's ISO, white balance and picture style. Where it doesn't, the look comes only when the roll is developed, and each frame keeps the white balance the camera was on.
 _Avoid_: applying a film, selecting a preset

@@ -1145,7 +1145,7 @@ void fos_can_draw(struct fos_canvas *cv, struct fos_can *c, const struct fos_can
 
 /* ---------------------------------------------------------------- the film you have */
 
-/* The third film mode, Ultra-realistic, gives the shelf only what the card says is in the bag.
+/* The third film mode, Ultra-realistic, gives the shelf only what the card says is in the supply.
  * ML/FILMSUP.TXT is written by the desktop developer and names a film by the key FOSFILMS.BIN
  * uses, the exposures of one can, and how many cans there are of it:
  *
@@ -1308,7 +1308,7 @@ int fos_supply_left(const char *key, int exposures)
     return i < 0 ? -1 : sup[i].cans - sup[i].used;
 }
 
-/* the can sizes the bag has left of one film, the largest first, as the chip orders them; returns how
+/* the can sizes the supply has left of one film, the largest first, as the chip orders them; returns how
  * many were written, up to max */
 int fos_supply_sizes(const char *key, int *out, int max)
 {
@@ -1357,14 +1357,14 @@ static int sup_write(void)
 
 static int sup_i_take(int i);
 
-/* the roll the bag was last charged for, and whether the shelf has been seen since the mode changed */
+/* the roll the supply was last charged for, and whether the shelf has been seen since the mode changed */
 static int sup_seen, sup_charged, sup_mode = -1;
 
-/* A roll is in the camera, and the bag is charged for it: a film that is loaded has left the bag whether
+/* A roll is in the camera, and the supply is charged for it: a film that is loaded has left the supply whether
  * or not a frame is ever shot, which is what a real camera does with a canister. Called wherever the UI
  * has just read the port's roll, so the charge follows the roll itself rather than the button that loaded
  * it, and a roll number is charged once. The first roll seen after a start, or after the mode changed, is
- * taken as already charged: it was loaded before this bag was in charge, so its can was spent then. */
+ * taken as already charged: it was loaded before this supply was in charge, so its can was spent then. */
 void fos_supply_watch(const struct fos_roll *r)
 {
     if (!r->loaded) { sup_seen = 1; sup_charged = 0; return; }
@@ -1373,7 +1373,7 @@ void fos_supply_watch(const struct fos_roll *r)
     sup_charged = r->number;
     if (!sup_n || r->film < 0 || r->film >= fos_nfilms) return;
     int i = sup_index(fos_films[r->film].key, r->exposures);
-    if (i < 0) return;                              /* a film the bag never had: nothing to charge */
+    if (i < 0) return;                              /* a film the supply never had: nothing to charge */
     if (sup_i_take(i)) return;
     fos_port_log("supply: a roll was loaded with no can left to charge");
 }

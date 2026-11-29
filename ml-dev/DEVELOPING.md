@@ -241,6 +241,29 @@ way: its blocks are 90 pixels wide at a Large print, against a band three pixels
 The measurement is here so that it need not be made again. What a stage would do is known, what it
 costs is known, and what the prints ask for is nothing.
 
+## The film supply
+
+The third film mode keeps to two files on the card. `ML/FILMSUP.TXT` names a film as `FOSFILMS.BIN` does, the
+exposures of one can, and how many cans: `portra400 36 2`. `ML/FILMSUP.USE`, written here, says how many of each
+have been taken. Both are read every time the shelf opens, so a card edited on a computer takes effect when the
+shelf next opens, and neither file means no supply at all, which is what every card has today.
+
+A can is charged when a roll appears in the camera rather than when the shelf is asked for one: wherever the
+interface has just read the port's roll, `fos_supply_watch` compares the roll's number with the one it charged
+for. A roll loaded and never shot therefore costs a can, which is what happens to a canister, and one roll is
+charged once however often the screens look. The first roll seen after a start is taken as already charged, and
+so is the first after the mode changes in either direction, since that roll was loaded before this supply was in
+charge.
+
+Reading fails open and writing fails closed. A line that does not parse is passed over, a film this build does
+not know is ignored, a repeat of a film and size is dropped, and a record claiming more cans than the list named
+gives back no more than there were, so a card with a damaged file reads as an endless shelf rather than as no
+film. The spend is written whole before the port is asked to load: a card that will not take it gives the can
+back, and the shelf refuses the load, so no frame is shot on film that was never charged.
+
+None of it enforces anything. Another card carries its own supply, and both files can be edited: it is a record
+of what you brought, not a lock.
+
 ## The check
 
 ```sh

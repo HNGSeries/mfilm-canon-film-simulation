@@ -73,7 +73,7 @@ int main()
 
     /* a list of three, one line of which is nonsense and one film unknown */
     clean_card();
-    write_file("FILMSUP.TXT", "# a bag\nv1\nportra400 36 1\nhp5 36 2\nhp5 36 3\nnosuchfilm 36 4\nportra400 36 x\n\n");
+    write_file("FILMSUP.TXT", "# a supply\nv1\nportra400 36 1\nhp5 36 2\nhp5 36 3\nnosuchfilm 36 4\nportra400 36 x\n\n");
     ok(fos_supply_load() == 1, "a list is read");
     ok(fos_supply_count() == 2, "two films, the repeat and the unknown dropped");
     ok(fos_supply_remaining() == 3, "three cans in all");
@@ -94,14 +94,14 @@ int main()
     ok(fos_supply_left("portra400", 36) == 0, "the taken can is still taken");
     ok(fos_supply_left("hp5", 36) == 2, "and the others are untouched");
 
-    /* two more of hp5, then the bag is empty there */
+    /* two more of hp5, then the supply is empty there */
     ok(fos_supply_take("hp5", 36) == 1 && fos_supply_take("hp5", 36) == 1, "both cans of hp5 are taken");
     ok(fos_supply_take("hp5", 36) == 0, "and a third is refused");
-    ok(fos_supply_remaining() == 0, "the bag is empty");
+    ok(fos_supply_remaining() == 0, "the supply is empty");
 
     /* a new order */
     fos_supply_reset();
-    ok(fos_supply_remaining() == 3, "reset gives the bag back");
+    ok(fos_supply_remaining() == 3, "reset gives the supply back");
     ok(read_file("FILMSUP.USE") == 0, "and takes the record off the card");
 
     /* a list that is nothing but a header, and a torn record */
@@ -113,7 +113,7 @@ int main()
     ok(fos_supply_load() == 1, "the list is read beside a torn record");
     ok(fos_supply_left("portra400", 36) == 1, "the whole line counts and the torn one does not");
 
-    /* a record that claims more than was ever in the bag */
+    /* a record that claims more than was ever in the supply */
     write_file("FILMSUP.USE", "v1\nportra400 36 9\n");
     ok(fos_supply_load() == 1 && fos_supply_left("portra400", 36) == 0, "no more can be taken than there were");
 
@@ -132,19 +132,19 @@ int main()
     /* the sizes a film is left in, which the shelf's chip follows */
     clean_card();
     write_file("FILMSUP.TXT", "v1\nportra400 36 1\nhp5 24 2\nhp5 12 1\n");
-    ok(fos_supply_load() == 1, "a bag of mixed sizes is read");
+    ok(fos_supply_load() == 1, "a supply of mixed sizes is read");
     {
         int s[FOS_NEXP], n = fos_supply_sizes("hp5", s, FOS_NEXP);
         ok(n == 2 && s[0] == 24 && s[1] == 12, "hp5 is left in 24 and 12, largest first");
         n = fos_supply_sizes("portra400", s, FOS_NEXP);
         ok(n == 1 && s[0] == 36, "portra400 in 36 alone");
-        ok(fos_supply_sizes("ektar100", s, FOS_NEXP) == 0, "a film not in the bag has no sizes");
-        ok(fos_supply_any("hp5") == 1, "hp5 is in the bag at some size");
+        ok(fos_supply_sizes("ektar100", s, FOS_NEXP) == 0, "a film not in the supply has no sizes");
+        ok(fos_supply_any("hp5") == 1, "hp5 is in the supply at some size");
         ok(fos_supply_any("ektar100") == 0, "ektar100 is not");
         ok(fos_supply_take("hp5", 24) == 1 && fos_supply_take("hp5", 24) == 1, "both 24s are taken");
         n = fos_supply_sizes("hp5", s, FOS_NEXP);
         ok(n == 1 && s[0] == 12, "and only the 12 is left");
-        ok(fos_supply_any("hp5") == 1, "the film is still in the bag");
+        ok(fos_supply_any("hp5") == 1, "the film is still in the supply");
         ok(fos_supply_take("hp5", 12) == 1 && fos_supply_any("hp5") == 0, "until the last size goes");
     }
 
@@ -159,7 +159,7 @@ int main()
     struct fos_roll r;
     memset(&r, 0, sizeof(r));
 
-    /* the camera starts with that roll already in it: loaded before this bag was in charge */
+    /* the camera starts with that roll already in it: loaded before this supply was in charge */
     fos_supply_mode(1);
     r.loaded = 1; r.number = 7; r.film = 0; r.exposures = 36;
     fos_supply_watch(&r);
@@ -198,7 +198,7 @@ int main()
     fos_supply_watch(&r);
     ok(fos_supply_remaining() == 1, "back in Ultra with a roll loaded, nothing is charged");
 
-    /* a film the bag has never had is loaded without a charge */
+    /* a film the supply has never had is loaded without a charge */
     memset(&r, 0, sizeof(r));
     r.loaded = 1; r.number = 20; r.film = 1; r.exposures = 36;      /* a film the list does not name */
     fos_supply_watch(&r);

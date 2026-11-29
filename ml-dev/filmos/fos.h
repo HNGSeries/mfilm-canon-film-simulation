@@ -107,7 +107,7 @@ enum
     FS_APKEYS, FS_LENS_WIDE, FS_FSTOP,
     FS_STARTUP, FS_PLAYLOCK, FS_BOOTANIM, FS_DEBUG,
     FS_MODE,            /* film mode: 0 Basic (a finished roll goes straight to the darkroom), 1 Realistic (rewind it
-                           first), 2 Ultra-realistic (rewind it first, and only the film the card says is in the bag) */
+                           first), 2 Ultra-realistic (rewind it first, and only the film the card says is in the supply) */
     FS_FILM, FS_EXP,
     FS_SCR_STD,         /* screen colour: 0 Canon's conversion, 1 Rec.709 */
     FS_SCR_SAT, FS_SCR_WARM, FS_SCR_BRIGHT,     /* -FOS_SCR_STEPS..FOS_SCR_STEPS */
@@ -196,7 +196,7 @@ int  fos_port_mkdir(const char *path);                      /* 0 on success or i
  * 0 once it isn't there, removed or never there */
 int  fos_port_remove(const char *path);
 
-/* the film you have (FS_MODE 2), read from the card: ML/FILMSUP.TXT names what is in the bag and
+/* the film you have (FS_MODE 2), read from the card: ML/FILMSUP.TXT names what is in the supply and
  * ML/FILMSUP.USE comes back with a line per can taken; both live in fos_film.c */
 int  fos_supply_load(void);                     /* 1: the card names what there is, 0: it does not */
 int  fos_supply_count(void);                    /* entries the list names */
@@ -209,7 +209,7 @@ int  fos_supply_left(const char *key, int exposures);   /* cans left, -1: the li
 int  fos_supply_take(const char *key, int exposures);   /* 1: a can taken and written down */
 int  fos_supply_remaining(void);                /* cans left over the whole list */
 void fos_supply_reset(void);                    /* forget what was taken, as a new order would */
-void fos_supply_watch(const struct fos_roll *r); /* charge the bag for the roll the camera now holds */
+void fos_supply_watch(const struct fos_roll *r); /* charge the supply for the roll the camera now holds */
 void fos_supply_mode(int ultra);                /* the mode changed: the roll in the camera is not charged */
 void fos_port_roll(struct fos_roll *r);
 int  fos_port_get(int setting);

@@ -147,8 +147,8 @@ void ui_cans_exposures(int exposures)
         if (cans[i].c) fos_can_set_exposures(cans[i].c, exposures);
 }
 
-/* is that film in the bag at all? The chip follows the film rather than filtering it out, so a film
- * the bag has only in 24 is still on the shelf, and turning to it turns the chip to 24 */
+/* is that film in the supply at all? The chip follows the film rather than filtering it out, so a film
+ * the supply has only in 24 is still on the shelf, and turning to it turns the chip to 24 */
 static int sup_has(int film)
 {
     return !sup_ok || fos_supply_any(fos_films[film].key);
@@ -202,7 +202,7 @@ static int shelf_list(int g, int film)
     return at;
 }
 
-/* the shelf as the bag now is: the same shelf, at the same place, without the films that went */
+/* the shelf as the supply now is: the same shelf, at the same place, without the films that went */
 static void shelf_refresh()
 {
     int keep = target;
@@ -408,7 +408,7 @@ static void start_loading()
         else sup_msg[0] = 0;
         if (sup_msg[0])
         {
-            /* nothing loaded, nothing lost: stay on the shelf and say what the bag has, until a
+            /* nothing loaded, nothing lost: stay on the shelf and say what the supply has, until a
              * key is pressed, since a message on a timer is one you can miss */
             shelf_damage();
             return;
@@ -647,7 +647,7 @@ void shelf_key(int k)
             int sizes[FOS_NEXP], n = sup_ok && nlist ? fos_supply_sizes(fos_films[list[target]].key, sizes, FOS_NEXP) : 0;
             if (n > 1)
             {
-                /* the next size the bag has of this film, in the chip's own order, wrapping */
+                /* the next size the supply has of this film, in the chip's own order, wrapping */
                 int want = fos_exposure_choices[exp_sel], next = want;
                 for (int i = 0; i < n; i++)
                     if (sizes[i] == want) { next = sizes[(i + (k == FK_UP ? n - 1 : 1)) % n]; break; }
@@ -1046,13 +1046,13 @@ static void draw_loading()
     }
 }
 
-/* the bag has nothing at these exposures: the shelf has no canisters to show */
+/* the supply has nothing at these exposures: the shelf has no canisters to show */
 static void draw_empty()
 {
     ui_clobbered = 0;
     ui_damage_all();
     ui_bg_restore(0, 0, FOS_W, FOS_H);
-    fos_text_c(cv, &fos_font_xl, 360, NAME_Y - 16, "The bag is empty", C_TEXT, OPAQUE, 0);
+    fos_text_c(cv, &fos_font_xl, 360, NAME_Y - 16, "No film left", C_TEXT, OPAQUE, 0);
     fos_text_cfit(cv, &fos_font_sm, 360, DESC_Y - 4, sup_msg[0] ? sup_msg : "No cans at these exposures.",
                   C_TEXT2, OPAQUE, 0, FOS_BIG(FOS_W, FOS_W - 80));
 }

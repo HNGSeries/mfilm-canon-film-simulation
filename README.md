@@ -150,11 +150,11 @@ asks, and remembers) or in *Settings → Print size*:
 - **Ultra:** as Realistic, and the shelf shows only the film a file on the card says you have. The exposures
   chip follows the film, offering only the sizes it has left, so a film you have in 24 is reachable without
   turning the chip yourself. A can is spent when the roll goes into the camera, the label says how many are
-  left, a film whose cans are gone leaves the shelf, and an empty bag says so rather than showing cans you
+  left, a film whose cans are gone leaves the shelf, and an empty supply says so rather than showing cans you
   cannot load.
 - Either way the roll is the same on the card, so Darkrooms reads both.
 
-### The film you have
+### The film supply
 
 Ultra reads `ML/FILMSUP.TXT` from the card: one line per film and can size, naming the film as
 `ML/DATA/FOSFILMS.BIN` does, then the exposures of a can and how many cans.
@@ -166,8 +166,16 @@ hp5 24 1
 ```
 
 Any line it cannot read is passed over, a film this build does not know is ignored, and a repeat of a film and
-size is dropped. What has been spent is kept beside it in `ML/FILMSUP.USE`, which the camera writes when a can
-is loaded; delete both files for a full bag, or just the second for the same list untouched.
+size is dropped. What has been spent is kept beside it in `ML/FILMSUP.USE`, which the camera writes; delete
+both files for a full supply, or just the second for the same list untouched.
+
+- A can is spent when a roll goes into the camera, whether or not a frame is shot, and a roll costs one can.
+- The shelf lists the films the supply has, at any size. The exposures chip follows the film and shows only the
+  sizes it has left, and INFO steps between them.
+- The label carries what is left, a film whose last can goes leaves the shelf, and an empty supply says so
+  rather than showing cans you cannot load.
+- Switching to Realistic and back does not charge again for the roll in the camera: it was loaded under the
+  other rule.
 
 No file at all means no supply, so Ultra loads anything, exactly as Realistic does. That is also what the mode
 does on a card written by the desktop: this is a record of what you brought, not a lock, and another card

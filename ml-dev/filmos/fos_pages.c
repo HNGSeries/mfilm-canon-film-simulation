@@ -825,7 +825,7 @@ static void preview_mode()
     {
         char b[48];
         if (cans < 0) snprintf(b, sizeof(b), "the card does not name.");
-        else snprintf(b, sizeof(b), "%d can%s left in the bag.", cans, cans == 1 ? "" : "s");
+        else snprintf(b, sizeof(b), "%d can%s left in the supply.", cans, cans == 1 ? "" : "s");
         fos_text_cfit(cv, &fos_font_sm, cx, PV_Y + 168, b, cans == 0 ? C_RED : C_TEXT2, OPAQUE, 0, FOS_BIG(FOS_W, PV_W - 16));
     }
     else
