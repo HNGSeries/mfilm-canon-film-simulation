@@ -268,7 +268,8 @@ static void home_row(int i, int selected)
             title = "Settings";
             snprintf(sub, sizeof(sub), "%s viewfinder " T_DOT " %s prints " T_DOT " %s",
                      hud_names[fos_port_get(FS_HUD) ? fos_clamp(fos_port_get(FS_HUD_STYLE), 0, FOS_HUD_STYLES - 1) : FOS_HUD_STYLES],
-                     size_letters[fos_clamp(fos_port_get(FS_SIZE), 0, FOS_SIZES - 1)], ui_realistic() ? "Realistic" : "Basic");
+                     size_letters[fos_clamp(fos_port_get(FS_SIZE), 0, FOS_SIZES - 1)],
+                     ui_ultra() ? "Ultra" : ui_realistic() ? "Realistic" : "Basic");
             break;
     }
     int x = LIST_X + 20;
@@ -363,7 +364,7 @@ struct item
 
 static const char *const apkey_choices[] = { "Dial in Av", "Up / Down", "Menu only" };
 static const char *const start_choices[] = { "Off", "When no film", "Always" };
-static const char *const mode_choices[] = { "Basic", "Realistic" };
+static const char *const mode_choices[] = { "Basic", "Realistic", "Ultra" };
 static const char *const flip_choices[] = { "Auto", "Normal", "Upside down", "Mirrored" };
 static const char *const size_choices[] = { "Small", "Medium", "Large" };
 
@@ -373,7 +374,7 @@ static const struct item settings_items[] =
     { "Exposure simulation", IT_TOGGLE, FS_EXPSIM, 0, 0, "On: LiveView shows the exposure you'll get. Off: bright, to focus a manual lens." },
     { "Print size", IT_CHOICE, FS_SIZE, size_choices, FOS_SIZES, "How big the darkroom develops. Bigger prints zoom in further and take longer." },
     { "Date stamp", IT_TOGGLE, FS_STAMP, 0, 0, "The day it was shot in the corner of each print, like a compact's data back." },
-    { "Film mode", IT_CHOICE, FS_MODE, mode_choices, 2, "Basic: a finished roll goes straight to the darkroom. Realistic: rewind it first." },
+    { "Film mode", IT_CHOICE, FS_MODE, mode_choices, 3, "Basic: develop a finished roll. Realistic: rewind first. Ultra: and only the film on the card." },
     { "Manual lens", IT_PAGE, PAGE_LENS, 0, 0, "The aperture of an adapted lens, which the camera can't read." },
     { "Advanced", IT_PAGE, PAGE_ADVANCED, 0, 0, "LEDs, wind lever, start up, screen colour, the debug log." },
     { "Canon menu", IT_ACTION, FA_CANON_MENU, 0, 0, "Leave and open the camera's own menu (format card, RAW...)." },
@@ -809,14 +810,25 @@ static void preview_stamp()
     preview_caption("DATE STAMP");
 }
 
-/* the two film modes: what happens at the end of a roll */
+/* the three film modes: what happens at the end of a roll, and what the shelf will load */
 static void preview_mode()
 {
-    int cx = PV_X + PV_W / 2, real = ui_realistic();
+    int cx = PV_X + PV_W / 2, real = ui_realistic(), ultra = ui_ultra();
+    int cans = ultra ? fos_supply_remaining() : -1;
     ui_icon(ICON_ROLL, cx, PV_Y + 60, C_ACCENT, OPAQUE);
-    fos_text_c(cv, &fos_font_lg, cx, PV_Y + 116, real ? "Realistic" : "Basic", C_TEXT, OPAQUE, 0);
-    fos_text_cfit(cv, &fos_font_sm, cx, PV_Y + 146, real ? "Rewind the roll, as on a film" : "Shoot the roll, develop it.", C_TEXT2, OPAQUE, 0, FOS_BIG(FOS_W, PV_W - 16));
-    fos_text_cfit(cv, &fos_font_sm, cx, PV_Y + 168, real ? "camera, before it is developed." : "Nothing to rewind.", C_TEXT2, OPAQUE, 0, FOS_BIG(FOS_W, PV_W - 16));
+    fos_text_c(cv, &fos_font_lg, cx, PV_Y + 116, ultra ? "Ultra" : real ? "Realistic" : "Basic", C_TEXT, OPAQUE, 0);
+    fos_text_cfit(cv, &fos_font_sm, cx, PV_Y + 146,
+                  ultra ? "Rewind, and only the film" : real ? "Rewind the roll, as on a film" : "Shoot the roll, develop it.",
+                  C_TEXT2, OPAQUE, 0, FOS_BIG(FOS_W, PV_W - 16));
+    if (ultra)
+    {
+        char b[48];
+        if (cans < 0) snprintf(b, sizeof(b), "the card does not name.");
+        else snprintf(b, sizeof(b), "%d can%s left in the bag.", cans, cans == 1 ? "" : "s");
+        fos_text_cfit(cv, &fos_font_sm, cx, PV_Y + 168, b, cans == 0 ? C_RED : C_TEXT2, OPAQUE, 0, FOS_BIG(FOS_W, PV_W - 16));
+    }
+    else
+        fos_text_cfit(cv, &fos_font_sm, cx, PV_Y + 168, real ? "camera, before it is developed." : "Nothing to rewind.", C_TEXT2, OPAQUE, 0, FOS_BIG(FOS_W, PV_W - 16));
     preview_caption("FILM MODE");
 }
 

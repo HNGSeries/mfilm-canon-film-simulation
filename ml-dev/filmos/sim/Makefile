@@ -75,3 +75,9 @@ out/devtest-san: $(DEV) ../*.h out/FOSFILMS.BIN Makefile
 out/graintest: graintest.c port_files.c ../fos_dev.c ../fos_print.c ../fos_looks.c ../fos_film.c ../fos_gfx.c ../fos_jpeg.c ../*.h
 	mkdir -p out
 	$(CC) $(CFLAGS) -DFOS_DEV_TEST -o $@ graintest.c port_files.c ../fos_dev.c ../fos_print.c ../fos_looks.c ../fos_film.c ../fos_gfx.c ../fos_jpeg.c -lm
+
+# the film supply the third mode enforces: the card's list, the cans taken, and a restart (#104):
+# ./out/supplytest
+out/supplytest: supplytest.c port_files.c fonts.c films.c ../fos_film.c ../fos_gfx.c ../*.h
+	mkdir -p out
+	$(CC) $(CFLAGS) -o $@ supplytest.c port_files.c fonts.c films.c ../fos_film.c ../fos_gfx.c -lm

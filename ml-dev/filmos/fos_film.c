@@ -1142,3 +1142,210 @@ void fos_can_draw(struct fos_canvas *cv, struct fos_can *c, const struct fos_can
     if (p->reflect && fos_can_quality > 0)
         draw_reflection(cv, p, &g);
 }
+
+/* ---------------------------------------------------------------- the film you have */
+
+/* The third film mode, Ultra-realistic, gives the shelf only what the card says is in the bag.
+ * ML/FILMSUP.TXT is written by the desktop developer and names a film by the key FOSFILMS.BIN
+ * uses, the exposures of one can, and how many cans there are of it:
+ *
+ *     v1
+ *     portra400 36 2
+ *     hp5 24 1
+ *
+ * ML/FILMSUP.USE is written here, one line per film and exposure with the number of cans taken,
+ * in the same shape. A can is taken when it is loaded, and the count is written before the port
+ * is asked to load it, so a power cut costs a can rather than giving one away. Both files are
+ * written whole rather than appended: a card pulled mid-write then reads as nothing taken, which
+ * is the way round that cannot leave a camera without film. No file at all is the endless shelf
+ * the film OS has always had, and says nothing about anybody's film.
+ *
+ * What this cannot do is enforce anything. The card can be edited, and another card carries its
+ * own supply: it is a record of what you brought, not a lock. */
+
+#define SUP_MAX   32        /* entries the card's list may name */
+#define SUP_KEY   24        /* a film key, as FOSFILMS.BIN has it */
+#define SUP_BUF   4096      /* both files are a few hundred bytes; this holds either */
+
+struct sup_can
+{
+    char key[SUP_KEY];
+    int exposures, cans, used;
+};
+
+static struct sup_can sup[SUP_MAX];
+static int sup_n;                   /* entries the list names */
+static char sup_buf[SUP_BUF];
+
+/* the next word of a line, or 0 at its end */
+static const char *sup_word(const char *s, char *out, int size)
+{
+    while (*s == ' ' || *s == '\t') s++;
+    if (!*s || *s == '\r' || *s == '\n') return 0;
+    int n = 0;
+    while (*s && *s != ' ' && *s != '\t' && *s != '\r' && *s != '\n' && n < size - 1) out[n++] = *s++;
+    out[n] = 0;
+    return s;
+}
+
+static int sup_number(const char *s, int *v)
+{
+    int n = 0;
+    if (*s < '0' || *s > '9') return 0;
+    while (*s >= '0' && *s <= '9')
+    {
+        if (n < 100000) n = n * 10 + (*s - '0');
+        s++;
+    }
+    *v = n;
+    return 1;
+}
+
+/* the next line of the buffer, split off in place, and the rest after it */
+static char *sup_next(char **rest)
+{
+    char *s = *rest, *e = s;
+    if (!s || !*s) return 0;
+    while (*e && *e != '\n') e++;
+    if (*e == '\n') *e++ = 0;
+    int len = (int) (e - s);
+    if (len > 0 && s[len - 1] == '\r') s[len - 1] = 0;
+    *rest = *e ? e : 0;
+    return s;
+}
+
+/* one line of either file: a key and two numbers. A comment, the header and a blank line say
+ * nothing, and a line that does not parse is passed over rather than guessed at */
+static int sup_line(const char *line, char *key, int *a, int *b)
+{
+    char w[SUP_KEY];
+    const char *s = sup_word(line, key, SUP_KEY);
+    if (!s || key[0] == '#') return 0;
+    if (!strcmp(key, "v1")) return 0;
+    s = sup_word(s, w, sizeof(w));
+    if (!s || !sup_number(w, a)) return 0;
+    s = sup_word(s, w, sizeof(w));
+    if (!s || !sup_number(w, b)) return 0;
+    return 1;
+}
+
+/* the whole of a file on the card, or 0 */
+static int sup_slurp(const char *name)
+{
+    char path[64];
+    snprintf(path, sizeof(path), "%s%s", fos_port_card(), name);
+    void *f = fos_port_open(path, 0);
+    if (!f) return 0;
+    int n = 0, got;
+    while (n < SUP_BUF - 1 && (got = fos_port_read(f, sup_buf + n, SUP_BUF - 1 - n)) > 0) n += got;
+    fos_port_close(f);
+    sup_buf[n] = 0;
+    return n;
+}
+
+static int sup_index(const char *key, int exposures)
+{
+    for (int i = 0; i < sup_n; i++)
+        if (!strcmp(sup[i].key, key) && (exposures <= 0 || sup[i].exposures == exposures)) return i;
+    return -1;
+}
+
+/* a key the films have: a card that names a film this build does not know says nothing about it */
+static int sup_known(const char *key)
+{
+    for (int i = 0; i < fos_nfilms; i++)
+        if (!strcmp(fos_films[i].key, key)) return 1;
+    return 0;
+}
+
+int fos_supply_load(void)
+{
+    char key[SUP_KEY];
+    char *rest, *line;
+    int a, b;
+    sup_n = 0;
+    if (!sup_slurp("ML/FILMSUP.TXT")) return 0;
+    rest = sup_buf;
+    while ((line = sup_next(&rest)) != 0)
+    {
+        if (!sup_line(line, key, &a, &b)) continue;
+        if (sup_n >= SUP_MAX) break;
+        if (a < 1 || a > 99 || b < 0 || b > 999) continue;      /* a can, not a warehouse */
+        if (!sup_known(key)) continue;
+        if (sup_index(key, a) >= 0) continue;                   /* one line per film and exposure */
+        struct sup_can *c = &sup[sup_n++];
+        snprintf(c->key, sizeof(c->key), "%s", key);
+        c->exposures = a;
+        c->cans = b;
+        c->used = 0;
+    }
+    if (!sup_n) return 0;
+    /* what has been taken, in the same shape */
+    if (sup_slurp("ML/FILMSUP.USE"))
+    {
+        rest = sup_buf;
+        while ((line = sup_next(&rest)) != 0)
+        {
+            if (!sup_line(line, key, &a, &b)) continue;
+            int i = sup_index(key, a);
+            if (i >= 0 && b > 0 && b < 1000) sup[i].used += b;
+        }
+        for (int i = 0; i < sup_n; i++)
+            if (sup[i].used > sup[i].cans) sup[i].used = sup[i].cans;
+    }
+    return 1;
+}
+
+int fos_supply_count(void) { return sup_n; }
+
+const char *fos_supply_key(int i) { return i >= 0 && i < sup_n ? sup[i].key : ""; }
+int fos_supply_exposures(int i) { return i >= 0 && i < sup_n ? sup[i].exposures : 0; }
+int fos_supply_named(int i) { return i >= 0 && i < sup_n ? sup[i].cans : 0; }
+
+int fos_supply_left(const char *key, int exposures)
+{
+    int i = sup_index(key, exposures);
+    return i < 0 ? -1 : sup[i].cans - sup[i].used;
+}
+
+int fos_supply_remaining(void)
+{
+    int n = 0;
+    for (int i = 0; i < sup_n; i++) n += sup[i].cans - sup[i].used;
+    return n;
+}
+
+/* what has been taken, written whole; 1 if the card took it */
+static int sup_write(void)
+{
+    char path[64];
+    int n = snprintf(sup_buf, SUP_BUF, "v1\n"), ok;
+    for (int i = 0; i < sup_n && n > 0 && n < SUP_BUF - 48; i++)
+        if (sup[i].used > 0)
+            n += snprintf(sup_buf + n, SUP_BUF - n, "%s %d %d\n", sup[i].key, sup[i].exposures, sup[i].used);
+    if (n <= 0) return 0;
+    snprintf(path, sizeof(path), "%sML/FILMSUP.USE", fos_port_card());
+    void *f = fos_port_open(path, 1);
+    if (!f) return 0;
+    ok = fos_port_write(f, sup_buf, n) == n;
+    fos_port_close(f);
+    return ok;
+}
+
+int fos_supply_take(const char *key, int exposures)
+{
+    int i = sup_index(key, exposures);
+    if (i < 0 || sup[i].used >= sup[i].cans) return 0;
+    sup[i].used++;
+    if (sup_write()) return 1;
+    sup[i].used--;                  /* a card that will not take it gives the can back */
+    return 0;
+}
+
+void fos_supply_reset(void)
+{
+    char path[64];
+    for (int i = 0; i < sup_n; i++) sup[i].used = 0;
+    snprintf(path, sizeof(path), "%sML/FILMSUP.USE", fos_port_card());
+    fos_port_remove(path);
+}

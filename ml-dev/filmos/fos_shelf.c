@@ -66,10 +66,16 @@ static struct spring sheet;
 /* loading a roll */
 static int loading, load_t;
 
+/* the film supply: what the card names, and the last refusal, which fades */
+static int sup_ok;
+static char sup_msg[64];
+static int sup_msg_at = -1;
+
 static int sheet_drawn;             /* the last frame had the sheet on it */
 
 static char baked_clock[16];
 static void bake();
+static void shelf_damage();          /* used before it is defined: the refusal damages the shelf */
 
 /* the sample, full screen; changing what is shown goes through black, as
  * the prints do (fos_dark.c) */
@@ -295,6 +301,8 @@ static void contact_shadow(int cx, int y, int rx, int ry, int strength)
 void shelf_enter(int arg)
 {
     exp_sel = fos_clamp(fos_port_get(FS_EXP), 0, FOS_NEXP - 1);
+    sup_ok = ui_ultra() ? fos_supply_load() : 0;
+    sup_msg_at = -1;
     exp_prev = exp_sel;
     exp_roll.x = 1; exp_roll.v = 0;
     int film = ui_roll.loaded && ui_roll.shot < ui_roll.exposures ? ui_roll.film : fos_port_get(FS_FILM);
@@ -340,6 +348,23 @@ static int roll_in_progress()
 
 static void start_loading()
 {
+    if (sup_ok)
+    {
+        const struct fos_film *f = &fos_films[list[target]];
+        int wants = fos_exposure_choices[exp_sel], left = fos_supply_left(f->key, wants);
+        if (left < 0) snprintf(sup_msg, sizeof(sup_msg), "No %d-exposure %s in the supply", wants, f->name);
+        else if (left == 0) snprintf(sup_msg, sizeof(sup_msg), "No %d-exposure %s left", wants, f->name);
+        else if (fos_supply_take(f->key, wants)) { sup_msg[0] = 0; }
+        else snprintf(sup_msg, sizeof(sup_msg), "The card would not take the can");
+        if (sup_msg[0])
+        {
+            /* nothing loaded, nothing lost: stay on the shelf and say what the bag has */
+            sup_msg_at = ui_now;
+            shelf_damage();
+            return;
+        }
+        info_film = -1;                 /* the count on the label changed */
+    }
     loading = 1;
     load_t = 0;
     asking = 0;
@@ -565,6 +590,7 @@ void shelf_key(int k)
         case FK_INFO:
             exp_prev = exp_sel;
             exp_sel = (exp_sel + (k == FK_UP ? FOS_NEXP - 1 : 1)) % FOS_NEXP;
+            info_film = -1;
             exp_roll.x = 0; exp_roll.v = 0;
             ui_cans_exposures(fos_exposure_choices[exp_sel]);
             break;
@@ -597,6 +623,7 @@ void shelf_key(int k)
 
 int shelf_update(int dt)
 {
+    if (sup_msg_at >= 0 && ui_now - sup_msg_at < 2600) shelf_damage();
     if (sm_state != SM_OFF) return sample_update(dt);
     int moving = 0;
     char clock[16];
@@ -778,12 +805,25 @@ static void draw_dot_marker()
 #define INFO_Y1 (DESC_Y + 8)
 #define INFO_H  (INFO_Y1 - INFO_Y0)
 
+/* the film's brand as the label shows it: with what is left of it, in the mode that keeps a supply */
+static const char *sup_brand(int film, char *buf, int size)
+{
+    const struct fos_film *f = &fos_films[film];
+    if (!sup_ok) return f->brand;
+    int left = fos_supply_left(f->key, fos_exposure_choices[exp_sel]);
+    if (left == 0) snprintf(buf, size, "%s " T_DOT " none left", f->brand);
+    else if (left < 0) snprintf(buf, size, "%s " T_DOT " not in the supply", f->brand);
+    else snprintf(buf, size, "%s " T_DOT " %d left", f->brand, left);
+    return buf;
+}
+
 static void info_build(int film)
 {
     const struct fos_film *f = &fos_films[film];
+    char brand[64];
     const struct { const struct fos_font *font; int y; const char *s; int track; } part[3] =
     {
-        { &fos_font_xs, BRAND_Y, f->brand, 64 },
+        { &fos_font_xs, BRAND_Y, sup_brand(film, brand, sizeof(brand)), 64 },
         { &fos_font_xl, NAME_Y, f->name, 0 },
         { &fos_font_sm, DESC_Y, f->desc, 0 },
     };
@@ -861,6 +901,8 @@ static void draw_info()
     int alpha = (int) (a * 256);
     int xo = (int) (-frac * 70);
     const struct fos_film *f = &fos_films[ni];
+    int age = sup_msg_at >= 0 && sup_msg[0] ? ui_now - sup_msg_at : -1;
+    int msg = alpha == OPAQUE && age >= 0 && age < 2600;
 
     if (alpha > 0)
     {
@@ -872,9 +914,15 @@ static void draw_info()
         }
         else
         {
-            fos_text_c(cv, &fos_font_xs, 360 + xo, BRAND_Y, f->brand, C_ACCENT, alpha, 64);
+            char brand[64];
+            fos_text_c(cv, &fos_font_xs, 360 + xo, BRAND_Y, sup_brand(ni, brand, sizeof(brand)), C_ACCENT, alpha, 64);
             fos_text_c(cv, &fos_font_xl, 360 + xo, NAME_Y, f->name, C_TEXT, alpha, 0);
-            fos_text_c(cv, &fos_font_sm, 360 + xo, DESC_Y, f->desc, C_TEXT2, alpha, 0);
+            if (!msg) fos_text_c(cv, &fos_font_sm, 360 + xo, DESC_Y, f->desc, C_TEXT2, alpha, 0);
+        }
+        if (msg)
+        {
+            int ma = age < 2200 ? OPAQUE : (int) ((2600 - age) * 256 / 400);
+            fos_text_cfit(cv, &fos_font_sm, 360 + xo, DESC_Y, sup_msg, C_RED, ma, 0, FOS_BIG(FOS_W, 640));
         }
         char b[16];
         snprintf(b, sizeof(b), "%d", f->box_iso);

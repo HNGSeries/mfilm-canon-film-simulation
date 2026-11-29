@@ -132,7 +132,7 @@ asks, and remembers) or in *Settings → Print size*:
   Your RAWs stay on the card, so **[Darkrooms](#develop-on-your-computer-darkrooms)** can also develop
   any roll you've shot at full size.
 
-### Basic or Realistic
+### Basic, Realistic or Ultra
 
 <table>
 <tr>
@@ -147,7 +147,28 @@ asks, and remembers) or in *Settings → Print size*:
 
 - **Basic:** shoot, then develop. Stop early with *Finish roll* on the roll's page (the first row of Home).
 - **Realistic:** like a real film camera. Rewind the roll before it can be developed.
+- **Ultra:** as Realistic, and the shelf loads only the film a file on the card says you have. A can is spent
+  when you load it, and the shelf shows how many are left and refuses a can you have not got.
 - Either way the roll is the same on the card, so Darkrooms reads both.
+
+### The film you have
+
+Ultra reads `ML/FILMSUP.TXT` from the card: one line per film and can size, naming the film as
+`ML/DATA/FOSFILMS.BIN` does, then the exposures of a can and how many cans.
+
+```
+v1
+portra400 36 2
+hp5 24 1
+```
+
+Any line it cannot read is passed over, a film this build does not know is ignored, and a repeat of a film and
+size is dropped. What has been spent is kept beside it in `ML/FILMSUP.USE`, which the camera writes when a can
+is loaded; delete both files for a full bag, or just the second for the same list untouched.
+
+No file at all means no supply, so Ultra loads anything, exactly as Realistic does. That is also what the mode
+does on a card written by the desktop: this is a record of what you brought, not a lock, and another card
+carries its own film.
 
 ### On a DSLR: a top plate
 
