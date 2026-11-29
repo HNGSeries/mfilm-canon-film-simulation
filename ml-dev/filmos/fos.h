@@ -203,6 +203,8 @@ int  fos_supply_count(void);                    /* entries the list names */
 const char *fos_supply_key(int i);              /* its film's key, as FOSFILMS.BIN has it */
 int  fos_supply_exposures(int i);               /* the exposures of that can, 36, 24 or 12 */
 int  fos_supply_named(int i);                   /* how many cans of it the list named */
+int  fos_supply_sizes(const char *key, int *out, int max);   /* the sizes it has left, largest first */
+int  fos_supply_any(const char *key);           /* 1: any can of it at any size */
 int  fos_supply_left(const char *key, int exposures);   /* cans left, -1: the list has no such can */
 int  fos_supply_take(const char *key, int exposures);   /* 1: a can taken and written down */
 int  fos_supply_remaining(void);                /* cans left over the whole list */

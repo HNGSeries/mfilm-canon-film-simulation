@@ -57,6 +57,7 @@ static int drop_dir;
 static int exp_sel;
 static struct spring exp_roll;      /* the exposures chip rolls to the new number */
 static int exp_prev;
+static int exp_for = -1;            /* the film the chip was last set a size for */
 static int nudge;                   /* bump at either end */
 
 /* rewind-and-load question */
@@ -146,10 +147,31 @@ void ui_cans_exposures(int exposures)
         if (cans[i].c) fos_can_set_exposures(cans[i].c, exposures);
 }
 
-/* is that film in the bag at the exposures the chip has? Everything is, with no supply */
+/* is that film in the bag at all? The chip follows the film rather than filtering it out, so a film
+ * the bag has only in 24 is still on the shelf, and turning to it turns the chip to 24 */
 static int sup_has(int film)
 {
-    return !sup_ok || fos_supply_left(fos_films[film].key, fos_exposure_choices[exp_sel]) > 0;
+    return !sup_ok || fos_supply_any(fos_films[film].key);
+}
+
+/* the chip on a size the selected film has; left alone when it already has that size */
+static void shelf_pick_exp(int film)
+{
+    int sizes[FOS_NEXP], n = fos_supply_sizes(fos_films[film].key, sizes, FOS_NEXP), at = -1;
+    if (!n) return;
+    int want = fos_exposure_choices[exp_sel];
+    for (int i = 0; i < n; i++)
+        if (sizes[i] == want) return;
+    for (int i = 0; i < FOS_NEXP && at < 0; i++)
+        for (int j = 0; j < n; j++)
+            if (fos_exposure_choices[i] == sizes[j]) { at = i; break; }
+    if (at < 0) return;
+    exp_sel = at;
+    exp_prev = exp_sel;
+    exp_roll.x = 0;
+    exp_roll.v = 0;
+    ui_cans_exposures(fos_exposure_choices[exp_sel]);
+    info_film = -1;
 }
 
 /* the films of shelf g, and the place of film on it (0 if not there) */
@@ -620,13 +642,25 @@ void shelf_key(int k)
             break;
         }
         case FK_INFO:
+        {
             exp_prev = exp_sel;
-            exp_sel = (exp_sel + (k == FK_UP ? FOS_NEXP - 1 : 1)) % FOS_NEXP;
+            int sizes[FOS_NEXP], n = sup_ok && nlist ? fos_supply_sizes(fos_films[list[target]].key, sizes, FOS_NEXP) : 0;
+            if (n > 1)
+            {
+                /* the next size the bag has of this film, in the chip's own order, wrapping */
+                int want = fos_exposure_choices[exp_sel], next = want;
+                for (int i = 0; i < n; i++)
+                    if (sizes[i] == want) { next = sizes[(i + (k == FK_UP ? n - 1 : 1)) % n]; break; }
+                for (int i = 0; i < FOS_NEXP; i++)
+                    if (fos_exposure_choices[i] == next) exp_sel = i;
+            }
+            else if (!n) exp_sel = (exp_sel + (k == FK_UP ? FOS_NEXP - 1 : 1)) % FOS_NEXP;
             info_film = -1;
             if (sup_ok) shelf_refresh();     /* the cans of that size, not of the old one */
             exp_roll.x = 0; exp_roll.v = 0;
             ui_cans_exposures(fos_exposure_choices[exp_sel]);
             break;
+        }
         case FK_SET:
             if (!nlist) { snprintf(sup_msg, sizeof(sup_msg), "No cans at %d exposures", fos_exposure_choices[exp_sel]); shelf_damage(); break; }
             if (roll_in_progress()) asking = 1;
@@ -657,6 +691,12 @@ void shelf_key(int k)
 
 int shelf_update(int dt)
 {
+    /* the chip shows a size the film actually has, so turning to a 24-exposure film turns the chip */
+    if (sup_ok && nlist)
+    {
+        int sel = list[fos_clamp(target, 0, nlist - 1)];
+        if (sel != exp_for) { exp_for = sel; shelf_pick_exp(sel); shelf_damage(); }
+    }
     if (sm_state != SM_OFF) return sample_update(dt);
     int moving = 0;
     char clock[16];

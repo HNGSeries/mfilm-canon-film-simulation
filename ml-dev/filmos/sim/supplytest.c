@@ -129,6 +129,25 @@ int main()
     ok(took == 0, "a card that will not take the record gives the can back");
     ok(fos_supply_left("portra400", 36) == 1, "so the can is still there");
 
+    /* the sizes a film is left in, which the shelf's chip follows */
+    clean_card();
+    write_file("FILMSUP.TXT", "v1\nportra400 36 1\nhp5 24 2\nhp5 12 1\n");
+    ok(fos_supply_load() == 1, "a bag of mixed sizes is read");
+    {
+        int s[FOS_NEXP], n = fos_supply_sizes("hp5", s, FOS_NEXP);
+        ok(n == 2 && s[0] == 24 && s[1] == 12, "hp5 is left in 24 and 12, largest first");
+        n = fos_supply_sizes("portra400", s, FOS_NEXP);
+        ok(n == 1 && s[0] == 36, "portra400 in 36 alone");
+        ok(fos_supply_sizes("ektar100", s, FOS_NEXP) == 0, "a film not in the bag has no sizes");
+        ok(fos_supply_any("hp5") == 1, "hp5 is in the bag at some size");
+        ok(fos_supply_any("ektar100") == 0, "ektar100 is not");
+        ok(fos_supply_take("hp5", 24) == 1 && fos_supply_take("hp5", 24) == 1, "both 24s are taken");
+        n = fos_supply_sizes("hp5", s, FOS_NEXP);
+        ok(n == 1 && s[0] == 12, "and only the 12 is left");
+        ok(fos_supply_any("hp5") == 1, "the film is still in the bag");
+        ok(fos_supply_take("hp5", 12) == 1 && fos_supply_any("hp5") == 0, "until the last size goes");
+    }
+
     /* a roll in the camera spends a can, with no frame shot: the roll is the record, not the button */
     clean_card();
     {

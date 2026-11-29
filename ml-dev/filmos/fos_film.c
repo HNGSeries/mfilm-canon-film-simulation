@@ -1308,6 +1308,29 @@ int fos_supply_left(const char *key, int exposures)
     return i < 0 ? -1 : sup[i].cans - sup[i].used;
 }
 
+/* the can sizes the bag has left of one film, the largest first, as the chip orders them; returns how
+ * many were written, up to max */
+int fos_supply_sizes(const char *key, int *out, int max)
+{
+    int n = 0;
+    for (int c = 0; c < FOS_NEXP && n < max; c++)
+        for (int i = 0; i < sup_n; i++)
+            if (!strcmp(sup[i].key, key) && sup[i].exposures == fos_exposure_choices[c] && sup[i].used < sup[i].cans)
+            {
+                out[n++] = sup[i].exposures;
+                break;
+            }
+    return n;
+}
+
+/* is there any can of that film, at any of the sizes? */
+int fos_supply_any(const char *key)
+{
+    for (int i = 0; i < sup_n; i++)
+        if (!strcmp(sup[i].key, key) && sup[i].used < sup[i].cans) return 1;
+    return 0;
+}
+
 int fos_supply_remaining(void)
 {
     int n = 0;
