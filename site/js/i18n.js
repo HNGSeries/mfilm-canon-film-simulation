@@ -105,6 +105,7 @@ const STR = {
 
 const TESTING_MD = 'https://github.com/HNGSeries/mfilm-canon-film-simulation/blob/main/TESTING.md';
 const DARKROOMS_DL = 'https://github.com/HNGSeries/Darkrooms-app/releases/latest';
+const ISSUES = 'https://github.com/HNGSeries/mfilm-canon-film-simulation/issues';
 
 // the sections under the camera (index.html, js/sections.js)
 Object.assign(STR.en, {
@@ -158,6 +159,8 @@ Object.assign(STR.en, {
   'faq.6.a': 'M-Film needs Magic Lantern, which is mature on DIGIC 4 and 5 cameras. On newer ones (200D, 80D, M50, the R series) Magic Lantern itself is still experimental.',
   'faq.7.q': 'In-camera darkroom vs Darkrooms on a computer: what\'s the difference?',
   'faq.7.a': `Both develop the same way and use the same colour tables, so a roll comes out in the same colours, and your RAWs stay on the card either way. The camera's own darkroom is free and unlimited, but slower, uses camera battery, and develops up to 2592 × 1728 (4.5 MP on an 18 MP camera). <b>Darkrooms</b> (with an S — the companion desktop app, not the unrelated "Darkroom" photo editor) develops fast on Windows or Mac at full RAW resolution (5184 × 3456 on an 18 MP camera): free for 1 roll a day (up to 36 frames) with a Google account, or unlimited with Darkrooms Full. Download it directly from <a class="link" href="${DARKROOMS_DL}">Darkrooms' releases page</a>.`,
+  'faq.8.q': 'The shutter won\'t release on my EOS M.',
+  'faq.8.a': `From 0.2 on, M-Film never holds the shutter back by itself. With an adapted or manual lens, set Canon's Custom Functions (C.Fn) → Release shutter w/o lens → Enable: without it the EOS M won't fire with a lens it can't see. With an EF-M zoom with IS (18-55, 11-22, 55-200) it is Magic Lantern's long-known shutter bug on the EOS M, more often with cards over 32 GB: with the camera on, press the lens release, twist the lens a little off and back on, and the shutter works until the camera is switched off; or press the shutter button three times right after switching on. A card of 32 GB or less usually avoids it. And with a slow film in dim light the camera may not find focus, and it won't fire until it does. Still stuck? Tell us in <a class="link" href="${ISSUES}/83">#83</a>.`,
   'foot.tag': 'Your Canon, shot like film.', 'foot.project': 'Project', 'foot.releases': 'Releases',
   'foot.test': 'Test a camera', 'foot.issue': 'Report a problem', 'foot.more': 'More',
   'foot.manual': 'Manual (Thai)', 'foot.privacy': 'Darkrooms privacy', 'foot.coffee': 'Buy the developer a coffee', 'foot.follow': 'Follow',
@@ -213,6 +216,8 @@ Object.assign(STR.th, {
   'faq.6.a': 'M-Film ต้องใช้ Magic Lantern ซึ่งเสถียรบนกล้อง DIGIC 4 และ 5 ส่วนรุ่นใหม่กว่า (200D, 80D, M50, ซีรีส์ R) Magic Lantern เองยังอยู่ในขั้นทดลอง',
   'faq.7.q': 'ล้างในกล้อง กับล้างใน Darkrooms บนคอม ต่างกันยังไง?',
   'faq.7.a': `ทั้งสองแบบล้างด้วยวิธีและตารางสีเดียวกัน ม้วนเดียวกันจึงได้สีตรงกัน และไฟล์ RAW ยังอยู่บนการ์ดครบไม่ว่าจะล้างแบบไหน ห้องมืดในกล้องใช้ฟรีไม่จำกัด แต่ช้ากว่า กินแบตกล้อง และล้างได้สูงสุด 2592 × 1728 (4.5 MP บนกล้อง 18 MP) ส่วน <b>Darkrooms</b> (มีตัว S — โปรแกรมล้างบนคอมของ M-Film คนละตัวกับแอปแต่งรูป "Darkroom") ล้างเร็วบน Windows และ Mac ได้เต็มความละเอียดของ RAW (5184 × 3456 บนกล้อง 18 MP) ใช้ฟรีวันละ 1 ม้วน (ไม่เกิน 36 รูป) ด้วยบัญชี Google หรือใช้ไม่จำกัดด้วย Darkrooms Full โหลดตรงได้ที่<a class="link" href="${DARKROOMS_DL}">หน้า release ของ Darkrooms</a>`,
+  'faq.8.q': 'EOS M กดชัตเตอร์ไม่ลง',
+  'faq.8.a': `ตั้งแต่ 0.2 เป็นต้นไป M-Film ไม่ได้ล็อกชัตเตอร์เอง ถ้าใช้เลนส์มือหมุนหรือเลนส์ผ่านอะแดปเตอร์ ให้ตั้งในเมนูของ Canon ที่ Custom Functions (C.Fn) → Release shutter w/o lens → Enable ไม่อย่างนั้น EOS M จะไม่ลั่นชัตเตอร์กับเลนส์ที่กล้องมองไม่เห็น ถ้าใช้เลนส์ EF-M ซูมที่มี IS (18-55, 11-22, 55-200) เป็นบั๊กชัตเตอร์ของ Magic Lantern บน EOS M ที่รู้กันมานาน มักเจอกับการ์ดใหญ่กว่า 32 GB ขณะกล้องเปิดอยู่ ให้กดปุ่มปลดเลนส์ หมุนเลนส์คลายออกเล็กน้อยแล้วใส่กลับเข้าที่ ชัตเตอร์จะกดได้จนกว่าจะปิดกล้อง หรือกดชัตเตอร์ 3 ครั้งติดกันหลังเปิดกล้อง ใช้การ์ด 32 GB หรือเล็กกว่ามักเลี่ยงอาการนี้ได้ ส่วนฟิล์ม ISO ต่ำในที่มืด กล้องอาจหาโฟกัสไม่เจอ และจะไม่ลั่นชัตเตอร์จนกว่าจะโฟกัสได้ ยังกดไม่ลงอีก แจ้งเราได้ที่ <a class="link" href="${ISSUES}/83">#83</a>`,
   'foot.tag': 'เปลี่ยน Canon ของคุณให้ถ่ายเหมือนกล้องฟิล์ม', 'foot.project': 'โปรเจกต์', 'foot.releases': 'ทุกเวอร์ชัน',
   'foot.test': 'ช่วยทดสอบกล้อง', 'foot.issue': 'แจ้งปัญหา', 'foot.more': 'อื่นๆ',
   'foot.manual': 'คู่มือ (ภาษาไทย)', 'foot.privacy': 'ความเป็นส่วนตัวของ Darkrooms', 'foot.coffee': 'เลี้ยงกาแฟผู้พัฒนา', 'foot.follow': 'ติดตาม',
