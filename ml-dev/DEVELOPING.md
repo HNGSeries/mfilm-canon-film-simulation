@@ -203,6 +203,44 @@ of the picture, 1.7 to 3.5 per cent there against nothing measurable in the brig
 the two programs’ shadows part company. None of this asks for a change to the vignette: its strength
 is right, and what is left over is not a shape.
 
+## The fine detail, and a stage that was not added
+
+Darkrooms’ prints of a frame are softened before the vignette and the glow. Fitted against those prints
+at the size they are printed, a print 5472 wide takes a Gaussian of radius 1.15 pixels, which is the
+radius that puts a fine band 1.9 times Darkrooms’ at 1.1 and the colour error from 1.015 to 0.935
+dE2000. The darkroom has no such stage, and the order of the steps above is what decides where one
+would go: on the row’s camera colours, so before the matrix and therefore before the vignette, the glow
+and the grain. The radius follows the print, 0.545 pixels at a Large print and 0.151 at the screen’s
+print, where it is under a quarter of a pixel and indistinguishable from nothing.
+
+Such a stage was built and measured before it was left out. On frame 7794 at Large, with the radius at
+1.15, the bands of the print read:
+
+| band of the Large print | as the darkroom draws it | with the stage | ratio |
+|---|---|---|---|
+| fine, 1 to 3 pixels | 3.506 | 3.238 | 0.923 |
+| 3 to 7 pixels | 2.929 | 2.844 | 0.971 |
+| coarse, 16 to 42 pixels | 8.375 | 8.353 | 0.997 |
+
+The fine band loses 7.7 per cent and the coarse band is untouched, which is what a blur smaller than a
+pixel should do. The grain band moves 2.9 per cent because the stage runs before the grain and the
+grain’s weight reads the luma the blur moved. The develop at Large goes from 1.09 to 1.14 seconds, 4.6
+per cent, and the module grows by 688 bytes. Across the whole print the two pictures differ by 2.2
+levels on average and 81 at the worst pixel, and every one of those differences sits on an edge.
+
+Whether the camera’s prints want it is a separate question, and the answer from the prints is that they
+do not. Read at the finest scale on the six pairs printed at the same size, the camera’s fine band
+measures 1.053, 1.037 and 1.036 times Darkrooms’ at a radius of 1, 2 and 4 pixels, so the two agree to
+within about five per cent; frame 7794, the one frame both programs printed at Large, measures 0.953,
+the camera slightly the smoother of the two. Both sides of that comparison are JPEG, ours at quality 92
+and theirs at 100, which is the same order as the difference being measured, so this band cannot settle
+a question finer than itself. It is enough to say the prints do not put the camera’s fine detail in the
+wrong place, and no stage was added on the strength of it. The check cannot see the difference either
+way: its blocks are 90 pixels wide at a Large print, against a band three pixels wide.
+
+The measurement is here so that it need not be made again. What a stage would do is known, what it
+costs is known, and what the prints ask for is nothing.
+
 ## The check
 
 ```sh
