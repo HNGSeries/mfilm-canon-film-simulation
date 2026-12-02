@@ -264,4 +264,26 @@ else
     echo "FAIL  A second body:$( [ -s "$bd/m.jpg" ] || echo ' nothing printed for the EOS M frame')$( [ -s "$bd/6d.jpg" ] || echo ' nothing printed for the 6D frame')$( cmp -s "$bd/m.jpg" "$bd/6d.jpg" && echo ' the two prints are the same')"; fail=1
 fi
 
+# The shelf: a category switch drops the next shelf's canisters in from above, DROP_REACH rows
+# higher than they settle, which is above the status bar. The rows the shelf repairs have to reach
+# that high, or the top of a canister is drawn once and never cleared, which is what the reporter of
+# #183 sees above the category label. The simulator's clock stands still, so nothing else repaints the
+# status bar and the strip is the whole test: rows 0 to 27 (STATUS_H - 8 = 28) must be the same
+# whether or not a shelf was switched, byte for byte.
+gset=out/frames/ghost-set gsw=out/frames/ghost-sw
+rm -rf "$gset" "$gsw"
+FOS_CARD=out/cardp/ "$sim" scenes/shelf_settle.txt "$gset" >> "$log" 2>&1
+FOS_CARD=out/cardp/ "$sim" scenes/shelf_switch.txt "$gsw" >> "$log" 2>&1
+strip() { head -c 20160 "$(ls "$1"/*.idx | tail -1)" > "$2"; }     # 28 rows x 720
+strip "$gset" out/ghost-set.bin
+strip "$gsw" out/ghost-sw.bin
+if cmp -s out/ghost-set.bin out/ghost-sw.bin; then
+    echo "ok    The shelf: the status bar survives a category switch"
+else
+    echo "FAIL  The shelf: the status bar keeps a canister's top after a switch"
+    fail=1
+fi
+rm -f out/ghost-set.bin out/ghost-sw.bin
+rm -rf "$gset" "$gsw"
+
 [ $fail = 0 ] && echo "cardtest: all passed${san:+, with ASan and UBSan}" || { echo "cardtest: failed (log: sim/$log)"; exit 1; }
