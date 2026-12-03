@@ -4,7 +4,8 @@
 # what it says, and what it couldn't is still there to delete again; a card
 # that can't take long folder names keeps no empty ones (#65); a roll
 # developed again keeps its folder; a broken RAW fails and says why, or
-# develops as far as it goes, and the sample RAW develops. Fails if a line
+# develops as far as it goes, and the sample RAW develops; the lab's scan,
+# automatic and locked (scantest.py, #168). Fails if a line
 # is missing or a file is wrong.
 #   ./cardtest.sh
 #   ./cardtest.sh --sanitize   the same with the simulator and devtest built with ASan and UBSan
@@ -263,6 +264,13 @@ if [ -s "$bd/m.jpg" ] && [ -s "$bd/6d.jpg" ] && ! cmp -s "$bd/m.jpg" "$bd/6d.jpg
 else
     echo "FAIL  A second body:$( [ -s "$bd/m.jpg" ] || echo ' nothing printed for the EOS M frame')$( [ -s "$bd/6d.jpg" ] || echo ' nothing printed for the 6D frame')$( cmp -s "$bd/m.jpg" "$bd/6d.jpg" && echo ' the two prints are the same')"; fail=1
 fi
+
+# The lab's scan of a negative (#168): Automatic prints a bracket alike, as today; Locked prints it
+# darker and brighter, and its 0 EV frame as Automatic does; a slide film is the same either way
+rm -rf out/scantest
+if python3 scantest.py ./out/mkcr2 "$devtest" out/scantest > out/scantest.log 2>&1; then :; else fail=1; fi
+grep -E '^(ok|FAIL) ' out/scantest.log || { echo "FAIL  The lab scan: $(tail -1 out/scantest.log)"; fail=1; }
+cat out/scantest.log >> "$log"
 
 # The shelf: a category switch drops the next shelf's canisters in from above, DROP_REACH rows
 # higher than they settle, which is above the status bar. The rows the shelf repairs have to reach

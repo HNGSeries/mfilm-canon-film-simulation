@@ -53,6 +53,10 @@ above 16 are cut (`stage_key`).
   `l = 0.2126 R + 0.7152 G + 0.0722 B` cut at 1.0, `key = exp(mean(ln(l + 0.0001)))`,
   `ev = log2(0.11 / key)`, kept between −2 and +3.5.
 - For a slide film stock nothing is measured: `ev` is 1.
+- **Locked** (#168, `fos_dev_scan`; nothing on the camera chooses it yet, `devtest -L` does): for a
+  negative film stock, `ev` is one number for the whole roll, kept between −4 and +6, and nothing is
+  measured, so a frame keeps the exposure it was given. A slide film stock is as above.
+  [docs/locked-scan.md](../docs/locked-scan.md) has what that number might be.
 - **Held from outside** (the measuring command): the picture is multiplied by `2^E` and nothing else.
   `E` is the whole of it, the film stock's own offset included.
 
@@ -269,6 +273,7 @@ reads these from the environment:
 | | |
 |---|---|
 | `FOS_EV` | the scanner's exposure, held: the whole of step 5 |
+| `-L ev` (an argument) | a locked scan at `ev`, the film stock's own offset added (step 5) |
 | `FOS_DUMP_LIN` | the picture after step 4, as a file: three 32-bit integers a pixel, 4096 = 1.0 |
 | `FOS_DUMP_CUT` | a byte a pixel, 1 where a colour reached `clip` |
 | `FOS_BARE` | no glow and no grain (for the measuring command's made-up film) |

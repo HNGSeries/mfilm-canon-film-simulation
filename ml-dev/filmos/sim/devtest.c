@@ -1,9 +1,11 @@
 /* devtest: develops CR2 files the way the camera does, on a PC.
  *
- *   ./out/devtest [-f film] [-r frame.u16] in.CR2 out.FOP [out.ppm]
+ *   ./out/devtest [-f film] [-r frame.u16] [-L ev] in.CR2 out.FOP [out.ppm]
  *   ./out/devtest -S in.CR2 dir    the shelf's samples: in.CR2 with every film, dir/Fnnn.BMP
  *
  * -r checks the RAW decoder against the samples mkcr2 wrote (--raw);
+ * -L develops a negative with a locked scan at ev stops, the film stock's own
+ * added, in place of the automatic one (#168, sim/scantest.py);
  * out.ppm is the print as the screen would show it.
  * FOS_SIZE=1|2 the bigger print as the JPEG (FOS_JPEG), FOS_ZOOM its zoom
  * file, FOS_STAMP=1 the date on it, FOS_MEM_KB a camera short of memory.
@@ -130,13 +132,15 @@ int main(int argc, char **argv)
         }
         return 0;
     }
+    const char *locked = 0;
     for (; a < argc && argv[a][0] == '-'; a += 2)
     {
         if (a + 1 >= argc) break;
         if (!strcmp(argv[a], "-f")) film = film_index(argv[a + 1]);
         else if (!strcmp(argv[a], "-r")) rawpath = argv[a + 1];
+        else if (!strcmp(argv[a], "-L")) locked = argv[a + 1];
     }
-    if (argc - a < 2) { fprintf(stderr, "usage: devtest [-f film] [-r frame.u16] in.CR2 out.FOP [out.ppm]\n"
+    if (argc - a < 2) { fprintf(stderr, "usage: devtest [-f film] [-r frame.u16] [-L ev] in.CR2 out.FOP [out.ppm]\n"
                                         "       devtest -T dir    (the films' tables)\n"
                                         "       devtest -S in.CR2 dir    (the shelf's samples)\n"); return 2; }
     if (rawpath && !load_u16(rawpath)) return 1;
@@ -151,6 +155,8 @@ int main(int argc, char **argv)
     /* FOS_SIZE=1|2: the bigger print (M, L) as the JPEG, FOS_ZOOM: its zoom file; FOS_STAMP=1: the date on it */
     if (getenv("FOS_SIZE")) fos_dev_big(d, atoi(getenv("FOS_SIZE")), getenv("FOS_ZOOM"));
     if (getenv("FOS_STAMP")) fos_dev_stamp(d, 1);
+    /* -L ev: a locked scan at ev stops, the film stock's own added (#168) */
+    if (locked) fos_dev_scan(d, FOS_SCAN_LOCKED, (float) atof(locked));
     while ((p = fos_dev_step(d, 40)) >= 0 && p < 1000) steps++;
     if (p < 0) { fprintf(stderr, "%s: %s\n", argv[a], fos_dev_error(d)); fos_dev_free(d); return 1; }
     printf("%s: %d ms, %d steps\n", argv[a], fos_port_ms() - t0, steps);

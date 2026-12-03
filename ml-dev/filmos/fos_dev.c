@@ -395,6 +395,8 @@ struct fos_dev
     int pre[3];                         /* the frame's white balance and white level, raw/16 -> 1/4096, << 14 */
     int mat[3][3];                      /* camera -> linear sRGB, 1/4096 */
     int mul[3];                         /* exposure and film balance, 1/4096 */
+    int scan_locked;                    /* fos_dev_scan: one exposure for the roll, scan_ev */
+    float scan_ev;
     uint16_t *lin;                      /* in place of sums: linear sRGB, 4096 = 1.0 */
     int32_t *glow;                      /* halation, a quarter of the print each way */
     uint8_t *rgb;                       /* the finished print, RGB */
@@ -2019,6 +2021,13 @@ void fos_dev_stamp(struct fos_dev *d, int on)
     if (d) d->stamp = on;
 }
 
+void fos_dev_scan(struct fos_dev *d, int mode, float ev)
+{
+    if (!d) return;
+    d->scan_locked = mode == FOS_SCAN_LOCKED;
+    d->scan_ev = !(ev >= -4) ? -4 : ev > 6 ? 6 : ev;      /* (not a number: -4) */
+}
+
 int fos_dev_made(const struct fos_dev *d, int *w, int *h)
 {
     int pw = d && d->rows_axis_x ? d->ow : FOS_PRINT_W;
@@ -2117,7 +2126,9 @@ int fos_dev_progress(const struct fos_dev *d)
 }
 
 /* the lab scanner: the log-average luminance to a fixed key (negatives),
- * or what was exposed (slides) */
+ * or what was exposed (slides). A locked scan (fos_dev_scan, #168) gives a
+ * negative one exposure for the whole roll in place of the key, so a frame
+ * keeps the exposure it was given, as a slide does */
 static void stage_key(struct fos_dev *d)
 {
     const int W = FOS_PRINT_W, H = FOS_PRINT_H;
@@ -2161,7 +2172,14 @@ static void stage_key(struct fos_dev *d)
         }
     }
 #endif
-    if (!d->look->slide)
+    if (!d->look->slide && d->scan_locked)
+    {
+        ev = d->scan_ev;
+#ifdef FOS_DEV_TEST
+        fprintf(stderr, "scanner: locked, %.3f EV\n", (double) ev);
+#endif
+    }
+    else if (!d->look->slide)
     {
         /* counted in a histogram so the logs are few */
         uint32_t *hist = (uint32_t *) d->rgb;       /* free until ST_FINISH */

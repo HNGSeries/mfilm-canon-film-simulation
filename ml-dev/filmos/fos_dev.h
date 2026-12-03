@@ -141,6 +141,15 @@ void fos_dev_big(struct fos_dev *d, int size, const char *zoom);
 int  fos_dev_made(const struct fos_dev *d, int *w, int *h);     /* FOS_SIZE_*, and the JPEG's size */
 /* the date in the corner of the print, from when (before the first step) */
 void fos_dev_stamp(struct fos_dev *d, int on);
+/* the lab's scan of a negative (before the first step, #168). Automatic, the
+ * default: each frame's brightness to the same key, as a lab's everyday scan,
+ * so a frame prints alike within about two stops of its exposure. Locked: one
+ * exposure for the whole roll, ev stops (-4..6) before the film stock's own,
+ * so a frame under- or over-exposed prints darker or brighter. A slide film
+ * follows its exposure either way. Nothing on the camera chooses Locked yet:
+ * devtest -L does (sim/scantest.py) */
+enum { FOS_SCAN_AUTO = 0, FOS_SCAN_LOCKED = 1 };
+void fos_dev_scan(struct fos_dev *d, int mode, float ev);
 /* forget the film table (leaving the darkroom) */
 void fos_dev_release();
 
