@@ -31,9 +31,12 @@
 #define MAX_CANS    10      /* labels painted at a time: the shelf's middle and a few around */
 #define MAX_LIST    96      /* films on a shelf */
 
-/* everything that moves on the shelf is between these rows */
+/* everything that moves on the shelf is between these rows, except while a shelf is dropping in:
+ * that draws the canisters DROP_REACH rows above where they settle, which is above the status bar,
+ * so the rows that have to be repaired reach higher then (see shelf_band_y0, #183) */
 #define MOVING_Y0   (STATUS_H - 8)
 #define MOVING_Y1   HINTS_Y
+#define DROP_REACH  90      /* the drop offset in draw_canisters, at its highest */
 
 static struct { int film; struct fos_can *c; unsigned used; } cans[MAX_CANS];
 static unsigned can_clock;
@@ -75,6 +78,15 @@ enum { SM_NEXT_LOAD, SM_NEXT_BACK, SM_NEXT_ROLL };
 static int sm_state, sm_t, sm_next;
 static int sm_black;                /* the black before the picture is on screen */
 static int has_samples;             /* the card has them (made for this camera) */
+
+/* the top row the shelf has to repair: the status bar's, unless a shelf is dropping in, when a
+ * canister is drawn above it and leaving those rows out freezes its top on screen (#183) */
+static int shelf_band_y0()
+{
+    if (drop.x <= 0.002f) return MOVING_Y0;
+    int top = MOVING_Y0 - DROP_REACH;
+    return top < 0 ? 0 : top;
+}
 static struct fos_print sm_print;
 static int sm_have;                 /* sm_print holds the film's sample */
 static int sm_info = 1;             /* the film's details along the bottom */
@@ -349,7 +361,7 @@ static void start_loading()
 static void shelf_damage()
 {
     if (loading || asking || sheet.x > 0 || sheet_drawn || sm_state != SM_OFF) ui_damage_all();
-    else ui_damage(MOVING_Y0, MOVING_Y1);
+    else ui_damage(shelf_band_y0(), MOVING_Y1);
 }
 
 /* ---------------------------------------------------------------- the sample */
@@ -652,7 +664,7 @@ static void draw_canisters(float lift_mid, float spread, float fade_sides, int l
         {
             /* a new shelf: its canisters drop in from above (or rise from below), the far ones a little later */
             float t = clampf(drop.x * (1 + absf(d) * 0.25f), 0, 1);
-            p.floor_y -= (int) (t * 90 * drop_dir);
+            p.floor_y -= (int) (t * DROP_REACH * drop_dir);
             p.light = (int) (p.light * (1 - t));
             p.reflect = (int) (p.reflect * (1 - t));
         }
@@ -939,9 +951,10 @@ void shelf_draw()
     }
     else
     {
-        /* the status bar and the key hints never move here */
-        ui_bg_restore(0, MOVING_Y0, FOS_W, MOVING_Y1 - MOVING_Y0);
-        ui_damage(MOVING_Y0, MOVING_Y1);
+        /* the status bar and the key hints never move here, except while a shelf drops in */
+        int y0 = shelf_band_y0();
+        ui_bg_restore(0, y0, FOS_W, MOVING_Y1 - y0);
+        ui_damage(y0, MOVING_Y1);
     }
     draw_canisters(0, 1, 0, 0);
     draw_dot_marker();
