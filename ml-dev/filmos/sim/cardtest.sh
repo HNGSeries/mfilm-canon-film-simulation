@@ -16,7 +16,9 @@ case "${1:-}" in
     --sanitize) san=-san ;;
     *) echo "usage: $0 [--sanitize]" >&2; exit 2 ;;
 esac
-make -s "out/sim$san" "out/devtest$san" out/mkcr2
+make -s "out/sim$san" "out/devtest$san" out/mkcr2 out/gatetest
+# first, when the film OS opens at all (movie mode, LiveView; #211, #219)
+./out/gatetest
 sim=./out/sim$san devtest=./out/devtest$san
 # what the sanitizers say: a report's first line, the summary at its end, or that they broke down
 san_report='runtime error: |(ERROR|SUMMARY): [A-Za-z]+Sanitizer|Sanitizer:? (CHECK failed|has encountered a fatal error)'

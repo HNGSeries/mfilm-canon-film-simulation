@@ -66,6 +66,7 @@
 #include "filmroll.h"
 #include "fos.h"
 #include "fos_dev.h"
+#include "fos_gate.h"
 
 #include <stdarg.h>
 
@@ -162,23 +163,33 @@ static void dbg(const char *fmt, ...)
 #else
 #define FOS_LV_ONLY 0
 #endif
-/* Movie mode as the film OS sees it. On the 50D the movie switch is a menu
- * setting (Live View function settings -> Movie display): once it is on,
- * is_movie_mode() is true for every LiveView frame, recording or not, so the
- * HUD never drew there (#211). Only a recording keeps the screen from the film
- * OS on the 50D. Canon's settings (expsim_step) still follow is_movie_mode(). */
+/* Movie mode as the film OS sees it (fos_gate.h). On the 50D the movie switch
+ * is a menu setting (Live View function settings -> Movie display): once it is
+ * on, is_movie_mode() is true for every LiveView frame, recording or not, so
+ * the HUD never drew there (#211); only a recording counts. On the 5D Mark III,
+ * 6D and 70D the stills/movie switch counts in LiveView only: a 5D Mark III
+ * said movie at start-up with the switch on stills and LiveView off, and the
+ * film OS never opened (#219). Canon's settings (expsim_step) still follow
+ * is_movie_mode(). */
+#if defined(CONFIG_50D)
+#define FOS_MOVIE_KIND FOS_MOVIE_MENU
+#elif defined(CONFIG_5D3) || defined(CONFIG_6D) || defined(CONFIG_70D)
+#define FOS_MOVIE_KIND FOS_MOVIE_SWITCH
+#else
+#define FOS_MOVIE_KIND FOS_MOVIE_MODE
+#endif
 static int film_movie_mode()
 {
 #ifdef CONFIG_50D
-    return RECORDING ? 1 : 0;
+    return fos_movie_blocks(FOS_MOVIE_KIND, lv, is_movie_mode(), RECORDING);
 #else
-    return is_movie_mode();
+    return fos_movie_blocks(FOS_MOVIE_KIND, lv, is_movie_mode(), 0);
 #endif
 }
 
 static int shooting_screen()
 {
-    return (lv || !FOS_LV_ONLY) && display_idle() && !film_movie_mode();
+    return fos_shooting_screen(FOS_LV_ONLY, lv, display_idle(), film_movie_mode());
 }
 
 /* Canon's screen is held while the HUD or the plate is up (hud_step), so
@@ -197,8 +208,11 @@ static int shooting_screen()
 #define FOS_TWO_DIALS 0
 #endif
 
-#define DBG_STATE(what) dbg("%s: ml=%d lv=%d idle=%d movie=%d/%d mode=%d gui=%d", what, \
-                            ml_started, lv, display_idle(), film_movie_mode(), is_movie_mode(), shooting_mode, CURRENT_GUI_MODE)
+/* movie=film OS/Magic Lantern; lvms: Canon's LiveView movie setting that Magic
+ * Lantern reads the stills/movie switch from (0 off, 2 movie) */
+#define DBG_STATE(what) dbg("%s: ml=%d lv=%d idle=%d movie=%d/%d lvms=%d mode=%d gui=%d", what, \
+                            ml_started, lv, display_idle(), film_movie_mode(), is_movie_mode(), lv_movie_select, \
+                            shooting_mode, CURRENT_GUI_MODE)
 
 /* ---------------------------------------------------------------- log file */
 
