@@ -17,7 +17,8 @@ expect a log film scan and not a photo, and nobody loads a print film in a
 camera, so they could never be measured against the real thing (#110, #126).
 
 films.py turns them into lab films: the colour from the LUT, the rest
-(scanner exposure, halation, grain, softness) from the kind and speed.
+(scanner exposure, halation, grain, and softness for Darkrooms) from the
+kind and speed.
 The LUTs take ordinary finished photos as input, so they are given a
 finished photo's tone curve and not the plain sRGB one (lut.py, "photo").
 """

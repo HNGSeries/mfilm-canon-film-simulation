@@ -169,7 +169,8 @@ It goes off when you put your eye to the viewfinder, and LiveView brings the vie
 ## 68 films
 
 Colour negative, slide, black and white, and cine film, on four shelves. Each film has its own colour,
-grain, halation and softness; rolls come in 36, 24 or 12 frames.
+grain and halation; rolls come in 36, 24 or 12 frames. Darkrooms also softens each film's prints by its
+own amount; the camera's darkroom has no soften stage ([why](ml-dev/DEVELOPING.md#the-fine-detail-and-a-stage-that-was-not-added)).
 
 <!-- samples: docs/samples/<film>.jpg (3:2), made by ml-dev/films/pictures.py from ml-dev/films/sample/SAMPLE.CR2 -->
 <table>

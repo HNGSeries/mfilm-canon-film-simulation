@@ -23,14 +23,18 @@ Keys
   grain       grain amplitude in display units at mid-tones.
   grain_size  grain clump size in pixels of the frame's short side: Darkrooms reads it
               against the frame's short side, so a print 1/n of that has clumps 1/n as wide.
-  soft        optical softness (gaussian sigma, full-res pixels).
+  soft        optical softness (gaussian sigma, full-res pixels). Darkrooms
+              only, from its own copy of this table: the camera's darkroom
+              has no soften stage and nothing here reads it (DEVELOPING.md,
+              "The fine detail, and a stage that was not added").
   mono        channel mix for black and white stocks (acts like a filter).
   kind        neg, slide, xpro, bw, cine or print: the shelf it stands on in
               the camera.
   short       the film in folder names ("Sep0906 Portra400").
   lut         a .cube under luts/ for the colour (lut_space: its input),
               used when luts/ has no <key>.*.cube of its own. The rest of
-              the entry still gives halation, grain and softness, and the
+              the entry still gives halation and grain (and softness, for
+              Darkrooms), and the
               colour when the file is missing.
 
 The stocks in filmluts.py (colour from the Film-Luts collection) are
