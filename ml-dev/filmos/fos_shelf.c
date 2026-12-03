@@ -206,9 +206,13 @@ static int shelf_list(int g, int film)
 static void shelf_refresh()
 {
     int keep = target;
-    if (nlist) keep = target;
     shelf_list(group, -1);
-    if (!nlist) target = shelf_list(fos_films[ui_roll.loaded ? ui_roll.film : 0].group, -1);
+    if (!nlist)
+    {
+        /* this shelf is empty now: move to one that is not, as Up and Down do */
+        for (int k = 0; k < NSHELVES && !nlist; k++)
+            if (shelf_order[k] != G_RECENT) shelf_list(shelf_order[k], -1);
+    }
     target = nlist ? fos_clamp(keep, 0, nlist - 1) : 0;
     group_at[group] = target;
     pos.x = target;
@@ -349,7 +353,7 @@ void shelf_enter(int arg)
 {
     exp_sel = fos_clamp(fos_port_get(FS_EXP), 0, FOS_NEXP - 1);
     fos_supply_mode(ui_ultra());
-    sup_ok = ui_ultra() ? fos_supply_load() : 0;
+    sup_ok = fos_supply_load();         /* the load itself keeps nothing when the mode is not Ultra */
     sup_msg[0] = 0;
     fos_port_roll(&ui_roll);
     fos_supply_watch(&ui_roll);         /* a roll loaded elsewhere is charged here */
@@ -359,7 +363,20 @@ void shelf_enter(int arg)
     film = fos_clamp(film, 0, fos_nfilms - 1);
     /* the films loaded last, if any have been; else the film's own shelf */
     target = shelf_list(G_RECENT, film);
-    if (!nlist) target = shelf_list(fos_films[film].group, film);
+    if (!nlist)
+    {
+        /* the film's own shelf, then the shelves the dial walks after it: a supply can leave the film's
+         * own shelf empty, and opening there would say there is no film while another shelf has some */
+        int start = fos_films[film].group, at = 0;
+        while (at < NSHELVES && shelf_order[at] != start) at++;
+        target = shelf_list(start, film);
+        for (int k = 1; k < NSHELVES && !nlist; k++)
+        {
+            int g = shelf_order[(at + k) % NSHELVES];
+            if (g != G_RECENT) target = shelf_list(g, film);
+        }
+        if (!nlist) target = shelf_list(start, film);       /* nothing anywhere: the empty screen */
+    }
     for (int g = 0; g < NSHELVES; g++) group_at[g] = 0;
     group_at[group] = target;
     drop.x = 0; drop.v = 0;
@@ -402,19 +419,20 @@ static void start_loading()
     {
         const struct fos_film *f = &fos_films[list[target]];
         int wants = fos_exposure_choices[exp_sel], left = fos_supply_left(f->key, wants);
-        /* the can is charged when the roll appears, not here: this only says whether there is one */
+        /* the can is taken here, before the port is asked to load, so a card that will not hold the
+         * record refuses the roll rather than loading one that was never charged for */
         if (left < 0) snprintf(sup_msg, sizeof(sup_msg), "No %d-exposure %s in the supply", wants, f->name);
         else if (left == 0) snprintf(sup_msg, sizeof(sup_msg), "No %d-exposure %s left", wants, f->name);
+        else if (!fos_supply_take(f->key, wants))
+            snprintf(sup_msg, sizeof(sup_msg), "The card would not take the record");
         else sup_msg[0] = 0;
         if (sup_msg[0])
         {
-            /* nothing loaded, nothing lost: stay on the shelf and say what the supply has, until a
-             * key is pressed, since a message on a timer is one you can miss */
+            /* nothing loaded and nothing spent: stay on the shelf and say why, until a key is
+             * pressed, since a message on a timer is one you can miss */
             shelf_damage();
             return;
         }
-        info_film = -1;                 /* the count on the label changed */
-        shelf_refresh();                /* a film that is now empty leaves the shelf */
     }
     loading = 1;
     load_t = 0;
@@ -430,7 +448,9 @@ static void start_loading()
     fos_port_set(FS_RECENT, (int) now);
     fos_port_action(FA_LOAD, list[target], exp_sel);
     fos_port_roll(&ui_roll);
-    fos_supply_watch(&ui_roll);
+    fos_supply_paid(&ui_roll);          /* charged above: the watch must not charge again */
+    info_film = -1;                     /* the count on the label changed */
+    shelf_refresh();                    /* a film whose last can went leaves the shelf */
 }
 
 /* what the next frame changes: the whole screen while the sheet or the

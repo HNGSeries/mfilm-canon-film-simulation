@@ -16,7 +16,7 @@ case "${1:-}" in
     --sanitize) san=-san ;;
     *) echo "usage: $0 [--sanitize]" >&2; exit 2 ;;
 esac
-make -s "out/sim$san" "out/devtest$san" out/mkcr2
+make -s "out/sim$san" "out/devtest$san" out/mkcr2 out/supplytest
 sim=./out/sim$san devtest=./out/devtest$san
 # what the sanitizers say: a report's first line, the summary at its end, or that they broke down
 san_report='runtime error: |(ERROR|SUMMARY): [A-Za-z]+Sanitizer|Sanitizer:? (CHECK failed|has encountered a fatal error)'
@@ -263,6 +263,39 @@ if [ -s "$bd/m.jpg" ] && [ -s "$bd/6d.jpg" ] && ! cmp -s "$bd/m.jpg" "$bd/6d.jpg
 else
     echo "FAIL  A second body:$( [ -s "$bd/m.jpg" ] || echo ' nothing printed for the EOS M frame')$( [ -s "$bd/6d.jpg" ] || echo ' nothing printed for the 6D frame')$( cmp -s "$bd/m.jpg" "$bd/6d.jpg" && echo ' the two prints are the same')"; fail=1
 fi
+
+# The film supply the third film mode keeps to: the generator writes one, the camera reads it in
+# Ultra and spends a can for the roll it loads, and writes the record the desktop will read. The
+# rules themselves are in supplytest, which runs from here so that CI runs it too. In Realistic the
+# same roll must cost nothing: that is the mode that ignores the supply.
+if ./out/supplytest > "$log" 2>&1; then
+    echo "ok    The supply: its own rules (supplytest)"
+else
+    echo "FAIL  The supply: supplytest says $(tail -1 "$log")"; fail=1
+fi
+supcard=out/cardtest-supply
+rm -rf "$supcard" out/frames/supply out/frames/supply2 && mkdir -p "$supcard"
+python3 ../tools/gensupply.py --out "$supcard/ML/FILMSUP.TXT" portra400:36:2 >> "$log" 2>&1
+cat > out/cardtest-supply.txt <<'SCENE'
+noroll
+open shelf
+2000 set
+3400 end
+SCENE
+FOS_CARD="$supcard/" FOS_MODE=2 FOS_RECENT=0x01 "$sim" out/cardtest-supply.txt out/frames/supply >> "$log" 2>&1
+if grep -q "portra400 36 1" "$supcard/ML/FILMSUP.USE" 2>/dev/null; then
+    echo "ok    The supply: a roll loaded in Ultra spends a can"
+else
+    echo "FAIL  The supply: nothing was spent by the load"; fail=1
+fi
+cp "$supcard/ML/FILMSUP.USE" out/supply-before.use 2>/dev/null || :
+FOS_CARD="$supcard/" FOS_MODE=1 FOS_RECENT=0x01 "$sim" out/cardtest-supply.txt out/frames/supply2 >> "$log" 2>&1
+if cmp -s out/supply-before.use "$supcard/ML/FILMSUP.USE"; then
+    echo "ok    The supply: the same roll in Realistic spends nothing"
+else
+    echo "FAIL  The supply: Realistic spent a can"; fail=1
+fi
+rm -rf "$supcard" out/frames/supply out/frames/supply2 out/cardtest-supply.txt out/supply-before.use
 
 # The shelf: a category switch drops the next shelf's canisters in from above, DROP_REACH rows
 # higher than they settle, which is above the status bar. The rows the shelf repairs have to reach

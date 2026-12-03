@@ -199,16 +199,12 @@ int  fos_port_remove(const char *path);
 /* the film you have (FS_MODE 2), read from the card: ML/FILMSUP.TXT names what is in the supply and
  * ML/FILMSUP.USE comes back with a line per can taken; both live in fos_film.c */
 int  fos_supply_load(void);                     /* 1: the card names what there is, 0: it does not */
-int  fos_supply_count(void);                    /* entries the list names */
-const char *fos_supply_key(int i);              /* its film's key, as FOSFILMS.BIN has it */
-int  fos_supply_exposures(int i);               /* the exposures of that can, 36, 24 or 12 */
-int  fos_supply_named(int i);                   /* how many cans of it the list named */
 int  fos_supply_sizes(const char *key, int *out, int max);   /* the sizes it has left, largest first */
 int  fos_supply_any(const char *key);           /* 1: any can of it at any size */
 int  fos_supply_left(const char *key, int exposures);   /* cans left, -1: the list has no such can */
 int  fos_supply_take(const char *key, int exposures);   /* 1: a can taken and written down */
 int  fos_supply_remaining(void);                /* cans left over the whole list */
-void fos_supply_reset(void);                    /* forget what was taken, as a new order would */
+void fos_supply_paid(const struct fos_roll *r); /* the shelf has charged for the roll it is loading */
 void fos_supply_watch(const struct fos_roll *r); /* charge the supply for the roll the camera now holds */
 void fos_supply_mode(int ultra);                /* the mode changed: the roll in the camera is not charged */
 void fos_port_roll(struct fos_roll *r);

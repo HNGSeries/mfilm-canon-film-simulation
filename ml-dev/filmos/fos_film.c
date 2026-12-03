@@ -1177,6 +1177,9 @@ static struct sup_can sup[SUP_MAX];
 static int sup_n;                   /* entries the list names */
 static char sup_buf[SUP_BUF];
 
+/* the shelf's mode as a flag (1 when it is Ultra), and the roll the supply was last charged for */
+static int sup_mode = -1, sup_seen, sup_charged;
+
 /* the next word of a line, or 0 at its end */
 static const char *sup_word(const char *s, char *out, int size)
 {
@@ -1263,7 +1266,11 @@ int fos_supply_load(void)
     char key[SUP_KEY];
     char *rest, *line;
     int a, b;
+    /* the mode decides here rather than at the caller, which is what stops a list left in memory
+     * from an earlier look being charged for a roll loaded in Realistic, where the shelf is endless.
+     * The shelf tells the bag the mode before it asks for the supply (fos_supply_mode). */
     sup_n = 0;
+    if (sup_mode != 1) return 0;
     if (!sup_slurp("ML/FILMSUP.TXT")) return 0;
     rest = sup_buf;
     while ((line = sup_next(&rest)) != 0)
@@ -1295,12 +1302,6 @@ int fos_supply_load(void)
     }
     return 1;
 }
-
-int fos_supply_count(void) { return sup_n; }
-
-const char *fos_supply_key(int i) { return i >= 0 && i < sup_n ? sup[i].key : ""; }
-int fos_supply_exposures(int i) { return i >= 0 && i < sup_n ? sup[i].exposures : 0; }
-int fos_supply_named(int i) { return i >= 0 && i < sup_n ? sup[i].cans : 0; }
 
 int fos_supply_left(const char *key, int exposures)
 {
@@ -1357,9 +1358,6 @@ static int sup_write(void)
 
 static int sup_i_take(int i);
 
-/* the roll the supply was last charged for, and whether the shelf has been seen since the mode changed */
-static int sup_seen, sup_charged, sup_mode = -1;
-
 /* A roll is in the camera, and the supply is charged for it: a film that is loaded has left the supply whether
  * or not a frame is ever shot, which is what a real camera does with a canister. Called wherever the UI
  * has just read the port's roll, so the charge follows the roll itself rather than the button that loaded
@@ -1376,6 +1374,14 @@ void fos_supply_watch(const struct fos_roll *r)
     if (i < 0) return;                              /* a film the supply never had: nothing to charge */
     if (sup_i_take(i)) return;
     fos_port_log("supply: a roll was loaded with no can left to charge");
+}
+
+/* the shelf has already taken a can for the roll it is about to load: the watch that follows sees
+ * the new roll and must not charge for it a second time */
+void fos_supply_paid(const struct fos_roll *r)
+{
+    sup_seen = 1;
+    sup_charged = r->number;
 }
 
 /* the film mode as the shelf sees it: changing it, in either direction, means the roll in the camera
@@ -1402,10 +1408,3 @@ int fos_supply_take(const char *key, int exposures)
     return sup_i_take(sup_index(key, exposures));
 }
 
-void fos_supply_reset(void)
-{
-    char path[64];
-    for (int i = 0; i < sup_n; i++) sup[i].used = 0;
-    snprintf(path, sizeof(path), "%sML/FILMSUP.USE", fos_port_card());
-    fos_port_remove(path);
-}

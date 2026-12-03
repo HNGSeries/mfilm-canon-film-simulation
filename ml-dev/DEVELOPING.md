@@ -261,6 +261,11 @@ gives back no more than there were, so a card with a damaged file reads as an en
 film. The spend is written whole before the port is asked to load: a card that will not take it gives the can
 back, and the shelf refuses the load, so no frame is shot on film that was never charged.
 
+`ml-dev/filmos/tools/gensupply.py` writes the list, beside the tools that write the film and font files, and
+refuses a key the films do not have rather than writing a line the camera would ignore. What has been spent is
+the camera's, and nothing here forgets it: the film mode that ignores the supply altogether is Realistic, one
+setting away, and it leaves the record where it was for when the bag is wanted again.
+
 None of it enforces anything. Another card carries its own supply, and both files can be edited: it is a record
 of what you brought, not a lock.
 

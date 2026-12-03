@@ -65,6 +65,7 @@ int main()
     setenv("FOS_CARD", card, 1);
     sim_fonts();
     sim_films();
+    fos_supply_mode(1);            /* Ultra, as the shelf tells the bag before it asks for the supply */
 
     /* no list at all: the endless shelf, which is what every camera has today */
     clean_card();
@@ -75,7 +76,6 @@ int main()
     clean_card();
     write_file("FILMSUP.TXT", "# a supply\nv1\nportra400 36 1\nhp5 36 2\nhp5 36 3\nnosuchfilm 36 4\nportra400 36 x\n\n");
     ok(fos_supply_load() == 1, "a list is read");
-    ok(fos_supply_count() == 2, "two films, the repeat and the unknown dropped");
     ok(fos_supply_remaining() == 3, "three cans in all");
     ok(fos_supply_left("portra400", 36) == 1, "one can of portra400 at 36");
     ok(fos_supply_left("portra400", 24) == -1, "and none at 24: the list says nothing of it");
@@ -99,10 +99,9 @@ int main()
     ok(fos_supply_take("hp5", 36) == 0, "and a third is refused");
     ok(fos_supply_remaining() == 0, "the supply is empty");
 
-    /* a new order */
-    fos_supply_reset();
-    ok(fos_supply_remaining() == 3, "reset gives the supply back");
-    ok(read_file("FILMSUP.USE") == 0, "and takes the record off the card");
+    /* what was spent is on the card for the desktop to read, and the list is not changed by it */
+    ok(read_file("FILMSUP.USE") != 0, "the record of what was spent is on the card");
+    ok(fos_supply_load() == 1 && fos_supply_remaining() == 0, "and reading the list again spends nothing");
 
     /* a list that is nothing but a header, and a torn record */
     clean_card();
@@ -191,12 +190,12 @@ int main()
         snprintf(line, sizeof(line), "v1\n%s 36 1\n", fos_films[0].key);
         write_file("FILMSUP.TXT", line);
     }
-    ok(fos_supply_load() == 1, "the list is read after the mode changed");
-    fos_supply_mode(1);
+    fos_supply_mode(1);                    /* back to Ultra, with that roll still in the camera */
+    ok(fos_supply_load() == 1, "the list is read again in Ultra");
     memset(&r, 0, sizeof(r));
     r.loaded = 1; r.number = 11; r.film = 0; r.exposures = 36;
     fos_supply_watch(&r);
-    ok(fos_supply_remaining() == 1, "back in Ultra with a roll loaded, nothing is charged");
+    ok(fos_supply_remaining() == 1, "the roll that was in the camera is not charged");
 
     /* a film the supply has never had is loaded without a charge */
     memset(&r, 0, sizeof(r));
@@ -204,6 +203,20 @@ int main()
     fos_supply_watch(&r);
     fos_supply_watch(&r);
     ok(fos_supply_remaining() == 1, "another film's roll charges nothing");
+
+    /* the mode gates the load, so Realistic neither reads the card nor spends anything */
+    clean_card();
+    write_file("FILMSUP.TXT", "v1\nportra400 36 2\n");
+    fos_supply_mode(0);                    /* Realistic */
+    ok(fos_supply_load() == 0, "in Realistic the card is not read for a supply");
+    ok(fos_supply_remaining() == 0, "and a list from an earlier look is not left in memory");
+    memset(&r, 0, sizeof(r));
+    r.loaded = 1; r.number = 31; r.film = 0; r.exposures = 36;
+    fos_supply_watch(&r);
+    ok(fos_supply_remaining() == 0, "a roll loaded in Realistic spends nothing");
+    ok(read_file("FILMSUP.USE") == 0, "and no record is written");
+    fos_supply_mode(1);                    /* Ultra again */
+    ok(fos_supply_load() == 1 && fos_supply_remaining() == 2, "back in Ultra the supply is as it was");
 
     if (failures) { printf("supplytest: %d failed\n", failures); return 1; }
     printf("supplytest: all passed\n");

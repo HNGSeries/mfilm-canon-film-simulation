@@ -176,10 +176,17 @@ both files for a full supply, or just the second for the same list untouched.
   rather than showing cans you cannot load.
 - Switching to Realistic and back does not charge again for the roll in the camera: it was loaded under the
   other rule.
+- **Realistic is the way past the supply.** It lists every film and charges nothing, and it leaves the record
+  alone, so switching back finds the bag exactly as you left it. Nothing on the camera forgets the record,
+  because it does not need to.
 
 No file at all means no supply, so Ultra loads anything, exactly as Realistic does. That is also what the mode
 does on a card written by the desktop: this is a record of what you brought, not a lock, and another card
 carries its own film.
+
+The file can be written with `python3 ml-dev/filmos/tools/gensupply.py --out ML/FILMSUP.TXT portra400:36:2
+hp5:24:1`, which refuses a film the shelf does not have and a size it does not offer, or on the desktop side.
+A fresh supply is that file written again with what has been spent deleted beside it.
 
 ### On a DSLR: a top plate
 
