@@ -23,7 +23,8 @@ spektra/CHANGELOG.txt, which this writes.
 
 What spektrafilm is asked for is what its own program does by default, with no spatial effects and
 nothing random (its "lut_mode"): a negative printed on Kodak Portra Endura; a slide film scanned
-as it is. Grain, halation and softness stay M-Film's (films.py), as for every film stock.
+as it is. Grain and halation stay M-Film's (films.py), as for every film stock, and so does the
+softness Darkrooms gives a print; the camera's darkroom has no soften stage.
 
 How it compared with the tables before on ml-dev/films/sample/SAMPLE.CR2 and on a Velvia 100 roll
 developed by an EOS M: docs/spektrafilm.md.

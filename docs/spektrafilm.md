@@ -38,8 +38,9 @@ its table before: the brightness of the shelf stays, colour and contrast move.
 
 Rendering needs Python 3.13 and spektrafilm; the build does not. The nine tables are kept here
 (`ml-dev/films/spektra/*.tab`, with `ml-dev/films/spektra.sha256`), and `ml-dev/filmos/tools/gentables.py` puts each
-behind its `LOOKnn.LUT` header and marks it `spektrafilm` in `TABLES.txt`. Grain, halation and softness stay
-M-Film's, as for every film stock. The licence's notice and what was changed travel in every zip
+behind its `LOOKnn.LUT` header and marks it `spektrafilm` in `TABLES.txt`. Grain and halation stay
+M-Film's, as for every film stock, and so does the softness Darkrooms gives a print (the camera's darkroom
+has no soften stage). The licence's notice and what was changed travel in every zip
 (`SPEKTRAFILM_LICENSE.txt`, `SPEKTRAFILM_CHANGELOG.txt`): [THIRD_PARTY.md](../THIRD_PARTY.md#the-tables-from-spektrafilm-cc-by-sa-40).
 
 ## How they compare

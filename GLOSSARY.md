@@ -34,8 +34,9 @@ One of the films on the shelf, such as a colour negative or a black-and-white fi
 _Avoid_: film (on its own), preset, LUT
 
 **Look**:
-What a film stock does to a picture: its colour, tone, grain, halation and softness.
-_Avoid_: style, filter, profile, colour (when you mean all five)
+What a film stock does to a picture: its colour, tone, grain and halation, and in Darkrooms its
+softness (the camera's darkroom has no soften stage).
+_Avoid_: style, filter, profile, colour (when you mean all of them)
 
 **Reference**:
 The one paired shot that a film stock's look is measured against. A datasheet, a colour table or any other scan of the film is not a reference: a look can be built from the first two and compared by eye with the third, not measured against them.

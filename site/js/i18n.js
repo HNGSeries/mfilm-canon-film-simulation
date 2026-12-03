@@ -30,7 +30,7 @@ const STR = {
     'k.shutter': 'shutter (hold: half-press)', 'k.dial': 'dial presses', 'k.wheel': 'turn the dial', 'k.home': 'delete: M-Film home',
     'cta.free': 'Download for your Canon',
     'films.t': '68 films, on four shelves',
-    'films.d': 'Colour negative, slide, black and white, and cinema film. Each has its own colour, grain, halation and softness.',
+    'films.d': 'Colour negative, slide, black and white, and cinema film. Each has its own colour, grain and halation.',
     'cams.t': 'For Canon cameras that run Magic Lantern',
     'cams.d': 'Works on the EOS M, 6D, 60D, 50D, 500D, 550D, 600D, 100D, 650D and 1100D; the 700D, 70D, 5D Mark III, 5D Mark II and 1300D are being tested. The camera side is free and open source (GPL-2.0).',
     'cams.link': 'Every camera and how far it got →',
@@ -80,7 +80,7 @@ const STR = {
     'k.shutter': 'ชัตเตอร์ (กดค้าง: แตะครึ่งทาง)', 'k.dial': 'กดขอบแป้น', 'k.wheel': 'หมุนแป้น', 'k.home': 'ปุ่มลบ: หน้า Home ของ M-Film',
     'cta.free': 'ดาวน์โหลดสำหรับกล้อง Canon ของคุณ',
     'films.t': 'ฟิล์ม 68 แบบ บนชั้นวาง 4 ชั้น',
-    'films.d': 'ฟิล์มสีเนกาทีฟ สไลด์ ขาวดำ และฟิล์มภาพยนตร์ แต่ละม้วนมีสี เกรน halation และความนุ่มของตัวเอง',
+    'films.d': 'ฟิล์มสีเนกาทีฟ สไลด์ ขาวดำ และฟิล์มภาพยนตร์ แต่ละม้วนมีสี เกรน และ halation ของตัวเอง',
     'cams.t': 'สำหรับกล้อง Canon ที่ลง Magic Lantern ได้',
     'cams.d': 'ใช้ได้บน EOS M, 6D, 60D, 50D, 500D, 550D, 600D, 100D, 650D และ 1100D ส่วน 700D, 70D, 5D Mark III, 5D Mark II และ 1300D กำลังทดสอบ ส่วนในกล้องใช้ฟรีและเปิดซอร์ส (GPL-2.0)',
     'cams.link': 'ดูทุกรุ่นและสถานะ →',
@@ -115,7 +115,7 @@ Object.assign(STR.en, {
   'how.1.t': 'Load a roll', 'how.1.d': 'A shelf of 68 canisters. Pick a film and 36, 24 or 12 frames; the camera sets itself up for it.',
   'how.2.t': 'Shoot blind', 'how.2.d': 'No picture after each shot and no going back through them: an SLR\'s viewfinder, a meter needle and a frame counter.',
   'how.3.t': 'Develop the roll', 'how.3.d': 'In the camera\'s own darkroom, or on your computer with Darkrooms. Then see what you got.',
-  'films.d': 'The same RAW from an EOS M, developed with every film. Each has its own colour, grain, halation and softness.',
+  'films.d': 'The same RAW from an EOS M, developed with every film. Each has its own colour, grain and halation.',
   'films.credit': 'The colour of 59 of these films is a table by <a href="https://patdavid.net">Pat David</a>, shared under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>: a look made by eye, not a measurement of the film.',
   'films.state': (n, measured, style, impression, own) =>
     (measured.length ? `${measured.length} of the ${n} film stocks ${measured.length === 1 ? 'is' : 'are'} measured against the real film: ${measured.join(', ')}. `
@@ -172,7 +172,7 @@ Object.assign(STR.th, {
   'how.1.t': 'ใส่ฟิล์ม', 'how.1.d': 'ชั้นวางกลักฟิล์ม 68 แบบ เลือกฟิล์มและจำนวนรูป 36, 24 หรือ 12 กล้องจะตั้งค่าตามฟิล์มให้เอง',
   'how.2.t': 'ถ่ายแบบไม่เห็นภาพ', 'how.2.d': 'ถ่ายแล้วไม่มีภาพขึ้นจอ ย้อนดูไม่ได้ มีแค่ช่องมองแบบ SLR เข็มวัดแสง และตัวนับรูป',
   'how.3.t': 'ล้างฟิล์ม', 'how.3.d': 'ล้างในห้องมืดของกล้องเอง หรือบนคอมด้วย Darkrooms แล้วค่อยลุ้นว่าได้รูปอะไรมา',
-  'films.d': 'RAW ไฟล์เดียวกันจาก EOS M ล้างด้วยฟิล์มทุกแบบ แต่ละม้วนมีสี เกรน halation และความนุ่มของตัวเอง',
+  'films.d': 'RAW ไฟล์เดียวกันจาก EOS M ล้างด้วยฟิล์มทุกแบบ แต่ละม้วนมีสี เกรน และ halation ของตัวเอง',
   'films.credit': 'สีของฟิล์ม 59 แบบในนี้มาจากตารางของ <a href="https://patdavid.net">Pat David</a> ซึ่งเผยแพร่ภายใต้ <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> เป็นลุคที่ทำด้วยตา ไม่ใช่ค่าที่วัดจากฟิล์มจริง',
   'films.state': (n, measured, style, impression, own) =>
     (measured.length ? `มี film stock ${measured.length} แบบจาก ${n} แบบที่วัดเทียบกับฟิล์มจริงแล้ว: ${measured.join(', ')} `

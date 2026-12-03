@@ -13,8 +13,9 @@ Where the looks come from until a film stock is measured: for 53 of them, a film
 [Film-Luts](https://github.com/YahiaAngelo/Film-Luts)), a look made by eye; for 9 (Portra 160, 400 and 800, Ektar 100,
 Gold 200, Kodachrome 64, Pro 400H, Velvia 100, Provia 100F), [spektrafilm](https://github.com/andreavolpato/spektrafilm) by Andrea Volpato
 ([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)), built from each film's published data
-([how they compare](docs/spektrafilm.md)); for the rest, M-Film's own model. Grain,
-halation and softness are set per film stock, by eye as well.
+([how they compare](docs/spektrafilm.md)); for the rest, M-Film's own model. Grain
+and halation are set per film stock, by eye as well. So is softness, which only Darkrooms uses: the camera's
+darkroom has no soften stage ([why](ml-dev/DEVELOPING.md#the-fine-detail-and-a-stage-that-was-not-added)).
 
 [`ml-dev/films/pictures.py`](ml-dev/films/pictures.py) makes every picture here, so they can be made again when
 the colour changes. [All of them on one sheet](docs/films/grid.jpg).
