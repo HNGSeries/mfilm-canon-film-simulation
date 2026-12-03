@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The darkroom on a card of problem rolls (mkcard.sh --problems): it develops
+# First gatetest (when the film OS opens at all, fos_gate.h). Then the darkroom on a card of problem rolls (mkcard.sh --problems): it develops
 # what it can, and says why it can't the rest; Delete roll takes exactly
 # what it says, and what it couldn't is still there to delete again; a card
 # that can't take long folder names keeps no empty ones (#65); a roll

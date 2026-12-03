@@ -7,7 +7,10 @@
 #define FOS_GATE_H
 
 enum fos_movie_kind {
-    /* movie is a shooting mode (a dial or the power switch): is_movie_mode() */
+    /* movie is a shooting mode (a dial or the power switch): is_movie_mode().
+     * The 650D, 700D, 100D and EOS M read Canon's LiveView movie setting as
+     * the 5D Mark III does, but their movie mode starts LiveView itself, so
+     * it needs no LiveView check */
     FOS_MOVIE_MODE = 0,
     /* a stills/movie switch at the LiveView button (5D Mark III, 6D, 70D).
      * Magic Lantern reads it from Canon's LiveView setting, which can say
