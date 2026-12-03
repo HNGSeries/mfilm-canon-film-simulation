@@ -156,7 +156,13 @@ int main(int argc, char **argv)
     if (getenv("FOS_SIZE")) fos_dev_big(d, atoi(getenv("FOS_SIZE")), getenv("FOS_ZOOM"));
     if (getenv("FOS_STAMP")) fos_dev_stamp(d, 1);
     /* -L ev: a locked scan at ev stops, the film stock's own added (#168) */
-    if (locked) fos_dev_scan(d, FOS_SCAN_LOCKED, (float) atof(locked));
+    if (locked)
+    {
+        char *end;
+        float ev = strtof(locked, &end);
+        if (end == locked || *end) { fprintf(stderr, "-L %s: not a number\n", locked); fos_dev_free(d); return 2; }
+        fos_dev_scan(d, FOS_SCAN_LOCKED, ev);
+    }
     while ((p = fos_dev_step(d, 40)) >= 0 && p < 1000) steps++;
     if (p < 0) { fprintf(stderr, "%s: %s\n", argv[a], fos_dev_error(d)); fos_dev_free(d); return 1; }
     printf("%s: %d ms, %d steps\n", argv[a], fos_port_ms() - t0, steps);

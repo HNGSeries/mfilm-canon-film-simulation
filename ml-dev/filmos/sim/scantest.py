@@ -28,7 +28,7 @@ import sys
 NEG, SLIDE = "portra400", "velvia50"
 BRACKET = (-2, -1, 0, 1, 2)
 SAME = 4.0          # Automatic: the brightest and the darkest print, at most this far apart (0..255)
-STEP = 8.0          # Locked: each stop at least this much brighter than the one under it
+STEP = 16.0         # Locked: each stop at least this much brighter than the one under it
 NEAR = 1.0          # Locked at Automatic's EV: the 0 EV print within this of Automatic's
 
 fails = 0
@@ -112,6 +112,17 @@ def main():
         develop(devtest, SLIDE, frames[ev], s_lock, lock_ev)
         with open(s_auto + ".fop", "rb") as f1, open(s_lock + ".fop", "rb") as f2:
             check(f1.read() == f2.read(), "Lab scan, a slide film at %+d EV: Locked prints it as Automatic does" % ev)
+
+    # the lock is kept between -4 and +6 stops, and what is not a number is not taken for one
+    for arg, want in (("99", "6.000"), ("-99", "-4.000"), ("nan", "-4.000")):
+        r = subprocess.run([devtest, "-f", NEG, "-L", arg, frames[0], os.path.join(d, "clamp.fop")],
+                           capture_output=True, text=True, env=dict(os.environ, FOS_MIX="1"), timeout=120)
+        got = re.search(r"scanner: locked, (-?[\d.]+|-?nan) EV", r.stderr)
+        check(r.returncode == 0 and got and got.group(1) == want, "Lab scan, Locked at %s EV: held at %s EV (%s)"
+              % (arg, want, got.group(1) if got else "exit %d" % r.returncode))
+    r = subprocess.run([devtest, "-f", NEG, "-L", "abc", frames[0], os.path.join(d, "bad.fop")],
+                       capture_output=True, text=True, env=dict(os.environ, FOS_MIX="1"), timeout=120)
+    check(r.returncode == 2 and "not a number" in r.stderr, "Lab scan, -L abc: refused, not taken as 0 EV")
 
     print("scantest: all passed" if not fails else "scantest: %d failed" % fails)
     sys.exit(1 if fails else 0)

@@ -68,12 +68,30 @@ frames made for it (below).
 A frame shot with exposure compensation counts as what Automatic would have picked without it (the
 compensation added back). The frames are raw.pixls.us samples (CC0), one scene each, developed by
 `devtest` with Kodak Portra 400 at each body's own scale; frames in manual exposure are left out, as
-nothing metered them.
+nothing metered them. The 11, in the table's order: the camera raw.pixls.us files each under, and its
+file there (`https://raw.pixls.us/getfile.php/<n>/nice/...`):
+
+| body | raw.pixls.us camera | getfile n | exposure compensation | Automatic picked | counted as |
+|---|---|---|---|---|---|
+| 650D | EOS Rebel T4i | 2203 | 0 | +0.45 | +0.45 |
+| 650D | EOS 650D | not recorded | −2 | +1.33 | −0.67 |
+| 700D | EOS Rebel T5i | 2651 | 0 | +1.00 | +1.00 |
+| 700D | EOS 700D | 1474 | −0.67 | +2.34 | +1.67 |
+| 600D | EOS 600D | 1586 | 0 | +0.57 | +0.57 |
+| 60D | EOS 60D | 993 | 0 | −0.53 | −0.53 |
+| 1100D | EOS 1100D | 1744 | 0 | +0.52 | +0.52 |
+| 1100D | EOS Rebel T3 | 3920 | 0 | +1.10 | +1.10 |
+| 1300D | EOS 1300D | 1555 | 0 | +0.31 | +0.31 |
+| 500D | EOS 500D | 911 | 0 | +0.32 | +0.32 |
+| 50D | EOS 50D | 1792 | −0.5 | +2.47 | +1.97 |
+
+The median of the last column is +0.52, rounded to +0.5.
 
 ### How a body's number would be measured
 
 1. On the body, at its lowest ISO, in Av with evaluative metering and no exposure compensation, fill the
-   frame with an evenly lit grey card (or a plain wall, out of focus) and shoot RAW. Three frames.
+   frame with an evenly lit grey card (or a plain wall), at f/8 and out of focus so no texture is
+   left, and shoot RAW. Three frames.
 2. `FOS_MIX=1 ./out/devtest -f portra400 frame.CR2 out.fop` prints `scanner: key K, E EV`.
 3. The mean of the three `E` is that body's locked EV.
 
