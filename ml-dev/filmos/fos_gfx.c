@@ -756,6 +756,50 @@ static int fonts_ready;
 
 static uint32_t get32(const uint8_t *p) { return p[0] | p[1] << 8 | p[2] << 16 | (uint32_t) p[3] << 24; }
 
+/* Optional ZH01 extension after the original Latin fonts. Each of the four
+ * sizes shares a sorted BMP codepoint list, but has its own glyphs and packed 2-bit coverage. */
+static struct fos_font zh_fonts[4];
+static const uint8_t *zh_codes;
+static int zh_count;
+
+static int read16(const uint8_t *p)
+{
+    return p[0] | p[1] << 8;
+}
+
+static void load_zh(const uint8_t *b, int size)
+{
+    if (size < 8 || memcmp(b, "ZH01", 4)) return;
+    unsigned count = get32(b + 4);
+    if (count == 0 || count > 1024) return;
+    unsigned at = 8 + ((count * 2 + 3) & ~3u);
+    if (at > (unsigned) size) return;
+    for (unsigned i = 1; i < count; i++)
+        if (read16(b + 8 + (i - 1) * 2) >= read16(b + 8 + i * 2)) return;
+    for (unsigned i = 0; i < sizeof(zh_fonts) / sizeof(zh_fonts[0]); i++)
+    {
+        if ((unsigned) size - at < 4) return;
+        unsigned nbits = get32(b + at);
+        at += 4;
+        if (nbits > 65535 || ((nbits + 3) & ~3u) + count * 8 > (unsigned) size - at) return;
+        const uint8_t *bits = b + at;
+        at += (nbits + 3) & ~3u;
+        const struct fos_glyph *glyphs = (const struct fos_glyph *) (b + at);
+        at += count * 8;
+        for (unsigned j = 0; j < count; j++)
+        {
+            const struct fos_glyph *g = &glyphs[j];
+            unsigned bytes = ((unsigned) g->w * g->h + 3) / 4;
+            if (!bytes || g->off > nbits || bytes > nbits - g->off) return;
+        }
+        zh_fonts[i].glyphs = glyphs;
+        zh_fonts[i].bits = bits;
+    }
+    if (at != (unsigned) size) return;
+    zh_codes = b + 8;
+    zh_count = (int) count;
+}
+
 /* "FOSF", version 1, the number of fonts; each font: bits, glyphs, kerning
  * pairs, ascent, descent (u32), then its bits, glyphs, lut and kerning,
  * each part starting on 4 bytes */
@@ -777,6 +821,7 @@ static int fonts_refuse(void)
 int fos_fonts_load(const uint8_t *b, int size)
 {
     fonts_ready = 0;
+    zh_count = 0;
     if (!b || size < 12 || memcmp(b, "FOSF", 4) || get32(b + 4) != 1 || (int) get32(b + 8) != NFONTS
         || sizeof(struct fos_glyph) != 8 || sizeof(struct fos_kern) != 3)
         return fonts_refuse();
@@ -825,6 +870,7 @@ int fos_fonts_load(const uint8_t *b, int size)
             }
         }
     }
+    if (at < size) load_zh(b + at, size - at);
     fos_font_xs_fine = fos_font_xs;
     fos_font_sm_fine = fos_font_sm;
     fos_font_mdb_fine = fos_font_mdb;
@@ -845,15 +891,49 @@ int fos_fonts_ready()
     return fonts_ready;
 }
 
-static const struct fos_glyph *glyph_of(const struct fos_font *f, int ch)
+/* UI Chinese is UTF-8. The standalone legacy bytes 0x80–0x89 still
+ * represent Barlow symbols in the existing text and film assets. */
+static int text_next(const char **str)
 {
-    if (!f->lut) return 0;              /* not loaded */
-    int i = f->lut[ch & 0xFF];
+    const uint8_t *p = (const uint8_t *) *str;
+    int ch = *p++;
+    if (ch >= 0xE0 && ch <= 0xEF && (p[0] & 0xC0) == 0x80 && (p[1] & 0xC0) == 0x80)
+    {
+        ch = (ch & 15) << 12 | (p[0] & 63) << 6 | (p[1] & 63);
+        p += 2;
+    }
+    *str = (const char *) p;
+    return ch;
+}
+
+static const struct fos_glyph *glyph_of(const struct fos_font **font, int ch)
+{
+    const struct fos_font *f = *font;
+    if (!f->lut) return 0;
+    if (ch > 255)
+    {
+        int lo = 0, hi = zh_count - 1;
+        while (lo <= hi)
+        {
+            int mid = (lo + hi) / 2;
+            int code = read16(zh_codes + mid * 2);
+            if (code == ch)
+            {
+                int size = f->ascent <= 13 ? 0 : f->ascent <= 16 ? 1 : f->ascent <= 20 ? 2 : 3;
+                *font = &zh_fonts[size];
+                return &(*font)->glyphs[mid];
+            }
+            if (code < ch) lo = mid + 1; else hi = mid - 1;
+        }
+        ch = '?';
+    }
+    int i = f->lut[ch];
     return i == 0xFF ? 0 : &f->glyphs[i];
 }
 
 static int kern_of(const struct fos_font *f, int a, int b)
 {
+    if (a > 255 || b > 255) return 0;
     int lo = 0, hi = f->nkern - 1;
     int key = a << 8 | b;
     while (lo <= hi)
@@ -864,6 +944,28 @@ static int kern_of(const struct fos_font *f, int a, int b)
         if (k < key) lo = mid + 1; else hi = mid - 1;
     }
     return 0;
+}
+
+/* Latin glyphs use the original RLE. Chinese glyphs use four coverage
+ * levels in a packed bitmap to stay within the card font's memory budget. */
+static inline __attribute__((always_inline)) int glyph_coverage(const struct fos_font *f, const uint8_t **p,
+                                 unsigned *shift, int *run)
+{
+    if (!f->lut)
+    {
+        int value = (**p >> *shift) & 3;
+        *run = 1;
+        *shift += 2;
+        if (*shift == 8)
+        {
+            (*p)++;
+            *shift = 0;
+        }
+        return value * 5;
+    }
+    int byte = *(*p)++;
+    *run = (byte & 0x80) ? (byte & 0x7F) + 1 : (byte >> 4) + 1;
+    return (byte & 0x80) ? 0 : byte & 15;
 }
 
 static void draw_glyph(struct fos_canvas *cv, const struct fos_font *f, const struct fos_glyph *g,
@@ -878,13 +980,12 @@ static void draw_glyph(struct fos_canvas *cv, const struct fos_font *f, const st
     int col = 0, row = 0;
     int inside = gx >= cv->cx0 && gx + w <= cv->cx1 && gy >= cv->cy0 && gy + h <= cv->cy1;
     int memo_dst = -1, memo_a = -1, memo_out = 0;
+    unsigned shift = 0;
     while (row < h)
     {
         if (p >= end) return;
-        int b = *p++;
-        int run, v;
-        if (b & 0x80) { run = (b & 0x7F) + 1; v = 0; }
-        else          { run = (b >> 4) + 1;  v = b & 15; }
+        int run;
+        int v = glyph_coverage(f, &p, &shift, &run);
         if (!v)
         {
             col += run;
@@ -933,10 +1034,11 @@ static void draw_glyph(struct fos_canvas *cv, const struct fos_font *f, const st
 int fos_text_w(const struct fos_font *f, const char *s, int track)
 {
     int pen = 0, prev = 0;
-    for (; *s; s++)
+    while (*s)
     {
-        int ch = (uint8_t) *s;
-        const struct fos_glyph *g = glyph_of(f, ch);
+        int ch = text_next(&s);
+        const struct fos_font *glyph_font = f;
+        const struct fos_glyph *g = glyph_of(&glyph_font, ch);
         if (!g) continue;
         if (prev) pen += kern_of(f, prev, ch) + track;
         pen += g->adv;
@@ -951,13 +1053,14 @@ int fos_text(struct fos_canvas *cv, const struct fos_font *f, int x, int y, cons
     int ramp = FC_RAMP(c), lv = LV12(FC_LEVEL(c));
     int solid = fos_ix(c);
     int pen = x * 16, prev = 0;
-    for (; *s; s++)
+    while (*s)
     {
-        int ch = (uint8_t) *s;
-        const struct fos_glyph *g = glyph_of(f, ch);
+        int ch = text_next(&s);
+        const struct fos_font *glyph_font = f;
+        const struct fos_glyph *g = glyph_of(&glyph_font, ch);
         if (!g) continue;
         if (prev) pen += kern_of(f, prev, ch) + track;
-        draw_glyph(cv, f, g, (pen + 8) >> 4, y, ramp, lv, solid, alpha);
+        draw_glyph(cv, glyph_font, g, (pen + 8) >> 4, y, ramp, lv, solid, alpha);
         pen += g->adv;
         prev = ch;
     }
@@ -969,20 +1072,35 @@ int fos_text_fit(struct fos_canvas *cv, const struct fos_font *f, int x, int y, 
     if (fos_text_w(f, s, track) <= maxw) return fos_text(cv, f, x, y, s, c, alpha, track);
     /* cut at a word if one ends in the last third, then the ellipsis */
     char b[160];
+    const char *end = s;
     int n = 0;
-    while (s[n] && n < (int) sizeof(b) - 2) n++;
+    while (*end)
+    {
+        text_next(&end);
+        if (end - s > (int) sizeof(b) - 2) break;
+        n = (int) (end - s);
+    }
     int ell = fos_text_w(f, T_ELLIPSIS, track);
     while (n > 0)
     {
         memcpy(b, s, (size_t) n);
         b[n] = 0;
         if (fos_text_w(f, b, track) + ell <= maxw) break;
-        n--;
+        int next = 0;
+        for (end = s; end - s < n; text_next(&end)) next = (int) (end - s);
+        n = next;
     }
     int cut = n;
     while (cut > n * 2 / 3 && s[cut] != ' ') cut--;
     if (s[cut] == ' ') n = cut;
-    while (n > 0 && (s[n - 1] == ' ' || (uint8_t) s[n - 1] == 0x80)) n--;    /* no space or middle dot before it */
+    /* Trim a space or a standalone middle dot, never a UTF-8 continuation byte. */
+    int clean = 0;
+    for (end = s; end - s < n; )
+    {
+        int ch = text_next(&end);
+        if (ch != ' ' && ch != 0x80) clean = (int) (end - s);
+    }
+    n = clean;
     memcpy(b, s, (size_t) n);
     memcpy(b + n, T_ELLIPSIS, 2);
     return fos_text(cv, f, x, y, b, c, alpha, track);
@@ -1013,24 +1131,24 @@ int fos_text_map(uint8_t *px, int pitch, int w, int h, const struct fos_font *f,
                  const char *s, const uint8_t map[16], int track)
 {
     int pen = x * 16, prev = 0;
-    for (; *s; s++)
+    while (*s)
     {
-        int ch = (uint8_t) *s;
-        const struct fos_glyph *g = glyph_of(f, ch);
+        int ch = text_next(&s);
+        const struct fos_font *glyph_font = f;
+        const struct fos_glyph *g = glyph_of(&glyph_font, ch);
         if (!g) continue;
         if (prev) pen += kern_of(f, prev, ch) + track;
         int gx = ((pen + 8) >> 4) + g->ox, gy = y + g->oy;
-        const uint8_t *p = f->bits + g->off, *end = (const uint8_t *) f->glyphs;
+        const uint8_t *p = glyph_font->bits + g->off, *end = (const uint8_t *) glyph_font->glyphs;
         int col = 0, row = gy < h && gy + g->h > 0 ? 0 : g->h;    /* none of it in px: skip it (the HUD draws in bands) */
+        unsigned shift = 0;
         while (row < g->h)
         {
-            /* the bits end where the glyph table begins; the loader has checked the runs, and this
+            /* the bits end where the glyph table begins; the loader has checked the glyphs, and this
              * is the second line of defence for the HUD, which draws whatever it is given */
             if (p >= end) break;
-            int b = *p++;
-            int run, v;
-            if (b & 0x80) { run = (b & 0x7F) + 1; v = 0; }
-            else          { run = (b >> 4) + 1;  v = b & 15; }
+            int run;
+            int v = glyph_coverage(glyph_font, &p, &shift, &run);
             while (run--)
             {
                 int qx = gx + col, qy = gy + row;
