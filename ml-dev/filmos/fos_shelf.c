@@ -300,6 +300,10 @@ void shelf_enter(int arg)
     exp_sel = fos_clamp(fos_port_get(FS_EXP), 0, FOS_NEXP - 1);
     exp_prev = exp_sel;
     exp_roll.x = 1; exp_roll.v = 0;
+    /* the camera's roll, read now: the copy taken when the film OS opened goes stale as soon as a roll
+     * is loaded or rewound anywhere else, and a stale one opens the shelf on the film before the one
+     * in the camera, which reads as the previous stock being the selection (the tester's report) */
+    fos_port_roll(&ui_roll);
     int film = ui_roll.loaded && ui_roll.shot < ui_roll.exposures ? ui_roll.film : fos_port_get(FS_FILM);
     film = fos_clamp(film, 0, fos_nfilms - 1);
     /* the films loaded last, if any have been; else the film's own shelf */
