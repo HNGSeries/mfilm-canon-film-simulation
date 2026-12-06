@@ -88,7 +88,7 @@ static const float XYZ_EOSM[3][3] = {
 #elif defined(CONFIG_600D)
 #define WHITE_LEVEL 13584
 #define XYZ_CAM XYZ_600D
-#elif defined(CONFIG_1100D)
+#elif defined(CONFIG_1100D) || defined(CONFIG_1200D)
 #define WHITE_LEVEL 13584
 #define XYZ_CAM XYZ_1100D
 #elif defined(CONFIG_1300D)
