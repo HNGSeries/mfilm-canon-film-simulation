@@ -1,6 +1,6 @@
-From 31958da4ff74ec71bea1881725c9e576c7d081fb Mon Sep 17 00:00:00 2001
+From 2b4fcebcfab5958080eadefaa6bdc3b1ba9fcd17 Mon Sep 17 00:00:00 2001
 From: Fizan <fizan@localhost>
-Date: Sat, 5 Dec 2026 19:29:44 +0400
+Date: Sun, 6 Dec 2026 14:43:17 +0400
 Subject: [PATCH] Add 1200D.102 initial support
 
 ---
@@ -21,12 +21,11 @@ Subject: [PATCH] Add 1200D.102 initial support
  platform/1200D.102/stubs.S                    | 307 ++++++++++++++++++
  platform/Makefile                             |   1 +
  src/edmac-memcpy.c                            |   2 +-
- src/fps-engio.c                               |  10 +
+ src/fps-engio.c                               |  12 +-
  src/fw-signature.h                            |   1 +
  src/raw.c                                     |  26 +-
  src/state-object.c                            |   2 +-
- src/tskmon.c                                  |   2 +-
- 22 files changed, 1094 insertions(+), 5 deletions(-)
+ 21 files changed, 1094 insertions(+), 5 deletions(-)
  create mode 100644 installer/1200D.102/Makefile
  create mode 100644 platform/1200D.102/ML-SETUP.FIR
  create mode 100644 platform/1200D.102/Makefile
@@ -1861,9 +1860,18 @@ index 8029ceebf..6755089cf 100644
  uint32_t edmac_write_chan = 0x04;
  #else
 diff --git a/src/fps-engio.c b/src/fps-engio.c
-index 8b6903f33..508d2e834 100755
+index 8b6903f33..fc65d8538 100755
 --- a/src/fps-engio.c
 +++ b/src/fps-engio.c
+@@ -150,7 +150,7 @@ static int fps_values_x1000[] = {
+     17000, 18000, 19000, 20000, 21000, 22000, 23000, 23976, 24000, 25000, 26000, 27000,
+     28000, 29000, 29970, 30000, 31000, 32000, 33000, 33333, 34000, 35000,
+     // restrict max fps to 35 for 1100D, 5D2, 50D, 500D (others?)
+-    #if !defined(CONFIG_1100D) && !defined(CONFIG_5D2) && !defined(CONFIG_50D) && !defined(CONFIG_500D)
++    #if !defined(CONFIG_1100D) && !defined(CONFIG_1200D) && !defined(CONFIG_5D2) && !defined(CONFIG_50D) && !defined(CONFIG_500D)
+     36000, 37000, 38000, 39000, 40000, 41000, 42000, 43000, 44000, 45000, 46000, 47000, 48000,
+     50000, 55000, 59940, 60000, 61000, 62000, 63000, 64000, 65000, 70000
+     #endif
 @@ -250,6 +250,16 @@ static void fps_read_current_timer_values();
  #elif defined(CONFIG_7D)
      #define TG_FREQ_BASE 24000000
@@ -1894,7 +1902,7 @@ index 8416da4de..245989602 100755
  //#define SIG_500D_110 0x4c0e5a7e // from FF010000
  #define SIG_500D_111 0x44f49aef // from FF010000
 diff --git a/src/raw.c b/src/raw.c
-index c724c8a96..43fcf5ff9 100755
+index c724c8a96..a738172ab 100755
 --- a/src/raw.c
 +++ b/src/raw.c
 @@ -137,6 +137,9 @@ static int (*dual_iso_get_dr_improvement)() = MODULE_FUNCTION(dual_iso_get_dr_im
@@ -1902,7 +1910,7 @@ index c724c8a96..43fcf5ff9 100755
  #ifdef CONFIG_RAW_LIVEVIEW
  // volatile because this points at some OS managed MMIO
 +#ifdef CONFIG_1200D
-+#define RAW_LV_EDMAC_CHANNEL_ADDR 0xc0f04508
++#define RAW_LV_EDMAC_CHANNEL_ADDR 0xC0F26200
 +#endif
  static volatile struct edmac_mmio *raw_lv_edmac = (struct edmac_mmio *)RAW_LV_EDMAC_CHANNEL_ADDR;
  #endif
@@ -1935,11 +1943,10 @@ index c724c8a96..43fcf5ff9 100755
  #ifdef CONFIG_1100D
  static int dynamic_ranges[] = {1099, 1098, 1082, 1025, 965, 877, 784}; // No ISO 12800 available
  #endif
-@@ -1115,7 +1130,14 @@ int raw_update_params_work()
-         height--;
+@@ -977,6 +992,13 @@ int raw_update_params_work()
+         skip_left = zoom ? 72 : 68;
          #endif
  
--        #if defined(CONFIG_550D) || defined(CONFIG_60D) || defined(CONFIG_600D)
 +        #ifdef CONFIG_1200D
 +        skip_top    = 28;
 +        skip_left   = zoom ? 0 : 154;
@@ -1947,6 +1954,14 @@ index c724c8a96..43fcf5ff9 100755
 +        skip_bottom = zoom ? 4 : 0;
 +        #endif
 +
+         #ifdef CONFIG_60D
+         skip_top    = 26;
+         skip_left   = zoom ? 0 : mv640crop ? 150 : 152;
+@@ -1115,7 +1137,7 @@ int raw_update_params_work()
+         height--;
+         #endif
+ 
+-        #if defined(CONFIG_550D) || defined(CONFIG_60D) || defined(CONFIG_600D)
 +        #if defined(CONFIG_550D) || defined(CONFIG_60D) || defined(CONFIG_600D) || defined(CONFIG_1200D)
          skip_left = 142;
          skip_top = 52;
@@ -1964,19 +1979,6 @@ index 0025ddcf7..d24d43c61 100644
      if (self == EVF_STATE && old_state == 5) {  
          //600D Goes 3 - 4 - 5 5 and 3 ever 1/2 frame
          _lv_vsync_signal();
-diff --git a/src/tskmon.c b/src/tskmon.c
-index 594de5f1b..6f0dd1978 100644
---- a/src/tskmon.c
-+++ b/src/tskmon.c
-@@ -340,7 +340,7 @@ null_pointer_check()
- // EDIT: 14 did not fix it.  Bump the check to 15.
- #ifdef __GNUC__
-     #if __GNUC__ > 14
--        #error "Please check if the preceding pragma is no longer required"
-+        //#error "Please check if the preceding pragma is no longer required"
-     #endif
- #endif
-             }
 -- 
 2.56.1
 

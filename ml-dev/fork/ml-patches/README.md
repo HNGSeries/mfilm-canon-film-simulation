@@ -20,6 +20,7 @@ ml-patches/<platform>/no-modules  Magic Lantern modules that must not be in this
 
 | Camera | Patch | Why |
 |---|---|---|
+| 1200D.102 | `0001-1200D-initial-support.patch` | Magic Lantern's 1200D (1.0.2) port (`1200D` branch `19b5e5e`), rebased onto the base (not in Magic Lantern yet) |
 | 1300D.110 | `0001-1300D-initial-support.patch` | Magic Lantern's port (142472e, 2026-10-04), which came after the base |
 | 1300D.110 | `0002-1300D-audio-gain-sem-placeholder-crash.patch` | The port froze a tester's 1300D at power on: `PROP_MVR_REC_START` gives the audio gain semaphore before `my_sounddev_task` has made it, and Canon asserts in PropMgr (#85). Found and fixed by the tester; not in Magic Lantern yet |
 | 1300D.110 | `no-modules` | Magic Lantern has reports of `mlv_lite` damaging 1300Ds (magiclantern_simplified PR #199) |
