@@ -286,4 +286,17 @@ fi
 rm -f out/ghost-set.bin out/ghost-sw.bin
 rm -rf "$gset" "$gsw"
 
+# The shelf opens on the film that will load.  The films loaded last need not hold the one in the
+# camera, and with neither that film nor its shelf among them the shelf used to open on the first of
+# them: the stock before the chosen one, marked as the selection, and loaded by SET.
+sopen=out/cardtest-shelf-open.log
+FOS_CARD=out/cardp/ FOS_RECENT=0x0402 "$sim" scenes/shelf_open.txt - > "$sopen" 2>&1
+if grep -qF "action 0 (2, " "$sopen"; then
+    echo "ok    The shelf: the film that will load is the one in the camera"
+else
+    echo "FAIL  The shelf: it opened on the films loaded last, not on the film in the camera"
+    fail=1
+fi
+rm -f "$sopen"
+
 [ $fail = 0 ] && echo "cardtest: all passed${san:+, with ASan and UBSan}" || { echo "cardtest: failed (log: sim/$log)"; exit 1; }

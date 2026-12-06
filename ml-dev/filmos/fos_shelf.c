@@ -141,9 +141,12 @@ void ui_cans_exposures(int exposures)
 }
 
 /* the films of shelf g, and the place of film on it (0 if not there) */
+/* the shelf's list, and where the film stands on it, or -1 when the film is not on this shelf at
+ * all.  The films loaded last need not hold the one in the camera, and the shelf opened on the first
+ * of them instead, marking a stock the reader never chose and loading that one on SET */
 static int shelf_list(int g, int film)
 {
-    int at = 0;
+    int at = -1;
     group = g;
     nlist = 0;
     if (g == G_RECENT)
@@ -301,7 +304,8 @@ void shelf_enter(int arg)
     film = fos_clamp(film, 0, fos_nfilms - 1);
     /* the films loaded last, if any have been; else the film's own shelf */
     target = shelf_list(G_RECENT, film);
-    if (!nlist) target = shelf_list(fos_films[film].group, film);
+    if (target < 0) target = shelf_list(fos_films[film].group, film);  /* not among those loaded last */
+    if (target < 0) target = 0;                                        /* nor on its own shelf: the first */
     for (int g = 0; g < NSHELVES; g++) group_at[g] = 0;
     group_at[group] = target;
     drop.x = 0; drop.v = 0;
