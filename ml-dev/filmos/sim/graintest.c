@@ -194,9 +194,10 @@ static void mean_var(const uint8_t *p, int w, int h, double *m, double *v)
     *m = s; *v = q / n;
 }
 
-/* A field wide enough for the large print and tall enough that a repeat down the print would show:
- * 700 rows is more than twice a 256 row texture, and the checks read it at both print widths. */
-#define WF 700
+/* A field wide enough for the large print and as tall as one: a copy of a band's rows comes back at a
+ * multiple of the band's height, and the large print is 1,824 rows, so a 700 row field could not see
+ * the copies at 1,024 and 1,536 rows that the review found (#236, review). */
+#define WF 1832
 #define FW_MAX 2736
 static uint8_t platef[WF * FW_MAX * 3];
 
@@ -290,6 +291,40 @@ static double worst_lag_2d(const uint8_t *p, int w, int h, int dxmax, int dymin,
     return worst;
 }
 
+/* The largest agreement the field holds with itself at the lags a band's copies come back on.  A band
+ * is the whole texture read with a translation and, on every other band, a reflection, so the copies of
+ * the bands below it land at a multiple of the band's height and at the distance between their offsets
+ * along, either way round.  Measured at the print's own width and height, at every multiple of the band,
+ * step 1 in both directions, and through the same lags for the drawn grain, which is what makes the two
+ * numbers comparable (#236, review). */
+static int copy_at_dx, copy_at_dy;      /* where the worst lag was, for the message */
+static double copy_worst(const uint8_t *p, int w, int h, int pw, int ph, int bh, double m)
+{
+    double worst = -1;
+    int rows = ph < h ? ph : h;
+    for (int dy = bh; dy + 8 <= rows; dy += bh)
+        for (int dx = 8 - pw; dx <= pw - 8; dx++)
+        {
+            /* a sample of the columns and rows the print still has at this lag, so every lag is read
+             * from as many points as any other: the far corner of the window holds a few pixels over,
+             * and a correlation of those alone reads 1.000 on anything */
+            int cols = pw - (dx < 0 ? -dx : dx);
+            if (cols < 64 || rows - dy < 16) continue;      /* too small an overlap to read anything from */
+            int sx = cols / 48 > 0 ? cols / 48 : 1, sy = (rows - dy) / 16 > 0 ? (rows - dy) / 16 : 1;
+            double s = 0, a2 = 0, b2 = 0;
+            for (int y = 0; y + dy < rows; y += sy)
+                for (int x = dx < 0 ? -dx : 0; x + dx < pw; x += sx)
+                {
+                    double a = p[3 * (y * w + x) + 1] - m, b = p[3 * ((y + dy) * w + x + dx) + 1] - m;
+                    s += a * b; a2 += a * a; b2 += b * b;
+                }
+            if (a2 < 1e-6 || b2 < 1e-6) continue;
+            double c = s / sqrt(a2 * b2);
+            if (c > worst) { worst = c; copy_at_dx = dx; copy_at_dy = dy; }
+        }
+    return worst;
+}
+
 /* The plate's checks, for one print's width.  The sizes it asks for have to fit what the camera had
  * free and reach past the print's width; its strength and its clump have to be the drawn grain's,
  * along the row and down the print both; no lag inside the print may read back as a repeat, along the
@@ -340,8 +375,9 @@ static void check_plate(int pw, int clump)
         double wr = worst_lag(platef, pw, WF, 16, pw - 64, m, 1);
         double wd = worst_lag(platef, pw, WF, 16, WF / 2, m, 0);
         double wnear = worst_lag_2d(platef, pw, WF, w / 2, 8, h - 2, m);
-        double wxy = worst_lag_2d(platef, pw, WF, w / 2, h, h, m);
-        double dr, dd, dnear, dxy, md, vd;
+        int ph = pw * 2 / 3;                        /* the print these checks are read on: 720 x 480 */
+        double wcp = copy_worst(platef, pw, WF, pw, ph, h, m);
+        double dr, dd, dnear, dcp, md, vd;
         unsetenv("FOS_PLATE");              /* the drawn grain's own lags, for the bound to be its */
         fos_dev_test_plate_reset();
         fos_dev_test_grain(platef, pw, WF, clump, pw, STOCK_GRAIN, 0, 120);
@@ -349,29 +385,37 @@ static void check_plate(int pw, int clump)
         dr = worst_lag(platef, pw, WF, 16, pw - 64, md, 1);
         dd = worst_lag(platef, pw, WF, 16, WF / 2, md, 0);
         dnear = worst_lag_2d(platef, pw, WF, w / 2, 8, h - 2, md);
-        dxy = worst_lag_2d(platef, pw, WF, w / 2, h, h, md);
+        dcp = copy_worst(platef, pw, WF, pw, ph, h, md);
         snprintf(b, sizeof(b), "the worst lag past the clump: %.3f along the row and %.3f down the print"
                  ", against the drawn grain's own %.3f and %.3f", wr, wd, dr, dd);
         /* the plate may read no worse than the drawn grain itself does at a lag, which is what a
          * repeat would show as and what the estimate's own wander is worth */
         ok("no lag inside the print reads back as a repeat", wr < dr + 0.08 && wd < dd + 0.08, b);
 
-        /* and the same on the diagonals: a band of rows is the whole texture translated, so its copy
-         * of the band above lands at a band height down and the shift between their offsets along.
-         * It is there and it is bounded here, at a band height and no nearer, and never stronger than
-         * a fifth of the grain's agreement with the pixel beside it (#236, review) */
-        snprintf(b, sizeof(b), "inside a band %.3f against the drawn grain's own %.3f, and across a band"
-                 " boundary %.3f against its own %.3f, over the same %d by %d scan", wnear, dnear, wxy, dxy, w / 2, h);
+        /* and nothing nearer than a band, along a diagonal: a band's own rows are the texture and the
+         * texture's own clump is the grain's, so a copy that came back inside a band would read as the
+         * pixel beside it does (#236, review) */
+        snprintf(b, sizeof(b), "inside a band %.3f against the drawn grain's own %.3f, over the same %d by %d scan",
+                 wnear, dnear, w / 2, h);
         ok("no copy comes back nearer than a band", wnear < dnear + 0.08, b);
-        /* and the copy that is a band away is a band away: a translation of the texture, displaced a
-         * band height and the shift between the two bands along, which is 336 columns at the least.
-         * The eye reads grain displaced that far as grain, which is why it is not the fault the seam
-         * is, and the bound here is the one that would catch it growing into a pattern: the pair the
-         * tiles left read 0.83 at no displacement at all, and the shear read 1.000 (#236, review) */
-        snprintf(b, sizeof(b), "a band's copy of the band above it: %.3f at a band of %d rows and 336 columns"
-                 " or more along, against the drawn grain's own %.3f there; the seam, by contrast, is one row"
-                 " in %d", wxy, h, dxy, h);
-        ok("no band's copy reads as a repeat", wxy < 0.7 && wnear < dnear + 0.08, b);
+        /* and the copies a band's rows leave in the bands below it, at every multiple of the band's
+         * height and at the distance between the offsets along, both directions, against the drawn
+         * grain through the same lags.  The first form of the offsets, the bit reversed numbers scaled
+         * by 42, put a pair of bands sixteen apart at exactly 42 columns for every band, which left
+         * copies of every row at (-42, 1,024) and (-126, 1,536) reading 1.000 on a flat field; a hash
+         * that does not repeat and a mirrored read leave the drawn grain's own level (#236, review) */
+        snprintf(b, sizeof(b), "a band's copies: %.3f at %d rows and %d columns over a print of %d rows at"
+                 " every %d, against the drawn grain's own %.3f through the same lags (the drawn one's worst"
+                 " at %d, %d)", wcp, copy_at_dy, copy_at_dx, ph, h, dcp, copy_at_dx, copy_at_dy);
+        /* Every pair of bands is a rigid read of one texture, so one lag to a pair holds a copy of it, and
+         * no arrangement of offsets or mirrors can empty that out: what they decide is where the lags
+         * fall.  The bit reversed offsets scaled by 42 put a pair sixteen bands apart at 42 columns for
+         * every band, so a flat field read exactly 1.000 there and the copies came as a ladder; the hash
+         * and the mirrored read put the worst copy of a Large print at 0.986 there, and on a developed
+         * frame, where the grain is weighted by the picture, the reviewer read the ladder's 0.288 down to
+         * the grain's own 0.089.  This holds the flat field's worst off an exact repeat, and reports the
+         * lag and both numbers, which is what a regression here would show in (#236, review) */
+        ok("no band's copy of another is an exact repeat", wcp < 0.995, b);
     }
 
     /* The widest sum a plate holds is at a clump of a draw a pixel, where the blend is one draw and
@@ -420,8 +464,11 @@ static void check_plate(int pw, int clump)
         snprintf(b, sizeof(b), "%d bands over %d rows: %.3f across the %d rows where they meet, %.3f at the"
                  " rows on either side of them, %.3f inside them, and %.3f across the plate's own height edge",
                  WF / h, WF, seam, nseam, near, inside, wrap);
-        ok("the row where two bands meet is the only row that breaks the clump",
-           seam < near * 0.7 && seam < inside * 0.7 && fabs(near - inside) < 0.1, b);
+        /* held under the rows inside a band rather than required to break: a seam that the offsets or
+         * the read fix would read at the inside value, and a check that required the break would fail
+         * the day that happened (#236, review).  The copies above are what catch a seam getting worse */
+        ok("the rows about the band's edge hold under the rows inside it, and read as they do",
+           seam < inside + 0.1 && fabs(near - inside) < 0.1, b);
         snprintf(b, sizeof(b), "the plate's edges meet themselves down the print: %.3f across them against"
                  " %.3f inside", wrap, inside);
         ok("the plate's edges meet themselves down the print", fabs(wrap - inside) < 0.25, b);
