@@ -95,7 +95,13 @@ Good to know before you start:
 - **Loading a roll doesn't change the camera's settings here.** Magic Lantern can't change ISO, white
   balance or picture style on the 1300D yet, so set ISO yourself. The film's look comes when the roll is
   developed, in the camera or in Darkrooms.
-- **No trash button:** a short press of **Av** opens Home.
+- **The buttons have other names here.** INFO is **DISP**, and there is no trash button: a short press
+  of **Av** opens Home (0.2.4 still shows INFO and TRASH on screen; releases after it show DISP and
+  AV). Av opens Home only with the dial on
+  **P, Tv, Av or M**: on the green Auto square and the scene modes Magic Lantern doesn't see the Av
+  button at all. In Canon's menu it doesn't work either: leave the menu first (MENU or a half-press of
+  the shutter), then Av. MENU on M-Film's Home goes back to the camera, and MENU again on the shooting
+  screen opens Canon's own menu.
 - **Don't add Magic Lantern's RAW video modules** (`mlv_lite` and the like) to the card: Magic Lantern
   has reports of them damaging 1300Ds for good
   ([magiclantern_simplified#199](https://github.com/reticulatedpines/magiclantern_simplified/pull/199)).
@@ -127,7 +133,7 @@ Go through these and note what happens (a photo of the screen helps a lot):
 - [ ] **Colours** look right (shelf canisters: Portra yellow, Ektar red; Settings → Advanced → Screen colour has a chart).
 - [ ] **Buttons**: the dial and arrows move along the shelf, SET loads a film, MENU goes back,
       half-shutter returns to the camera. Which buttons do nothing?
-- [ ] **Trash** (a short Av press on the 1300D) opens Home; **PLAY** opens the prints instead of Canon's playback.
+- [ ] **Trash** (a short Av press on the 1100D and 1300D, with the dial on P, Tv, Av or M) opens Home; **PLAY** opens the prints instead of Canon's playback.
 - [ ] Load a roll and shoot a few frames **through the viewfinder**, and a few in **LiveView**.
       Does the frame count go up? Is the HUD drawn in LiveView?
 - [ ] *Settings → Viewfinder*: try **Minimal**, **Rangefinder** and **Clean**. Is each drawn whole, and does

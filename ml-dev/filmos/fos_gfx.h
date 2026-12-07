@@ -96,9 +96,11 @@ int fos_fonts_ready();
 #if defined(CONFIG_1100D) && !defined(FOS_BIGUI)
 #define FOS_BIGUI
 #endif
-/* The buttons' names as they are printed on the camera: on the 1100D INFO
- * is DISP, and the trash button is Av (it erases in Canon's playback) */
-#if defined(CONFIG_1100D) || defined(FOS_KEY_DISP)
+/* The buttons' names as they are printed on the camera: on the 1100D and
+ * the 1300D INFO is DISP, and there is no trash button: Av erases in Canon's
+ * playback, and a short press opens Home (#243). Only the names: the 1300D's
+ * screen has the pixels for the normal UI, so no FOS_BIGUI there */
+#if defined(CONFIG_1100D) || defined(CONFIG_1300D) || defined(FOS_KEY_DISP)
 #define FOS_KEY_INFO  "DISP"
 #define FOS_KEY_TRASH "AV"
 #else
