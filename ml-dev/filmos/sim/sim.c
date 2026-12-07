@@ -5,7 +5,9 @@
  *
  * A script line is "<ms> <key>" (key names below) or "<ms> end"; "#" starts
  * a comment. "roll <film> <shot> <exp>" before the first event puts a roll in
- * the camera, "open home|shelf|boot" picks the first screen.
+ * the camera, and "<ms> roll <film> <shot> <exp>" changes it later, outside the
+ * film OS, which goes on holding the copy it took when it opened; "open
+ * home|shelf|boot" picks the first screen.
  * Time is simulated: every presented frame costs FRAME_MS, so the result
  * plays at roughly the pace the camera would manage.
  */
@@ -30,7 +32,9 @@ static int last_dump = -1000;
 static const char *outdir;
 static uint8_t screen[FOS_W * FOS_H];
 
-struct ev { int t; int key; };
+/* An event is a key, or a roll changed outside the film OS: the second has film >= 0 and says the roll
+ * the camera is given, which the copy the film OS took when it opened knows nothing about (#237) */
+struct ev { int t; int key; int film, shot, exp; };
 static struct ev evs[256];
 static int nev, next_ev, end_t = 4000;
 
@@ -123,8 +127,12 @@ void fos_port_sleep(int ms)
 
 int fos_port_key()
 {
-    if (next_ev < nev && evs[next_ev].t <= now_ms)
-        return evs[next_ev++].key;
+    while (next_ev < nev && evs[next_ev].t <= now_ms)
+    {
+        struct ev e = evs[next_ev++];
+        if (e.film < 0) return e.key;
+        roll.loaded = 1; roll.film = e.film; roll.shot = e.shot; roll.exposures = e.exp;
+    }
     return FK_NONE;
 }
 
@@ -280,13 +288,22 @@ int main(int argc, char **argv)
         if (sscanf(line, "%d %63s", &t, b) == 2)
         {
             if (!strcmp(b, "end")) { end_t = t; continue; }
+            /* "<ms> roll <film> <shot> <exposures>": the camera's roll changes here, outside the film
+             * OS, which goes on holding the copy it took when it opened */
+            int rf, rs, re2;
+            if (!strcmp(b, "roll") && sscanf(line, "%d roll %d %d %d", &t, &rf, &rs, &re2) == 4)
+            {
+                evs[nev].t = t; evs[nev].key = FK_NONE; evs[nev].film = rf;
+                evs[nev].shot = rs; evs[nev].exp = re2; nev++;
+                continue;
+            }
             int k = key_of(b);
-            evs[nev].t = t; evs[nev].key = k; nev++;
+            evs[nev].t = t; evs[nev].key = k; evs[nev].film = -1; nev++;
             /* the dial's presses come with a release, like on the camera;
              * "hold" before a key keeps it down for 1.5 s */
             if (k >= FK_LEFT && k <= FK_DOWN)
             {
-                evs[nev].t = t + (hold ? 1500 : 110); evs[nev].key = k | FK_RELEASE; nev++;
+                evs[nev].t = t + (hold ? 1500 : 110); evs[nev].key = k | FK_RELEASE; evs[nev].film = -1; nev++;
             }
             hold = 0;
         }

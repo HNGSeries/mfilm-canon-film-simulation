@@ -140,7 +140,6 @@ void ui_cans_exposures(int exposures)
         if (cans[i].c) fos_can_set_exposures(cans[i].c, exposures);
 }
 
-/* the films of shelf g, and the place of film on it (0 if not there) */
 /* the shelf's list, and where the film stands on it, or -1 when the film is not on this shelf at
  * all.  The films loaded last need not hold the one in the camera, and the shelf opened on the first
  * of them instead, marking a stock the reader never chose and loading that one on SET */
