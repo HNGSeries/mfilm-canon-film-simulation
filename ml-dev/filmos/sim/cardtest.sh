@@ -299,4 +299,18 @@ else
 fi
 rm -f "$sopen"
 
+# A roll loaded outside the film OS while it runs: the shelf's entrance reads the camera's roll, and not
+# the copy the film OS took when it opened.  The camera is given film 5 at 1200 ms, against the film 2
+# that copy holds: on the build before the entrance read the roll, the shelf opened on film 2 and SET
+# loaded it (#237).
+sroll=out/cardtest-shelf-roll.log
+FOS_CARD=out/cardp/ FOS_RECENT=0 "$sim" scenes/shelf_roll.txt - > "$sroll" 2>&1
+if grep -qF "action 0 (5, " "$sroll"; then
+    echo "ok    The shelf: a roll loaded outside it is the one that loads"
+else
+    echo "FAIL  The shelf: a roll loaded outside it is not the one that loads"
+    fail=1
+fi
+rm -f "$sroll"
+
 [ $fail = 0 ] && echo "cardtest: all passed${san:+, with ASan and UBSan}" || { echo "cardtest: failed (log: sim/$log)"; exit 1; }
