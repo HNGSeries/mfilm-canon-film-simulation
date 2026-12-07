@@ -1,6 +1,6 @@
-From 2b4fcebcfab5958080eadefaa6bdc3b1ba9fcd17 Mon Sep 17 00:00:00 2001
+From 13afb7497f65a3b242d8af9cf2da6dcd94f55df6 Mon Sep 17 00:00:00 2001
 From: Fizan <fizan@localhost>
-Date: Sun, 6 Dec 2026 14:43:17 +0400
+Date: Mon, 7 Dec 2026 17:30:46 +0400
 Subject: [PATCH] Add 1200D.102 initial support
 
 ---
@@ -23,9 +23,9 @@ Subject: [PATCH] Add 1200D.102 initial support
  src/edmac-memcpy.c                            |   2 +-
  src/fps-engio.c                               |  12 +-
  src/fw-signature.h                            |   1 +
- src/raw.c                                     |  26 +-
+ src/raw.c                                     |  25 +-
  src/state-object.c                            |   2 +-
- 21 files changed, 1094 insertions(+), 5 deletions(-)
+ 21 files changed, 1093 insertions(+), 5 deletions(-)
  create mode 100644 installer/1200D.102/Makefile
  create mode 100644 platform/1200D.102/ML-SETUP.FIR
  create mode 100644 platform/1200D.102/Makefile
@@ -1902,7 +1902,7 @@ index 8416da4de..245989602 100755
  //#define SIG_500D_110 0x4c0e5a7e // from FF010000
  #define SIG_500D_111 0x44f49aef // from FF010000
 diff --git a/src/raw.c b/src/raw.c
-index c724c8a96..a738172ab 100755
+index c724c8a96..6549b34e2 100755
 --- a/src/raw.c
 +++ b/src/raw.c
 @@ -137,6 +137,9 @@ static int (*dual_iso_get_dr_improvement)() = MODULE_FUNCTION(dual_iso_get_dr_im
@@ -1915,13 +1915,12 @@ index c724c8a96..a738172ab 100755
  static volatile struct edmac_mmio *raw_lv_edmac = (struct edmac_mmio *)RAW_LV_EDMAC_CHANNEL_ADDR;
  #endif
  
-@@ -158,7 +161,15 @@ static volatile struct edmac_mmio *raw_lv_edmac = (struct edmac_mmio *)RAW_LV_ED
+@@ -158,7 +161,14 @@ static volatile struct edmac_mmio *raw_lv_edmac = (struct edmac_mmio *)RAW_LV_ED
   * and http://a1ex.bitbucket.org/ML/states/ for state diagrams.
   */
  
 -#if defined(CONFIG_5D2) || defined(CONFIG_50D) || defined(CONFIG_60D) || defined(CONFIG_550D) || defined(CONFIG_500D) || defined(CONFIG_600D) || defined(CONFIG_1100D) || defined(CONFIG_7D)
 +#ifdef CONFIG_1200D
-+#define RAW_LV_EDMAC_CHANNEL_ADDR 0xc0f04508
 +#define CAM_COLORMATRIX1                       \
 +  6444, 10000,     -904, 10000,    -893, 10000,\
 +-4563, 10000,    12308, 10000,    2535, 10000, \
@@ -1932,7 +1931,7 @@ index c724c8a96..a738172ab 100755
  #define RAW_PHOTO_EDMAC 0xc0f04208
  #endif
  
-@@ -557,6 +568,10 @@ static int dynamic_ranges[] = {1095, 1092, 1059, 1008, 917, 844, 744, 645};
+@@ -557,6 +567,10 @@ static int dynamic_ranges[] = {1095, 1092, 1059, 1008, 917, 844, 744, 645};
  static int dynamic_ranges[] = {1146, 1139, 1116, 1061, 980, 898, 806, 728};
  #endif
  
@@ -1943,7 +1942,7 @@ index c724c8a96..a738172ab 100755
  #ifdef CONFIG_1100D
  static int dynamic_ranges[] = {1099, 1098, 1082, 1025, 965, 877, 784}; // No ISO 12800 available
  #endif
-@@ -977,6 +992,13 @@ int raw_update_params_work()
+@@ -977,6 +991,13 @@ int raw_update_params_work()
          skip_left = zoom ? 72 : 68;
          #endif
  
@@ -1957,7 +1956,7 @@ index c724c8a96..a738172ab 100755
          #ifdef CONFIG_60D
          skip_top    = 26;
          skip_left   = zoom ? 0 : mv640crop ? 150 : 152;
-@@ -1115,7 +1137,7 @@ int raw_update_params_work()
+@@ -1115,7 +1136,7 @@ int raw_update_params_work()
          height--;
          #endif
  
