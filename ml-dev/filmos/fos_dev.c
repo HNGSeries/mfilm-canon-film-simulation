@@ -2560,11 +2560,11 @@ FOS_INLINE int grain_row(const int16_t *w, int x, int q3, int q2, int q1, int q0
  * their own periods, which a wall then shows (#188, the tester's frames).
  *
  * So the plate is as wide as the print, rounded up to a multiple of 256, and no lag inside the width
- * lands on it twice: the horizontal period is gone rather than made longer.  Its height is what the
- * memory takes, in powers of two, which leaves the vertical period, and a row starts its own pixel
- * further along the texture every four rows: a step the grain itself takes at its clump, so the seam
- * is what the grain does anyway, and the repeat lands on a part of the texture the row above had
- * not read.  The simulator's knob is FOS_PLATE, and the sizes follow the print and the memory, so a
+ * lands on it twice: the horizontal period is gone rather than made longer.  Its height is the
+ * band's: the memory takes it in powers of two, and every band of rows starts the texture at another
+ * place.  A band is a translation of the whole texture, so a band pair agrees where the shift between
+ * them lands, one weak copy to a pair, and the row where two bands meet is the one place the clump
+ * breaks.  Both are measured in graintest rather than argued here (#236, review).  The simulator's knob is FOS_PLATE, and the sizes follow the print and the memory, so a
  * check measures what the camera does with the same print.  It builds again for each print of a
  * frame -- the seed, the print's width and the taps are the key, so a change of any builds again --
  * and lets it go before the next print's arena is asked for, and when the develop ends, so the
@@ -2572,7 +2572,10 @@ FOS_INLINE int grain_row(const int16_t *w, int x, int q3, int q2, int q1, int q0
 #define NPLATE 1
 #define PLATE_CELL 256       /* the width is a multiple of this, so its fold is a shift */
 #define PLATE_BYTES (1720 * 1024)   /* what the camera has free, less a little room round it */
-#define PLATE_MAX_H 256      /* a taller texture repeats later than the print: no use for it */
+#define PLATE_MAX_H 256      /* the tallest the memory takes: the height is a band size, and a copy can
+                              * only come back a band away, so a shorter plate brings the copies nearer.
+                              * 128 rows was built and measured and the tester saw the copies on a wall,
+                              * so the height stays at what the memory will hold (#188) */
 #define PLATE_MIN_H 32       /* and none shorter than the taps and their wrap want */
 /* A plate holds its spread sums at 16 bits.  What the blend of the taps about a pixel comes to is a
  * draw's range wide, +-32,768, and a 16-bit cell holds that only because every set of taps is fitted
@@ -2655,6 +2658,18 @@ FOS_INLINE int plate_cell(int v)
     return PLATE_SHIFT ? (v + (1 << (PLATE_SHIFT - 1))) >> PLATE_SHIFT : v;
 }
 
+/* A sum into its cell, and the widest one kept: graintest has to see that a sum fits the cell it
+ * goes into, and the stored value cannot tell it.  With the shift, a stored value only leaves the
+ * cell's own range at the far end, exactly 32,768 in the cell, so a check on it fails at one value
+ * and passes everything else, wrapped or not (#236, review) */
+static long plate_raw;
+FOS_INLINE int16_t plate_store(int sum)
+{
+    long v = sum < 0 ? -(long) sum : (long) sum;
+    if (v > plate_raw) plate_raw = v;
+    return (int16_t) plate_cell(sum);
+}
+
 /* a draw at the plate's own coordinates, the folded one where it would fall off the plate.  One
  * arithmetic for the camera and the simulator both, so a check measures what the camera does */
 FOS_INLINE int plate_draw(unsigned seed, int x, int y, int f, int w, int h, int wrap)
@@ -2700,6 +2715,7 @@ static int plate_make(int which, unsigned seed, int nf, int w, int h, int q3, in
     fos_port_free(plate[which]);
     plate[which] = (int16_t *) fos_port_alloc(nf * w * h * (int) sizeof(int16_t));
     if (!plate[which]) return 0;
+    plate_raw = 0;
     for (int f = 0; f < nf; f++)
     {
         /* the middle of the plate holds the sample from its index 6 on, where no draw the blend
@@ -2707,14 +2723,14 @@ static int plate_make(int which, unsigned seed, int nf, int w, int h, int q3, in
         for (int j = 6; j < h; j++)
             for (int i = 6; i < w; i++)
                 plate[which][((size_t) f * h + j) * w + i] =
-                    (int16_t) plate_cell(plate_px(seed, i, j, f, w, h, 0, q3, q2, q1, q0));
+                    plate_store(plate_px(seed, i, j, f, w, h, 0, q3, q2, q1, q0));
         /* the six rows and the six columns at its near edge do: the wrapped draws go there, so the
          * sample that runs off the plate meets the draws its other edge holds (#188, review) */
         for (int j = 0; j < h; j++)
             for (int i = 0; i < w; i++)
                 if (i < 6 || j < 6)
                     plate[which][((size_t) f * h + j) * w + i] =
-                        (int16_t) plate_cell(plate_px(seed, i, j, f, w, h, 1, q3, q2, q1, q0));
+                        plate_store(plate_px(seed, i, j, f, w, h, 1, q3, q2, q1, q0));
     }
     plate_w[which] = w; plate_h[which] = h;
 #ifdef FOS_DEV_TEST
@@ -2774,15 +2790,20 @@ static void plate_build(unsigned seed, int nf, int pw, int q3, int q2, int q1, i
 /* The column a band of rows starts its texture at: the frame's own origin, moved to another part of
  * the texture for every band, a band being the texture's own height of rows.  The moves are the bit
  * reversed numbers, scrambled in order and spread over half the width at least 42 pixels apart, and
- * each field starts 331 further on, so no two bands repeat at one step and no field's copy of a band
- * is another's: a repeat would need every field at once, and at one place.
+ * each field starts 331 further on, so the fields of a band do not agree with the fields of another.
  *
- * Two things were tried here and both were wrong, in the same way.  A shear of one pixel a row made a
- * printed row come back exactly, ten columns along, sixty four rows below, which the eye follows up
- * the print as a diagonal: measured at 1.000 over 2,726 of the print's 2,736 columns.  A fixed stride
- * made every band pair repeat at the same step, a ladder at a coarser pitch.  What reads as a repeat
- * is a copy that lands nearby and at the same place from band to band, and these moves do neither
- * (#188, the tester's frames).  Worked out once a row, so the hot loop pays only the fold. */
+ * A band is a translation of the whole texture, so every band pair does agree somewhere: at the shift
+ * between the two offsets and a band height down, and nowhere else.  What the moves have to keep out
+ * is a copy that lands nearby, or lands at the same place from band to band, and two arrangements
+ * failed that before these: a shear of one pixel a row made a printed row come back exactly, ten
+ * columns along and sixty four rows below, which the eye follows up the print as a diagonal
+ * (measured at 1.000 over 2,726 of the print's 2,736 columns), and a fixed stride put every band
+ * pair's copy at one step, a ladder at a coarser pitch (#188, the tester's frames).
+ *
+ * The scatter is not a proof that no copy exists, and this comment used to claim one.  graintest
+ * scans the diagonals as well as the two axes now, and what it finds is a copy a band height away:
+ * weaker than the drawn grain's own worst lag at that distance, and the tester could not see it
+ * (#236, review).  Worked out once a row, so the hot loop pays only the fold. */
 static const uint16_t band_off[32] = {
        0,  672,  336, 1008,  168,  840,  504, 1176,
       84,  756,  420, 1092,  252,  924,  588, 1260,
@@ -2846,7 +2867,7 @@ static __attribute__((noinline)) void finish_grain(uint8_t *o, int n, int pw, un
             for (int k = -vx; k < vx; k++)
                 win[r][f][(x0 + k) & 7] = (int16_t) draw(seed, x0 + k, y - vx + r, f);
     int rb[4];
-    if (pl) for (int f = 0; f < nf; f++) rb[f] = plate_rowbase(y, f);
+    for (int f = 0; f < nf; f++) rb[f] = plate_rowbase(y, f);   /* read only when pl, and then nf of them */
     for (uint8_t *e = o + 3 * n; o < e; o += 3, x0++)
     {
         int k[4];
@@ -2927,6 +2948,10 @@ int fos_dev_test_plate_max(void)
             }
     return (int) m;
 }
+
+/* the widest sum the last build made, before the shift stores it, in the sum's own units: for
+ * graintest, which has to see that a sum fits the cell it goes into */
+int fos_dev_test_plate_raw(void) { return (int) plate_raw; }
 
 /* the width Darkrooms' own smallest print comes to on a frame of this crop and orientation, which is
  * what grain_resolve measures a print against, for graintest */

@@ -48,6 +48,7 @@ int  fos_dev_test_grain_clump(const struct fos_look *f, int w, int full);
 void fos_dev_test_plate_reset(void);
 /* the largest value a plate of the last build holds, for graintest (#188) */
 int fos_dev_test_plate_max(void);
+int fos_dev_test_plate_raw(void);
 int  fos_dev_test_fold_x(int x, int w);
 /* the sizes a print pw wide and nf fields asks the plate to be, for graintest (#188) */
 void fos_dev_test_plate_size(int pw, int nf, int *w, int *h);
