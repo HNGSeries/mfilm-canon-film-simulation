@@ -2312,7 +2312,7 @@ static void stage_glow(struct fos_dev *d)
             int32_t *r = g + y * GW;
             for (int x = 0; x < GW; x++)
                 tmp[x] = (r[x > 0 ? x - 1 : 0] + 2 * r[x] + r[x < GW - 1 ? x + 1 : GW - 1]) >> 2;
-            memcpy(r, tmp, sizeof(int32_t) * GW);
+            memcpy(r, tmp, sizeof(tmp[0]) * GW);    /* a cell of the grid, not a plate's: sizeof the type, whatever it is */
         }
         for (int x = 0; x < GW; x++)
         {
@@ -2553,25 +2553,44 @@ FOS_INLINE int grain_row(const int16_t *w, int x, int q3, int q2, int q1, int q0
  * reads it from its own origin, taken from the frame's seed, so that two frames do not show the
  * grain in the same places (#188).
  *
- * A plate is periodic and so carries a period.  Two of them stacked are periodic only at the
- * least common multiple of their sizes, so two plates a few hundred pixels across whose sizes
- * share no factor give an effective period longer than any print, for a couple of megabytes.
- * FOS_PLATE and FOS_PLATE2 are the simulator's knobs; the camera's two sizes are the constants
- * below.  It builds the pair again for each print of a frame -- the seed and the taps are the key,
- * so a change of either builds again -- and lets it go before the next print's arena is asked for,
- * and when the develop ends, so the two megabytes are not held against the frame. --- */
-#define NPLATE 2
-#define FOS_PLATE_LG 8       /* the first plate is 256 x 256, and 257 beside it */
-#define FOS_PLATE_SZ (1 << FOS_PLATE_LG)
-#define FOS_PLATE2 257       /* shares no factor with the 256: the pair repeats at 65,792 */
-static int32_t *plate[NPLATE];
+ * A plate is periodic and so carries a period, and a period shorter than the print shows as a fixed
+ * structure on a featureless surface.  At the 1,784 KB the camera has, four fields at 16 bits buy
+ * about 228,000 cells, which is a plate 478 a side: it cannot reach past a 720 wide screen print or
+ * a 2736 wide large one, and two tiles stacked still leave half the grain's variance coming back at
+ * their own periods, which a wall then shows (#188, the tester's frames).
+ *
+ * So the plate is as wide as the print, rounded up to a multiple of 256, and no lag inside the width
+ * lands on it twice: the horizontal period is gone rather than made longer.  Its height is what the
+ * memory takes, in powers of two, which leaves the vertical period, and a row starts its own pixel
+ * further along the texture every four rows: a step the grain itself takes at its clump, so the seam
+ * is what the grain does anyway, and the repeat lands on a part of the texture the row above had
+ * not read.  The simulator's knob is FOS_PLATE, and the sizes follow the print and the memory, so a
+ * check measures what the camera does with the same print.  It builds again for each print of a
+ * frame -- the seed, the print's width and the taps are the key, so a change of any builds again --
+ * and lets it go before the next print's arena is asked for, and when the develop ends, so the
+ * megabyte is not held against the frame. --- */
+#define NPLATE 1
+#define PLATE_CELL 256       /* the width is a multiple of this, so its fold is a shift */
+#define PLATE_BYTES (1720 * 1024)   /* what the camera has free, less a little room round it */
+#define PLATE_MAX_H 256      /* a taller texture repeats later than the print: no use for it */
+#define PLATE_MIN_H 32       /* and none shorter than the taps and their wrap want */
+/* A plate holds its spread sums at 16 bits.  What the blend of the taps about a pixel comes to is a
+ * draw's range wide, +-32,768, and a 16-bit cell holds that only because every set of taps is fitted
+ * to sum to 256: a table fitted to anything else would leave the sum outside the cell, and a sum
+ * that wrapped is a corruption of the grain, not a weakening of it.  So the cell keeps the sum
+ * shifted down by PLATE_SHIFT and the read shifts it back up, which leaves the sums half the cell at
+ * any fit of the taps, and costs the sum's low bit, about three thousandths of a print level. */
+#define PLATE_SHIFT 1
+static int16_t *plate[NPLATE];      /* the plate, at 16 bits so it fits the 1,784 KB */
 static int plate_w[NPLATE], plate_h[NPLATE];
+static int plate_k, plate_hm;       /* the width over 256, and the height less one */
+static int plate_hlg;               /* and the height's power of two, for the bands */
 static unsigned plate_seed;
-static int plate_nf, plate_q3, plate_q2, plate_q1, plate_q0;
+static int plate_nf, plate_pw, plate_q3, plate_q2, plate_q1, plate_q0;
 static int plate_ox, plate_oy;
 static unsigned plate_tried;                /* the seed a build was attempted for, made or not */
 
-/* Let the pair go when the develop ends: it is two megabytes that the next frame's arena would
+/* Let the plate go when the develop ends: it is a megabyte that the next frame's arena would
  * otherwise be asked for around, and a reconstruction of it is cheap next to a print.  The key and
  * the attempt go with it, so the next print builds again rather than drawing on a spent attempt.
  * Nothing inside a develop drops it: the arena is older than any plate of that frame (#188). */
@@ -2583,61 +2602,65 @@ static void plate_drop(void)
         plate[i] = NULL;
         plate_w[i] = plate_h[i] = 0;
     }
-    plate_seed = 0; plate_nf = 0; plate_tried = 0;
+    plate_seed = 0; plate_nf = 0; plate_pw = 0; plate_tried = 0;
     plate_q3 = plate_q2 = plate_q1 = plate_q0 = 0;
+    plate_k = 0; plate_hm = 0;
 }
-static int plate_lg = -1, plate2_sz = -1;
+static int plate_lg = -1;
 
+/* the knob: the camera always plates, the simulator asks */
 static void plate_sizes(void)
 {
     if (plate_lg >= 0) return;
 #ifdef FOS_DEV_TEST
-    const char *a = getenv("FOS_PLATE"), *b = getenv("FOS_PLATE2");   /* the simulator's knobs */
-    plate_lg = a ? atoi(a) : 0;
-    if (plate_lg < 6) plate_lg = 0;                     /* 64 or more, or the drawn grain */
-    plate2_sz = b ? atoi(b) : 0;
-    if (plate2_sz < 64) plate2_sz = 0;
+    plate_lg = getenv("FOS_PLATE") ? 1 : 0;
 #else
-    plate_lg = FOS_PLATE_LG;                            /* 256 x 256, and 257 beside it */
-    plate2_sz = FOS_PLATE2;
+    plate_lg = 1;
 #endif
 }
 
 static int plate_on(void) { plate_sizes(); return plate_lg; }
 
-#ifdef FOS_DEV_TEST
-/* a wrap that holds for a size that is not a power of two, and the mask when it is: for the
- * simulator's knobs, which can ask for anything.  The camera's own wraps - the read in plate_at and
- * the build in plate_draw - are written against its two sizes instead, where they compile to a mask
- * and a multiply, so this is not in its build at all. */
-static int pwrap(int i, int w) { return (w & (w - 1)) ? ((i % w) + w) % w : (i & (w - 1)); }
-#endif
-
-/* 257 is 256 + 1, so a coordinate folds to ((x mod 256) - (x >> 8)), less one 257 when that goes
- * under: a shift, an and and a subtract, for any coordinate under 65536.  A constant modulo does
- * not become a multiply at -Os, which is what this file is built at: it becomes a call to
- * __aeabi_uidivmod, and armv5te has no divide (#188, review). */
-FOS_INLINE int fold257(int x)
+/* the plate this print asks for, from the print's width and the fields: as wide as the print rounded
+ * up to a multiple of 256, and as tall as the memory takes, in powers of two */
+static void plate_size_for(int pw, int nf, int *w, int *h)
 {
-    if (x < 0) x += FOS_PLATE2;
-    int r = (x & (FOS_PLATE_SZ - 1)) - (x >> 8);   /* the low 256, less the bits above them */
-    return r < 0 ? r + FOS_PLATE2 : r;
+    int ww = (pw + PLATE_CELL - 1) & ~(PLATE_CELL - 1);
+    long cells = PLATE_BYTES / (nf * (long) sizeof(int16_t));
+    int hh = PLATE_MAX_H;
+    if (ww < PLATE_CELL) ww = PLATE_CELL;
+    while (hh > PLATE_MIN_H && (long) ww * hh > cells) hh >>= 1;
+    *w = ww; *h = hh;
 }
 
-/* a draw at the plate's own coordinates, the wrapped one where it would fall off the plate.  The
- * camera's two sizes fold with a mask and with fold257 above; only the simulator's knobs, which can
- * ask for any size, pay pwrap's divisions. */
+/* A coordinate folded into a plate: xx by a width that is a multiple of 256, and yy by a height that
+ * is a power of two.  Neither divides, and the loop the width takes runs once for the coordinates a
+ * print asks for: a constant modulo at -Os becomes a call to __aeabi_uidivmod, and armv5te has no
+ * divide (#188, review). */
+FOS_INLINE int fold_x(int x, int w)
+{
+    int k = w >> 8;
+    if (x < 0) x += w;
+    int q = x >> 8;
+    while (q >= k) q -= k;
+    return (q << 8) | (x & (PLATE_CELL - 1));
+}
+
+FOS_INLINE int fold_y(int y, int h) { return y & (h - 1); }
+
+/* a sum into its cell, at the scale above, rounded so the plate's zero does not walk with the
+ * truncation: the cell holds the sum, and plate_at puts it back.  A scale of none is the bare sum */
+FOS_INLINE int plate_cell(int v)
+{
+    return PLATE_SHIFT ? (v + (1 << (PLATE_SHIFT - 1))) >> PLATE_SHIFT : v;
+}
+
+/* a draw at the plate's own coordinates, the folded one where it would fall off the plate.  One
+ * arithmetic for the camera and the simulator both, so a check measures what the camera does */
 FOS_INLINE int plate_draw(unsigned seed, int x, int y, int f, int w, int h, int wrap)
 {
-#ifdef FOS_DEV_TEST
-    return (int16_t) draw(seed, wrap ? pwrap(x, w) : x, wrap ? pwrap(y, h) : y, f);
-#else
-    (void) h;
     if (!wrap) return (int16_t) draw(seed, x, y, f);
-    if (w == FOS_PLATE_SZ)
-        return (int16_t) draw(seed, (unsigned) x & (FOS_PLATE_SZ - 1), (unsigned) y & (FOS_PLATE_SZ - 1), f);
-    return (int16_t) draw(seed, fold257(x), fold257(y), f);
-#endif
+    return (int16_t) draw(seed, fold_x(x, w), fold_y(y, h), f);
 }
 
 /* one row of the blend about (x, y), 1/256, from the plate's draws: the same taps grain_row blends
@@ -2656,8 +2679,9 @@ static int plate_row_at(unsigned seed, int x, int y, int f, int w, int h, int wr
 }
 
 /* one plate pixel's value at the index the sample reads: the same sum finish_grain makes for a
- * print pixel, with the plate's draws instead of the print's */
-static int plate_px(unsigned seed, int i, int j, int f, int w, int h, int wrap, int two,
+ * print pixel, with the plate's draws instead of the print's.  The blend alone: the pair's 1/sqrt 2
+ * belongs where the two are added, at the read */
+static int plate_px(unsigned seed, int i, int j, int f, int w, int h, int wrap,
                     int q3, int q2, int q1, int q0)
 {
     int x = i - 3, y = j - 3;
@@ -2668,17 +2692,14 @@ static int plate_px(unsigned seed, int i, int j, int f, int w, int h, int wrap, 
                      + plate_row_at(seed, x, y + 2, f, w, h, wrap, q3, q2, q1, q0));
     if (q0) v += q0 * (plate_row_at(seed, x, y - 3, f, w, h, wrap, q3, q2, q1, q0)
                      + plate_row_at(seed, x, y + 3, f, w, h, wrap, q3, q2, q1, q0));
-    v >>= 8;
-    if (two) v = v * 181 >> 8;          /* two plates stacked: 181/256 is 1/sqrt 2 */
-    return v;
+    return v >> 8;
 }
 
 static int plate_make(int which, unsigned seed, int nf, int w, int h, int q3, int q2, int q1, int q0)
 {
     fos_port_free(plate[which]);
-    plate[which] = (int32_t *) fos_port_alloc(nf * w * h * (int) sizeof(int32_t));
+    plate[which] = (int16_t *) fos_port_alloc(nf * w * h * (int) sizeof(int16_t));
     if (!plate[which]) return 0;
-    int two = plate_lg && plate2_sz;
     for (int f = 0; f < nf; f++)
     {
         /* the middle of the plate holds the sample from its index 6 on, where no draw the blend
@@ -2686,44 +2707,56 @@ static int plate_make(int which, unsigned seed, int nf, int w, int h, int q3, in
         for (int j = 6; j < h; j++)
             for (int i = 6; i < w; i++)
                 plate[which][((size_t) f * h + j) * w + i] =
-                    plate_px(seed, i, j, f, w, h, 0, two, q3, q2, q1, q0);
+                    (int16_t) plate_cell(plate_px(seed, i, j, f, w, h, 0, q3, q2, q1, q0));
         /* the six rows and the six columns at its near edge do: the wrapped draws go there, so the
          * sample that runs off the plate meets the draws its other edge holds (#188, review) */
         for (int j = 0; j < h; j++)
             for (int i = 0; i < w; i++)
                 if (i < 6 || j < 6)
                     plate[which][((size_t) f * h + j) * w + i] =
-                        plate_px(seed, i, j, f, w, h, 1, two, q3, q2, q1, q0);
+                        (int16_t) plate_cell(plate_px(seed, i, j, f, w, h, 1, q3, q2, q1, q0));
     }
     plate_w[which] = w; plate_h[which] = h;
 #ifdef FOS_DEV_TEST
     if (getenv("FOS_PLATE_DEBUG"))
         fprintf(stderr, "plate: %d x %d x %d fields built, %.1f MB\n", w, h, nf,
-                (double) (size_t) nf * w * h * sizeof(int32_t) / 1048576.0);
+                (double) (size_t) nf * w * h * sizeof(int16_t) / 1048576.0);
 #endif
     return 1;
 }
 
-static void plate_build(unsigned seed, int nf, int q3, int q2, int q1, int q0)
+static void plate_build(unsigned seed, int nf, int pw, int q3, int q2, int q1, int q0)
 {
-    plate_sizes();
     plate_tried = seed;                 /* one attempt to a frame, not one to a row: the pool runs short */
-#ifdef FOS_DEV_TEST
-    const char *ew = getenv("FOS_PLATE_W"), *eh = getenv("FOS_PLATE_H");
-    int pw = ew ? atoi(ew) : (1 << plate_lg), ph = eh ? atoi(eh) : pw;
-    if (pw < 64) pw = 64;               /* a plate narrower than this holds nothing to sample */
-    if (ph < 64) ph = 64;
-#else
-    int pw = 1 << plate_lg, ph = pw;
-#endif
-    if (!plate_make(0, seed, nf, pw, ph, q3, q2, q1, q0)) return;
-    if (plate2_sz && !plate_make(1, seed ^ 0x9e3779b9u, nf, plate2_sz, plate2_sz, q3, q2, q1, q0))
-    { fos_port_free(plate[0]); plate[0] = NULL; return; }
-    /* the key last, once the pair is there: a build that failed leaves it unset, and no later row
+    int w, h;
+    plate_size_for(pw, nf, &w, &h);
+    if (!plate_make(0, seed, nf, w, h, q3, q2, q1, q0))
+    {
+        /* the arena is older than this frame's plate: the grain is drawn instead, and the print is
+         * only slower for it, so the log says which way it went (#188) */
+        fos_port_log("darkroom: no room for the grain's plate, drawing it");
+        return;
+    }
+    {   /* once each time the size changes, which is once a print: the screen print's and the large
+         * one's are different widths, and a log that says which the camera built is worth a line */
+        static int seen_w, seen_h;
+        if (w != seen_w || h != seen_h)
+        {
+            char b[64];
+            snprintf(b, sizeof(b), "darkroom: plate %d x %d, %d fields", w, h, nf);
+            fos_port_log(b);
+            seen_w = w; seen_h = h;
+        }
+    }
+    /* the key last, once the plate is there: a build that failed leaves it unset, and no later row
      * of this frame asks for it again (finish_grain holds it to plate_tried) */
-    plate_seed = seed; plate_nf = nf; plate_q3 = q3; plate_q2 = q2; plate_q1 = q1; plate_q0 = q0;
+    plate_k = w >> 8; plate_hm = h - 1;
+    plate_hlg = 0;
+    while ((1 << plate_hlg) < h) plate_hlg++;
+    plate_seed = seed; plate_nf = nf; plate_pw = pw;
+    plate_q3 = q3; plate_q2 = q2; plate_q1 = q1; plate_q0 = q0;
 #ifdef FOS_DEV_TEST
-    const char *o = getenv("FOS_PLATE_ORIGIN");         /* the small print's own corner is (0,0) */
+    const char *o = getenv("FOS_PLATE_ORIGIN");         /* the print's own corner is (0,0) */
     if (o)
     {
         plate_ox = atoi(o);
@@ -2733,31 +2766,51 @@ static void plate_build(unsigned seed, int nf, int q3, int q2, int q1, int q0)
     else
 #endif
     {
-        plate_ox = (int) ((seed >> 7) % (unsigned) plate_w[0]);
-        plate_oy = (int) ((seed >> 19) % (unsigned) plate_h[0]);
+        plate_ox = (int) ((seed >> 7) % (unsigned) w);
+        plate_oy = (int) ((seed >> 19) % (unsigned) h);
     }
 }
 
-static int plate_at(int f, int x, int y)
+/* The column a band of rows starts its texture at: the frame's own origin, moved to another part of
+ * the texture for every band, a band being the texture's own height of rows.  The moves are the bit
+ * reversed numbers, scrambled in order and spread over half the width at least 42 pixels apart, and
+ * each field starts 331 further on, so no two bands repeat at one step and no field's copy of a band
+ * is another's: a repeat would need every field at once, and at one place.
+ *
+ * Two things were tried here and both were wrong, in the same way.  A shear of one pixel a row made a
+ * printed row come back exactly, ten columns along, sixty four rows below, which the eye follows up
+ * the print as a diagonal: measured at 1.000 over 2,726 of the print's 2,736 columns.  A fixed stride
+ * made every band pair repeat at the same step, a ladder at a coarser pitch.  What reads as a repeat
+ * is a copy that lands nearby and at the same place from band to band, and these moves do neither
+ * (#188, the tester's frames).  Worked out once a row, so the hot loop pays only the fold. */
+static const uint16_t band_off[32] = {
+       0,  672,  336, 1008,  168,  840,  504, 1176,
+      84,  756,  420, 1092,  252,  924,  588, 1260,
+      42,  714,  378, 1050,  210,  882,  546, 1218,
+     126,  798,  462, 1134,  294,  966,  630, 1302
+};
+
+FOS_INLINE int plate_rowbase(int y, int f)
 {
-#ifdef FOS_DEV_TEST
-    /* the knobs can ask for any size, so each plate is wrapped at the size it was built at */
-    int v = plate[0][((size_t) f * plate_h[0] + pwrap(y + plate_oy, plate_h[0])) * plate_w[0]
-                     + pwrap(x + plate_ox, plate_w[0])];
-    if (plate[1])
-        v += plate[1][((size_t) f * plate_h[1] + pwrap(y + plate_oy, plate_h[1])) * plate_w[1]
-                       + pwrap(x + plate_ox, plate_w[1])];
-    return v;
-#else
-    /* the camera's sizes are the constants above, so its wrap is a mask and the fold above, neither
-     * of which divides: this is the hot loop, and a modulo here would be one a field a pixel */
-    int xx = x + plate_ox, yy = y + plate_oy;
-    int v = plate[0][((size_t) f * FOS_PLATE_SZ + (yy & (FOS_PLATE_SZ - 1))) * FOS_PLATE_SZ
-                     + (xx & (FOS_PLATE_SZ - 1))];
-    if (plate[1])
-        v += plate[1][((size_t) f * FOS_PLATE2 + fold257(yy)) * FOS_PLATE2 + fold257(xx)];
-    return v;
-#endif
+    unsigned band = ((unsigned) y >> plate_hlg) & 31;
+    return plate_ox + (int) (band_off[band] + (unsigned) f * 331);
+}
+
+/* the value at the print's (x, y), read from the texture the row starts at rowbase.  The width's fold
+ * is a shift and a loop that runs once, worked out once for all the fields; the height's is a mask.
+ * This is the hot loop, so nothing here divides (#188). */
+static int plate_at(int f, int x, int rowbase, int y)
+{
+    int xx = x + rowbase;
+    int yy = (y + plate_oy) & plate_hm;
+    if (xx < 0) xx += plate_k << 8;
+    int q = xx >> 8, r = xx & (PLATE_CELL - 1);
+    while (q >= plate_k) q -= plate_k;
+    int v = plate[0][((size_t) f * plate_h[0] + yy) * plate_w[0] + ((q << 8) | r)];
+    /* a multiply where the shift was: a sum is signed, and a left shift of a negative value is
+     * undefined in C.  The compiler makes it the shift it was, and the sanitisers' job caught the
+     * old form the moment cardtest developed a roll with the plate on (#236). */
+    return v * (1 << PLATE_SHIFT);
 }
 
 /* n pixels of row y from o, the print's column x0: the grain, the draws about the pixel spread
@@ -2768,8 +2821,8 @@ static int plate_at(int f, int x, int y)
  * a row a field, the picture unchanged (#188).  The taps reach as far as the clump asks and no
  * further: at a clump below a fifth of a pixel they are the centre alone, and one draw a print
  * pixel is all this costs (#188, review). */
-static __attribute__((noinline)) void finish_grain(uint8_t *o, int n, unsigned seed, int grain, int mono,
-                                                   int x0, int y, int q3, int q2, int q1, int q0)
+static __attribute__((noinline)) void finish_grain(uint8_t *o, int n, int pw, unsigned seed, int grain,
+                                                   int mono, int x0, int y, int q3, int q2, int q1, int q0)
 {
     const int nf = mono ? 1 : 4;
     const int vx = q0 ? 3 : q1 ? 2 : q2 ? 1 : 0;        /* how far the taps reach, both ways */
@@ -2779,11 +2832,11 @@ static __attribute__((noinline)) void finish_grain(uint8_t *o, int n, unsigned s
         if (!plate[0])
         {
             /* nothing to read: one attempt to a frame, not one to every row of it */
-            if (plate_tried != seed) plate_build(seed, nf, q3, q2, q1, q0);
+            if (plate_tried != seed) plate_build(seed, nf, pw, q3, q2, q1, q0);
         }
-        else if (plate_nf != nf || plate_seed != seed
+        else if (plate_nf != nf || plate_pw != pw || plate_seed != seed
                  || plate_q3 != q3 || plate_q2 != q2 || plate_q1 != q1 || plate_q0 != q0)
-            plate_build(seed, nf, q3, q2, q1, q0);  /* the film's, or a wider clump's: build again */
+            plate_build(seed, nf, pw, q3, q2, q1, q0);  /* the print's, or a wider clump's: build again */
         if (!plate[0]) pl = 0;                          /* no room this frame: draw the grain */
     }
     int16_t win[7][4][8];               /* the draws about the pixel, a column a slot */
@@ -2792,12 +2845,14 @@ static __attribute__((noinline)) void finish_grain(uint8_t *o, int n, unsigned s
         for (int f = 0; f < nf; f++)
             for (int k = -vx; k < vx; k++)
                 win[r][f][(x0 + k) & 7] = (int16_t) draw(seed, x0 + k, y - vx + r, f);
+    int rb[4];
+    if (pl) for (int f = 0; f < nf; f++) rb[f] = plate_rowbase(y, f);
     for (uint8_t *e = o + 3 * n; o < e; o += 3, x0++)
     {
         int k[4];
         if (pl)
         {
-            for (int f = 0; f < nf; f++) k[f] = plate_at(f, x0, y);
+            for (int f = 0; f < nf; f++) k[f] = plate_at(f, x0, rb[f], y);
         }
         else
         {
@@ -2836,9 +2891,12 @@ int fos_dev_test_grain_clump(const struct fos_look *f, int w, int full) { return
 /* forget the plates and the sizes they were read at, so a test can set the knobs again and have
  * the next row build another pair: what the camera never does, and what the plate's checks need
  * to cover more than one size (#188) */
-/* the fold the camera wraps the 257 with, for graintest: only the camera takes that branch, and a
- * mask of the wrong power of two in it passed every other check here (#188, review) */
-int fos_dev_test_fold257(int x) { return fold257(x); }
+/* the fold the camera wraps a plate's width with, and the sizes a print of that width asks for, for
+ * graintest: only the camera takes that branch, and a mask of the wrong power of two in it passed
+ * every other check here (#188, review) */
+int fos_dev_test_fold_x(int x, int w) { return fold_x(x, w); }
+
+void fos_dev_test_plate_size(int pw, int nf, int *w, int *h) { plate_size_for(pw, nf, w, h); }
 
 /* the scale a frame's own name takes it to, 0 where the name is not one we
  * know and the build's own WHITE_LEVEL stands, for graintest */
@@ -2851,7 +2909,23 @@ const float (*fos_dev_test_xyz_for(const char *model))[3] { return xyz_for_model
 void fos_dev_test_plate_reset(void)
 {
     plate_drop();
-    plate_lg = -1; plate2_sz = -1;           /* and the sizes, which the camera never changes */
+    plate_lg = -1;                           /* and the knob, which a check sets again */
+}
+
+/* the largest value the plates of the last build hold, in the cell's own units: for graintest, which
+ * has to see that the sum the shift stores fitted the 16 bits the cell has, and did not wrap there
+ * (#188) */
+int fos_dev_test_plate_max(void)
+{
+    long m = 0;
+    for (int i = 0; i < NPLATE; i++)
+        if (plate[i])
+            for (size_t k = 0; k < (size_t) plate_nf * plate_w[i] * plate_h[i]; k++)
+            {
+                long v = plate[i][k] < 0 ? -(long) plate[i][k] : plate[i][k];
+                if (v > m) m = v;
+            }
+    return (int) m;
 }
 
 /* the width Darkrooms' own smallest print comes to on a frame of this crop and orientation, which is
@@ -2878,7 +2952,7 @@ void fos_dev_test_grain(uint8_t *o, int w, int h, int c, int w_half, float stock
     for (int y = 0; y < h; y++)
     {
         memset(o + 3 * y * w, level, 3 * w);
-        finish_grain(o + 3 * y * w, w, 12345u, grain, mono, 0, y, q3, q2, q1, q0);
+        finish_grain(o + 3 * y * w, w, w, 12345u, grain, mono, 0, y, q3, q2, q1, q0);
     }
 }
 #endif
@@ -2919,7 +2993,7 @@ static __attribute__((noinline)) void stage_finish(struct fos_dev *d, int y)
     /* the clump is the print's own width's, as the enlargement's is: the screen print is only
      * FOS_PRINT_W wide on a landscape frame, and a portrait or cropped one is narrower still */
     int grain = grain_strength(L->grain, pw, grain_half_w(d->crop_w, d->crop_h, d->rows_axis_x), q3, q2, q1, q0);
-    if (grain) finish_grain(o + 3 * px0, pw, d->seed, grain, L->mono, px0, y, q3, q2, q1, q0);
+    if (grain) finish_grain(o + 3 * px0, pw, pw, d->seed, grain, L->mono, px0, y, q3, q2, q1, q0);
 }
 
 /* the thumbnail: 6 x 6 boxes, a row of them at a time */
@@ -3127,7 +3201,7 @@ static __attribute__((noinline)) void big_finish(struct fos_dev *d, int y, uint8
     int c = grain_clump(L, bw, grain_ref(d)), q3, q2, q1, q0;
     grain_taps(c, &q3, &q2, &q1, &q0);
     int grain = grain_strength(L->grain, bw, grain_half_w(d->crop_w, d->crop_h, d->rows_axis_x), q3, q2, q1, q0);
-    if (grain) finish_grain(rgb, bw, d->seed, grain, L->mono, 0, y, q3, q2, q1, q0);
+    if (grain) finish_grain(rgb, bw, bw, d->seed, grain, L->mono, 0, y, q3, q2, q1, q0);
     stamp_row(d->smask[1], d->sm_w[1], d->sm_h[1], rgb, bw, d->bh, y);
 }
 
