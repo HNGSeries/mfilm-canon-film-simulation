@@ -313,4 +313,17 @@ else
 fi
 rm -f "$sroll"
 
+# Canon's snprintf doesn't know a precision on %s ("%.8s", "%.*s"): on the camera it prints the
+# format itself, and the darkroom's panel said ".*s" where a missing RAW's name should be (#244).
+# The simulator's snprintf knows it, so only the sources can tell: none in what the camera builds
+# (fos_copy cuts a string instead). Comment lines don't count.
+prec=$(grep -nE '%-?[0-9]*\.(\*|[0-9]+)s' ../*.c ../*.h ../../fork/src/*.c ../../fork/src/*.h 2>/dev/null \
+       | grep -vE '^[^:]+:[0-9]+:[[:space:]]*(\*|/\*|//)' || :)
+if [ -z "$prec" ]; then
+    echo "ok    The camera's code gives snprintf no precision on a string"
+else
+    echo "FAIL  A precision on a string, which Canon's snprintf prints as it is:"; echo "$prec"
+    fail=1
+fi
+
 [ $fail = 0 ] && echo "cardtest: all passed${san:+, with ASan and UBSan}" || { echo "cardtest: failed (log: sim/$log)"; exit 1; }

@@ -36,6 +36,18 @@ static struct dark_mem
 
 static int nrolls;
 
+/* the first n characters of src, as fos_copy (fos.h) does, but a call: the
+ * camera's build won't inline fos_copy everywhere it is used here, and takes
+ * that as an error. Not snprintf's "%.*s" or "%.8s": Canon's snprintf
+ * doesn't know a precision on a string, and printed ".*s" (#244). */
+static char *cut_copy(char *dst, int size, const char *src, int n)
+{
+    int i = 0;
+    for (; i < n && i < size - 1 && src[i]; i++) dst[i] = src[i];
+    if (size > 0) dst[i] = 0;
+    return dst;
+}
+
 static int dark_mem()
 {
     if (!dm && (dm = fos_port_alloc(sizeof(*dm)))) memset(dm, 0, sizeof(*dm));
@@ -102,7 +114,7 @@ static const char *short_date(const char *when)
     int m = (when[5] - '0') * 10 + (when[6] - '0');
     if (strlen(when) < 10 || m < 1 || m > 12) return "";
     char year[5];
-    snprintf(b, sizeof(b), "%c%c %s %s", when[8] == '0' ? ' ' : when[8], when[9], mon[m - 1], fos_copy(year, sizeof(year), when, 4));
+    snprintf(b, sizeof(b), "%c%c %s %s", when[8] == '0' ? ' ' : when[8], when[9], mon[m - 1], cut_copy(year, sizeof(year), when, 4));
     return b[0] == ' ' ? b + 1 : b;
 }
 
@@ -629,7 +641,7 @@ static void next_job()
             {
                 const char *base = strrchr(f->cr2, '/');
                 char name[9];
-                snprintf(jpeg, sizeof(jpeg), "%s/%s.JPG", dcim_dir, fos_copy(name, sizeof(name), base ? base + 1 : f->cr2, 8));
+                snprintf(jpeg, sizeof(jpeg), "%s/%s.JPG", dcim_dir, cut_copy(name, sizeof(name), base ? base + 1 : f->cr2, 8));
             }
             /* developed before (and, by this version, written to DCIM too) */
             if (file_exists(path) && (!jpeg[0] || f->missing || file_exists(jpeg))) continue;
@@ -640,7 +652,9 @@ static void next_job()
                 snprintf(msg, sizeof(msg), "darkroom: roll %03d frame %d: its film (%s) is not on the shelf any more", cur_roll,
                          f->no, cur_gone);
                 fos_port_log(msg);
-                snprintf(last_error, sizeof(last_error), "%.15s has left the shelf " T_MDASH " the RAWs are still on the card", cur_gone);
+                char film[16];
+                snprintf(last_error, sizeof(last_error), "%s has left the shelf " T_MDASH " the RAWs are still on the card",
+                         cut_copy(film, sizeof(film), cur_gone, 15));
                 failed_frames++;
                 done_frames++;
                 continue;
@@ -657,8 +671,10 @@ static void next_job()
                 if (f->jpeg)
                 {
                     jpeg_frames++;
+                    char name[9];
                     if (jpeg_frames == 1)
-                        snprintf(last_error, sizeof(last_error), "%.8s was shot as JPEG " T_MDASH " set Image quality to RAW", base);
+                        snprintf(last_error, sizeof(last_error), "%s was shot as JPEG " T_MDASH " set Image quality to RAW",
+                                 cut_copy(name, sizeof(name), base, 8));
                     else
                         snprintf(last_error, sizeof(last_error), "%d frames were shot as JPEG " T_MDASH " set Image quality to RAW",
                                  jpeg_frames);
@@ -1025,14 +1041,14 @@ static void text_lines_c(const struct fos_font *f, int cx, int y, int dy, int w,
     {
         cut = (int) (dash - s);
         next = cut + (int) strlen(" " T_MDASH " ");
-        snprintf(a, sizeof(a), "%.*s", cut, s);
+        cut_copy(a, sizeof(a), s, cut);
         if (fos_text_w(f, a, 0) > w) cut = -1;
     }
     if (cut < 0)
         for (int i = (int) strlen(s) - 1; i > 0; i--)
         {
             if (s[i] != ' ') continue;
-            snprintf(a, sizeof(a), "%.*s", i, s);
+            cut_copy(a, sizeof(a), s, i);
             if (fos_text_w(f, a, 0) <= w) { cut = i; next = i + 1; break; }
         }
     if (cut < 0)
@@ -1040,7 +1056,7 @@ static void text_lines_c(const struct fos_font *f, int cx, int y, int dy, int w,
         fos_text_c(cv, f, cx, y, s, c, OPAQUE, 0);
         return;
     }
-    snprintf(a, sizeof(a), "%.*s", cut, s);
+    cut_copy(a, sizeof(a), s, cut);
     snprintf(b, sizeof(b), "%s", s + next);
     if (b[0] >= 'a' && b[0] <= 'z') b[0] += 'A' - 'a';      /* a sentence of its own */
     fos_text_c(cv, f, cx, y, a, c, OPAQUE, 0);
@@ -1583,7 +1599,8 @@ void prints_draw()
         {
             const char *base = strrchr(m->cr2, '/');
             base = base ? base + 1 : m->cr2;
-            if (m->jpeg) snprintf(b, sizeof(b), "%.8s was shot as JPEG: set Image quality to RAW", base);
+            char name[9];
+            if (m->jpeg) snprintf(b, sizeof(b), "%s was shot as JPEG: set Image quality to RAW", cut_copy(name, sizeof(name), base, 8));
             else if (m->cr2[0]) snprintf(b, sizeof(b), "%s isn't on the card", base);
             else snprintf(b, sizeof(b), "No RAW file was logged for it");
             ui_photo_text(&fos_font_sm, 360, 274, b, 0, 1);
