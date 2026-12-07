@@ -2755,13 +2755,13 @@ static void plate_build(unsigned seed, int nf, int pw, int q3, int q2, int q1, i
     }
     {   /* once each time the size changes, which is once a print: the screen print's and the large
          * one's are different widths, and a log that says which the camera built is worth a line */
-        static int seen_w, seen_h;
-        if (w != seen_w || h != seen_h)
+        static int seen_w, seen_h, seen_nf;
+        if (w != seen_w || h != seen_h || nf != seen_nf)
         {
             char b[64];
             snprintf(b, sizeof(b), "darkroom: plate %d x %d, %d fields", w, h, nf);
             fos_port_log(b);
-            seen_w = w; seen_h = h;
+            seen_w = w; seen_h = h; seen_nf = nf;
         }
     }
     /* the key last, once the plate is there: a build that failed leaves it unset, and no later row
