@@ -26,7 +26,7 @@ From the [latest release](../../releases/latest) (or the newest run under *Actio
 | Canon EOS 6D | 1.1.6 | `mfilm-6d-116-<version>.zip` |
 | Canon EOS 50D | 1.0.9 | `mfilm-50d-109-<version>.zip` |
 | Canon EOS 60D | 1.1.1 | `mfilm-60d-111-<version>.zip` |
-| Canon EOS 70D | 1.1.2 | `mfilm-70d-112-<version>_BETA.zip` |
+| Canon EOS 70D | 1.1.2 | `mfilm-70d-112-<version>.zip` |
 | Canon EOS 100D / Rebel SL1 / Kiss X7 | 1.0.1 | `mfilm-100d-101-<version>.zip` |
 | Canon EOS 500D / Rebel T1i / Kiss X3 | 1.1.1 | `mfilm-500d-111-<version>.zip` |
 | Canon EOS 550D / Rebel T2i / Kiss X4 | 1.0.9 | `mfilm-550d-109-<version>.zip` |
