@@ -34,6 +34,7 @@ From the [latest release](../../releases/latest) (or the newest run under *Actio
 | Canon EOS 650D / Rebel T4i / Kiss X6i | 1.0.4 | `M-Film-<version>-camera-650D.104.zip` |
 | Canon EOS 700D / Rebel T5i / Kiss X7i | 1.1.5 | `M-Film-<version>-camera-700D.115.zip` |
 | Canon EOS 1100D / Rebel T3 / Kiss X50 | 1.0.5 | `M-Film-<version>-camera-1100D.105.zip` |
+| Canon EOS 1200D / Rebel T5 / Kiss X70 | 1.0.2 | `M-Film-<version>-camera-1200D.102.zip` |
 | Canon EOS 1300D / Rebel T6 / Kiss X80 | 1.1.0 | `M-Film-<version>-camera-1300D.110.zip` |
 | Canon EOS M2 | 1.0.3 | `M-Film-<version>-camera-EOSM2.103.zip` |
 <!-- cameras:end -->
