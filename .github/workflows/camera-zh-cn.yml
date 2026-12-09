@@ -1,0 +1,49 @@
+name: M-Film 简体中文版构建
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  camera:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [EOSM.202, 6D.116, 650D.104]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install the toolchain and the Simplified Chinese font
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gcc-arm-none-eabi binutils-arm-none-eabi libnewlib-arm-none-eabi zip qemu-user fonts-noto-cjk
+          python -m pip install -q numpy scipy pillow segno docutils
+          git clone -q --filter=blob:none https://github.com/reticulatedpines/magiclantern_simplified.git "$HOME/ml/magiclantern_simplified"
+          git -C "$HOME/ml/magiclantern_simplified" checkout -q ed3e7c0dfacfdeaf3349dee73edf9e3621217462
+      - name: Build and package the camera files
+        env:
+          CAMERA: ${{ matrix.platform }}
+        run: |
+          bash ml-dev/build_fork.sh "$CAMERA"
+          directory="ml-dev/out/fork-$CAMERA"
+          if [ "$CAMERA" = "EOSM.202" ]; then directory="ml-dev/out/fork"; fi
+          python ml-dev/filmos/tools/mkfont_zh.py "$directory/ML/data/FOSFONT.BIN" \
+            --font /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc
+          cp ml-dev/CAMERA-README.txt "$directory/M-FILM-README.txt"
+          cp LICENSE "$directory/LICENSE.txt"
+          cp THIRD_PARTY.md "$directory/THIRD_PARTY.txt"
+          cp ml-dev/films/spektra/SPEKTRAFILM_LICENSE.txt "$directory/SPEKTRAFILM_LICENSE.txt"
+          cp ml-dev/films/spektra/CHANGELOG.txt "$directory/SPEKTRAFILM_CHANGELOG.txt"
+          cp /usr/share/doc/fonts-noto-cjk/copyright "$directory/NOTO-CJK-LICENSE.txt"
+          version=$(tr -d ' \r\n' < VERSION)
+          (cd "$directory" && zip -qr "$GITHUB_WORKSPACE/M-Film-$version-zh-CN-$CAMERA.zip" .)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: M-Film-zh-CN-${{ matrix.platform }}
+          path: M-Film-*-zh-CN-${{ matrix.platform }}.zip
+          if-no-files-found: error

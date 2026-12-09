@@ -501,7 +501,7 @@ static void sample_draw()
     else
     {
         memset(cv->px, PX_BLACK, FOS_W * FOS_H);
-        ui_photo_text(&fos_font_md, 360, 244, "No sample for this film", 0, 1);
+        ui_photo_text(&fos_font_md, 360, 244, "该胶片暂无样片", 0, 1);
     }
     if (sm_info)
     {
@@ -509,10 +509,10 @@ static void sample_draw()
         int y = FOS_H - SM_INFO_H;
         memset(&cv->px[y * cv->pitch], PX_PANEL, FOS_W * SM_INFO_H);
         memset(&cv->px[y * cv->pitch], PX_LINE, FOS_W);
-        int x = 20 + ui_photo_text(&fos_font_xs, 20, y + 28, "SAMPLE", 1, 0);
+        int x = 20 + ui_photo_text(&fos_font_xs, 20, y + 28, "样片", 1, 0);
         snprintf(b, sizeof(b), "%s %s " T_DOT " ISO %d " T_DOT " %s", f->brand, f->name, f->box_iso, f->process);
         ui_photo_text(&fos_font_sm, x + 14, y + 28, b, 0, 0);
-        ui_photo_text(&fos_font_xs, FOS_W - 20, y + 28, "SET LOAD   PLAY BACK", 0, 2);
+        ui_photo_text(&fos_font_xs, FOS_W - 20, y + 28, "SET 装卷   PLAY 返回", 0, 2);
     }
     ui_damage_all();
 }
@@ -613,7 +613,7 @@ int shelf_update(int dt)
         /* a new minute: only the status bar changes */
         stage_bg(0, STATUS_H);
         ui_to_bg(1);
-        ui_status_bar("FILM");
+        ui_status_bar("胶片");
         ui_to_bg(0);
         memcpy(baked_clock, clock, sizeof(baked_clock));
         ui_damage(0, STATUS_H);
@@ -688,7 +688,7 @@ static void draw_canisters(float lift_mid, float spread, float fade_sides, int l
             int cx = p.cx8 >> 8;
             int top = p.floor_y - fos_can_height(p.scale) - 14;
             int a = (int) (p.light * 1.0f);
-            const char *t = "IN CAMERA";
+            const char *t = "机内胶卷";
             int tw = fos_text_w(&fos_font_xs, t, 24);
             fos_rrect(cv, cx - tw / 2 - 10, top - 13, tw + 20, 20, 10, FC(RAMP_AMBER, 186 * a / 256), OPAQUE);
             fos_text_c(cv, &fos_font_xs, cx, top + 2, t, FC(RAMP_GRAY, 14), OPAQUE, 24);
@@ -699,7 +699,7 @@ static void draw_canisters(float lift_mid, float spread, float fade_sides, int l
 
 /* chips under the name: fixed sizes, so only the values change */
 #define CHIP_H 26
-static const char *chip_labels[3] = { "ISO", "PROCESS", "EXP" };
+static const char *chip_labels[3] = { "ISO", "冲洗", "张数" };
 static const char *chip_widest[3] = { "800", "C-41", "36" };
 static int chip_x[3], chip_w[3], chip_vx[3];
 
@@ -724,14 +724,15 @@ static void chips_layout()
 
 static const char *shelf_name(int g)
 {
-    return g == G_RECENT ? "RECENT" : fos_group_names[g];
+    static const char *const names[FOS_NGROUPS] = { "彩色负片", "反转片", "黑白", "电影卷" };
+    return g == G_RECENT ? "最近" : names[g];
 }
 
 static void draw_static(int alpha)
 {
-    struct hint h[] = { { "<>", "Film" }, { "^v", "Shelf" }, { FOS_KEY_INFO, "Exposures" },
-                        { "SET", roll_in_progress() ? (ui_realistic() ? "Rewind & load" : "Finish & load") : "Load" }, { "MENU", "Back" },
-                        { "PLAY", "Sample" } };
+    struct hint h[] = { { "<>", "胶片" }, { "^v", "分类" }, { FOS_KEY_INFO, "张数" },
+                        { "SET", roll_in_progress() ? (ui_realistic() ? "倒卷后装入" : "结束后装入") : "装卷" }, { "MENU", "返回" },
+                        { "PLAY", "样片" } };
     if (alpha >= OPAQUE) ui_hints(h, has_samples ? 6 : 5);
     /* the shelves, this one lit */
     int tw = -30, recent = fos_port_get(FS_RECENT) != 0;
@@ -763,7 +764,7 @@ static void bake()
 {
     stage_bg(0, FOS_H);
     ui_to_bg(1);
-    ui_status_bar("FILM");
+    ui_status_bar("胶片");
     chips_layout();
     if (!loading) draw_static(OPAQUE);
     ui_to_bg(0);
@@ -776,6 +777,22 @@ static void draw_dot_marker()
     int x0 = 360 - nlist * 6;
     float px = x0 + clampf(pos.x, 0, nlist - 1) * 12 + 6;
     fos_rrect(cv, (int) px - 7, DOTS_Y - 2, 14, 4, 2, C_ACCENT, OPAQUE);
+}
+
+#include "fos_captions.h"
+
+static const char *film_caption(const struct fos_film *film)
+{
+    size_t first = 0, last = sizeof(captions) / sizeof(captions[0]);
+    while (first < last)
+    {
+        size_t mid = first + (last - first) / 2;
+        int order = strcmp(film->key, captions[mid].key);
+        if (order == 0) return captions[mid].caption;
+        if (order < 0) last = mid;
+        else first = mid + 1;
+    }
+    return film->desc;
 }
 
 /* The film's name block, kept for fading: per pixel its ink (high
@@ -792,7 +809,7 @@ static void info_build(int film)
     {
         { &fos_font_xs, BRAND_Y, f->brand, 64 },
         { &fos_font_xl, NAME_Y, f->name, 0 },
-        { &fos_font_sm, DESC_Y, f->desc, 0 },
+        { &fos_font_sm, DESC_Y, film_caption(f), 0 },
     };
     memset(info_mask, 0, FOS_W * INFO_H);
     info_x0 = FOS_W; info_x1 = 0;
@@ -881,7 +898,7 @@ static void draw_info()
         {
             fos_text_c(cv, &fos_font_xs, 360 + xo, BRAND_Y, f->brand, C_ACCENT, alpha, 64);
             fos_text_c(cv, &fos_font_xl, 360 + xo, NAME_Y, f->name, C_TEXT, alpha, 0);
-            fos_text_c(cv, &fos_font_sm, 360 + xo, DESC_Y, f->desc, C_TEXT2, alpha, 0);
+            fos_text_c(cv, &fos_font_sm, 360 + xo, DESC_Y, film_caption(f), C_TEXT2, alpha, 0);
         }
         char b[16];
         snprintf(b, sizeof(b), "%d", f->box_iso);
@@ -905,10 +922,10 @@ static void draw_info()
 static void draw_sheet()
 {
     char t[48], b[96];
-    snprintf(t, sizeof(t), ui_realistic() ? "Rewind roll %03d?" : "Finish roll %03d?", ui_roll.number);
-    snprintf(b, sizeof(b), "%d of %d frames on %s are still unexposed. They will be lost.",
+    snprintf(t, sizeof(t), ui_realistic() ? "倒回第 %03d 卷？" : "结束第 %03d 卷？", ui_roll.number);
+    snprintf(b, sizeof(b), "剩余 %d / %d 张。%s 的余片将留空。",
              ui_roll.exposures - ui_roll.shot, ui_roll.exposures, fos_films[ui_roll.film].name);
-    ui_sheet(sheet.x, t, b, ui_realistic() ? "Rewind and load" : "Finish and load", "Keep shooting");
+    ui_sheet(sheet.x, t, b, ui_realistic() ? "倒卷后装入" : "结束后装入", "继续拍摄");
 }
 
 /* SET: the leader is drawn out of the canister across the stage, the
@@ -930,10 +947,10 @@ static void draw_loading()
     {
         int a = (int) (ta * 256);
         char b[48];
-        snprintf(b, sizeof(b), "ROLL %03d", ui_roll.number);
+        snprintf(b, sizeof(b), "第 %03d 卷", ui_roll.number);
         fos_text_c(cv, &fos_font_xs, 360, BRAND_Y + 8, b, C_ACCENT, a, 64);
-        fos_text_c(cv, &fos_font_xl, 360, NAME_Y + 8 - (int) ((1 - ta) * 12), "Loaded", C_TEXT, a, 0);
-        snprintf(b, sizeof(b), "%s  " T_DOT "  %d exposures", fos_films[list[target]].name, fos_exposure_choices[exp_sel]);
+        fos_text_c(cv, &fos_font_xl, 360, NAME_Y + 8 - (int) ((1 - ta) * 12), "已装卷", C_TEXT, a, 0);
+        snprintf(b, sizeof(b), "%s  " T_DOT "  %d 张", fos_films[list[target]].name, fos_exposure_choices[exp_sel]);
         fos_text_c(cv, &fos_font_sm, 360, DESC_Y + 8, b, C_TEXT2, a, 0);
     }
 }
