@@ -4,6 +4,75 @@ The camera side, version by version. The files for each are in the
 [releases](https://github.com/HNGSeries/mfilm-canon-film-simulation/releases); Darkrooms has
 [its own](https://github.com/HNGSeries/Darkrooms-app/releases). [ภาษาไทย](CHANGELOG.th.md)
 
+## 0.2.5
+
+- **A zip is named for its camera, firmware and version**: `mfilm-eosm-202-0.2.5.zip` for an EOS M on firmware
+  2.0.2, with `_BETA` at the end on a camera not yet tried, or with a known problem
+  (`mfilm-eosm2-103-0.2.5_BETA.zip`), and the colour tables alone in `mfilm-0.2.5-tables.zip`. 0.2.4's were
+  `M-Film-0.2.4-camera-EOSM.202.zip`. Take the one with your camera and its firmware in the name.
+- **Adds the [Canon EOS M2](TESTING.md#canon-eos-m2)** (firmware 1.0.3), for testers ([#181](../../pull/181)), on a
+  port of Magic Lantern made by its community; no one has tried it with M-Film yet. Its zip has no `ML-SETUP.FIR`,
+  so for now it is for M2s that already start Magic Lantern from a card: don't format that card, and stay on
+  Canon's 1.0.3, not 1.0.4 ([#189](../../pull/189), [#194](../../pull/194)).
+- **Adds the Canon EOS 1200D / Rebel T5 / Kiss X70** (firmware 1.0.2), for testers ([#235](../../pull/235)), on
+  Magic Lantern's 1200D port, which isn't in Magic Lantern itself yet. It starts into the film OS on a tester's
+  1200D ([#187](../../issues/187)); shooting and developing a roll on it isn't tried yet.
+- **The camera draws its grain as Darkrooms does** ([#188](../../pull/188), [#206](../../pull/206);
+  [#186](../../issues/186), [#104](../../issues/104)): each film stock in its own clumps (a 3200 no longer comes
+  out as fine as a 100), at Darkrooms' strength. A Large print, where the two were measured against each other,
+  carries the grain Darkrooms gives the same frame. A Medium or Small print carries the grain its width shows,
+  fainter than Large's the smaller it is. Large and Medium prints carry stronger grain than 0.2.4's, and prints
+  won't match the ones 0.2.4 developed.
+- **The grain is drawn once for a film stock** into a plate the print reads from ([#197](../../pull/197)). On a
+  6D, Medium and Large take about a quarter longer a frame than in 0.2.4 (Large: 44 s to 55 s), and Small
+  takes the same. A camera without the 2 MB the plate needs draws the grain instead: the same grain, slower.
+- **The film shelf opens on the film in the camera** ([#237](../../pull/237), [#241](../../pull/241)): after a
+  roll was rewound or loaded another way, it could open on the film stock before and mark that one.
+- **Switching the shelf's category no longer leaves the top of a canister on screen** above the category's name
+  ([#229](../../pull/229); [#183](../../issues/183)).
+- **The darkroom finds a frame Canon wrote into another folder of the same number** ([#222](../../pull/222);
+  [#220](../../issues/220)): on a card that already had another device's DCIM folder (`100DMCR6`), Canon shoots
+  into that one, and 0.2.4 developed the roll as "0 prints". Not tried on a camera yet.
+- **A missing RAW is named on the darkroom's panel** ([#244](../../issues/244)): on a 600D the panel said ".*s"
+  where "IMG_xxxx.CR2 isn't on the card" should have been. A film that left the shelf and a frame shot as JPEG
+  are named again too.
+- **50D: the viewfinder HUD draws in LiveView with *Movie display* on** in Canon's menu ([#221](../../pull/221);
+  [#211](../../issues/211)). Not tried on a camera yet: on a 50D, say if it shows.
+- **The film OS waits for the display before it takes the screen** ([#208](../../pull/208)). On one tester's
+  5D Mark II (2.1.2), 0.2.4's film OS opened and closed again at once, without showing, while another tester's
+  5D Mark II on the same firmware starts it ([#238](../../issues/238)). That the display was the cause isn't
+  proven, and no camera has tried the change yet. Its log now says why the film OS left.
+- **A damaged RAW fails and says why** ([#198](../../pull/198), [#199](../../pull/199)), instead of hanging the
+  darkroom for good, crashing it, reading outside the file or writing past its tables. A damaged font file is
+  refused instead of read past its end ([#205](../../pull/205)).
+- **Wait for the card light before taking the card out** ([#217](../../pull/217); [#212](../../issues/212)): the
+  zip's README, [TESTING.md](TESTING.md#2-install) and the install page say so. Each time, switch the camera off,
+  open the card door, and wait for the card light to blink and go out (or 5 seconds, even if it doesn't blink).
+  Taken out sooner, the camera can hang and drain its battery: take the battery out and put it back.
+- **Where to get Darkrooms** ([#196](../../pull/196)): every release's notes and the README in every camera zip
+  say where to get **Darkrooms** (with an S), the program that develops on a computer:
+  [its releases](https://github.com/HNGSeries/Darkrooms-app/releases/latest).
+- **The EOS M2 has its own install and remove steps** ([#204](../../pull/204), [#210](../../pull/210),
+  [#218](../../pull/218); [#190](../../issues/190), [#191](../../issues/191), [#193](../../issues/193)): in the
+  zip's README, TESTING.md and mfilm.app's install guide. On an M2, don't format the card: remove M-Film by
+  deleting `autoexec.bin` and the `ML` folder. Copying back the files kept at install brings back the Magic
+  Lantern that was there before M-Film, not Canon's own camera.
+- **The 1100D's zip README says which firmware to go back to** ([#210](../../pull/210)), as TESTING.md already
+  did: Canon's newest firmware for it is 1.0.6 and M-Film needs 1.0.5, so go back with Canon's 1.0.5 updater
+  first.
+- **The EOS M6 is under *Not yet*** ([#213](../../pull/213); [#195](../../issues/195)): Magic Lantern has no port
+  for it.
+- **Tried with 0.2.4 on more cameras** ([#224](../../pull/224)): the 5D Mark II ([#238](../../issues/238)), 60D
+  ([#220](../../issues/220)), 500D ([#207](../../issues/207)) and 50D ([#211](../../issues/211)) start the film OS
+  as a module, and the 70D, which had a known problem, now works ([#58](../../issues/58)): see the
+  [camera table](README.md#cameras).
+- **The README's [FAQ](README.md#faq) answers more questions**: why the shutter won't release on an EOS M ([#83](../../issues/83)), the
+  card door's wait, uninstalling, and the camera's darkroom beside Darkrooms ([#200](../../issues/200)). It also
+  says softness is Darkrooms' only: the camera's darkroom has no soften stage ([#104](../../issues/104)).
+
+The EOS M2 and the 1200D are still in testing: their zips end in `_BETA`. **Copy the whole `ML` folder of the zip
+to the card**, not only `autoexec.bin`: the film OS itself is `ML/modules/filmos.mo`.
+
 ## 0.2.4
 
 - **Nine film stocks take their colour from [spektrafilm](https://github.com/andreavolpato/spektrafilm)**, by
