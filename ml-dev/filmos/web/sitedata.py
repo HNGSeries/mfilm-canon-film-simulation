@@ -18,6 +18,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT / "ml-dev/tools"))
+import zipname  # noqa: E402   the zips' names
 
 
 def firmware(platform):
@@ -39,7 +41,8 @@ def cameras():
         if status in ("working", "issues", "testing", "nodark"):
             out.append({"platform": platform, "name": name, "firmware": firmware(platform),
                         "status": status, "note": note, "note_th": note_th,
-                        "zip": f"M-Film-<version>-camera-{platform}.zip"})   # the site puts the newest release's name in
+                        # the site puts the newest release's own name in (js/install.js); this is until then
+                        "zip": zipname.camera(platform, "<version>", status)})
         else:
             later.append({"name": re.sub(r"\s*\(.*\)$", "", name), "why": status})
     return {"cameras": out, "later": later}
