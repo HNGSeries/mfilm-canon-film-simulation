@@ -43,7 +43,7 @@ side over Cineon code and gives its input the tone curve of a finished photo (`m
 `ml-dev/filmos/tools/genfilms.py`, `ml-dev/filmos/tools/gentables.py`).
 
 **Which files.** The tables made that way: `ML/DARKROOM/LOOKnn.LUT` on the card for those 53 film stocks, and the
-same files in `M-Film-<version>-tables.zip`. `TABLES.txt` in that zip lists every table and marks these ones `lut`. The
+same files in `mfilm-<version>-tables.zip`. `TABLES.txt` in that zip lists every table and marks these ones `lut`. The
 tables it marks `spektrafilm` are the next section's. The other tables there are mixed from M-Film's own film model
 and are part of M-Film.
 
@@ -79,7 +79,7 @@ tables are in this repository (`ml-dev/films/spektra/*.tab`, each checked agains
 `ml-dev/films/spektra/CHANGELOG.txt` says how each was made, film by film. The build puts each behind the header of
 the film stock's `ML/DARKROOM/LOOKnn.LUT` (`ml-dev/filmos/tools/gentables.py`).
 
-**Which files.** Those 9 `LOOKnn.LUT` on the card and in `M-Film-<version>-tables.zip`, which `TABLES.txt` marks
+**Which files.** Those 9 `LOOKnn.LUT` on the card and in `mfilm-<version>-tables.zip`, which `TABLES.txt` marks
 `spektrafilm`. Every zip carries `SPEKTRAFILM_LICENSE.txt` and `SPEKTRAFILM_CHANGELOG.txt` beside them.
 
 **Their licence.** Those table files are licensed under CC BY-SA 4.0,

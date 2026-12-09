@@ -13,22 +13,24 @@ The page fetches the zip from dl/, checks its SHA-256 against this list, and wri
 
 import hashlib
 import json
-import re
 import sys
 from pathlib import Path
 
-# M-Film-<version>-camera-<platform>.zip since 0.2.4, M-Film-camera-<platform>.zip before (js/releases.js)
-NAME = re.compile(r"^M-Film-(?:\d[\w.]*-)?camera-(?P<platform>[^/]+)\.zip$")
+# the zips' names, new (mfilm-eosm-202-0.2.5.zip) and old (M-Film-0.2.4-camera-EOSM.202.zip): ml-dev/tools/zipname.py
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
+import zipname  # noqa: E402
 
 
 def main():
     d, tag = Path(sys.argv[1]), sys.argv[2]
     zips = {}
     for f in sorted(d.glob("*.zip")):
-        m = NAME.match(f.name)
-        if not m:
+        z = zipname.parse(f.name)
+        if not z or z["kind"] != "camera" or z["variant"]:     # the tables, and builds for testers, aren't installed
             continue
-        zips[m["platform"]] = {"name": f.name, "size": f.stat().st_size,
+        if z["platform"] in zips:
+            sys.exit(f"two zips for {z['platform']} in {d}: {zips[z['platform']]['name']} and {f.name}")
+        zips[z["platform"]] = {"name": f.name, "size": f.stat().st_size,
                                "sha256": hashlib.sha256(f.read_bytes()).hexdigest()}
     if not zips:
         sys.exit(f"no camera zips in {d}")

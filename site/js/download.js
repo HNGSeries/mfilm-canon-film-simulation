@@ -6,7 +6,7 @@
 import { T } from './i18n.js';
 import { latestRelease, cameraZip } from './releases.js';
 
-// the cameras with a release zip, M-Film-<version>-camera-<platform>.zip: fos/cameras.json (from ml-dev/cameras.txt)
+// the cameras with a release zip (mfilm-eosm-202-<version>.zip, releases.js): fos/cameras.json (from ml-dev/cameras.txt)
 // once it has loaded; this list until then, or if it can't be
 let CAMERAS = [
   ['EOSM.202', 'Canon EOS M', 'working'],
@@ -32,7 +32,7 @@ const DONATE = 'https://darkrooms-licence.suphalapruksasathit.workers.dev/v1/don
 const COFFEE = 'https://buy.stripe.com/7sY14p8d93QE5Ny5M58so02';
 // the newest M-Film release (tags v*): Darkrooms' older ones (app-v*, up to 0.2.2) are in the same
 // repository too, so the tag is checked. Until GitHub answers, or if it doesn't, "latest" it is.
-// The zip's name carries the release's version (M-Film-0.2.4-camera-<platform>.zip), so the link is
+// The zip's name carries the release's version (mfilm-eosm-202-0.2.5.zip; M-Film-0.2.4-camera-EOSM.202.zip in 0.2.4), so the link is
 // taken from the release's own list of files. Until GitHub answers, or if it doesn't, the release page.
 let camRelease = null;
 const tagReady = latestRelease((t) => /^v\d/.test(t)).then((r) => { camRelease = r; });

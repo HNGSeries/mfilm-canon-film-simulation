@@ -37,11 +37,33 @@ export async function latestRelease(test, repo = MFILM) {
   }
 }
 
-// a camera's zip in a release: M-Film-<version>-camera-<platform>.zip since 0.2.4,
-// M-Film-camera-<platform>.zip before. { name, browser_download_url }, or null
+// A release zip's name, new or old, as ml-dev/tools/zipname.py reads it (zipnametest.mjs checks they agree):
+//   mfilm-<model>-<fw>-<version>[-<variant>][_BETA].zip   from 0.2.5   mfilm-eosm2-103-0.2.5_BETA.zip
+//   mfilm-<version>-tables.zip                                         mfilm-0.2.5-tables.zip
+//   M-Film-<version>-camera-<platform>[-<variant>].zip     0.2.4        M-Film-0.2.4-camera-EOSM.202.zip
+//   M-Film-camera-<platform>.zip                           before       M-Film-camera-EOSM.202.zip
+//   M-Film-<version>-tables.zip, M-Film-tables.zip
+// -> { kind: 'camera' | 'tables', platform, version, variant, beta }, or null
+const NEW_CAMERA = /^mfilm-([a-z0-9]+)-([0-9]+)-([0-9][0-9a-z.]*)(?:-([a-z]+))?(_BETA)?\.zip$/;
+const NEW_TABLES = /^mfilm-([0-9][0-9a-z.]*)-tables\.zip$/;
+const OLD_CAMERA = /^M-Film-(?:([0-9][\w.]*)-)?camera-([A-Z0-9]+\.[0-9]+)(?:-([a-z]+))?\.zip$/;
+const OLD_TABLES = /^M-Film-(?:([0-9][\w.]*)-)?tables\.zip$/;
+export function parseZip(name) {
+  let m = NEW_CAMERA.exec(name);
+  if (m) return { kind: 'camera', platform: `${m[1].toUpperCase()}.${m[2]}`, version: m[3], variant: m[4] || '', beta: !!m[5] };
+  m = NEW_TABLES.exec(name) || OLD_TABLES.exec(name);
+  if (m) return { kind: 'tables', platform: null, version: m[1] || null, variant: '', beta: false };
+  m = OLD_CAMERA.exec(name);
+  if (m) return { kind: 'camera', platform: m[2], version: m[1] || null, variant: m[3] || '', beta: false };
+  return null;
+}
+
+// a camera's zip in a release, by either name (above), not a variant such as -nodark:
+// { name, browser_download_url }, or null
 export function cameraZip(release, platform) {
   if (!release) return null;
-  const tail = `camera-${platform}.zip`;
-  return release.assets.find((a) => a.name === `M-Film-${tail}` ||
-    (a.name.endsWith(`-${tail}`) && /^M-Film-\d[\w.]*$/.test(a.name.slice(0, -tail.length - 1)))) || null;
+  return release.assets.find((a) => {
+    const z = parseZip(a.name);
+    return z && z.kind === 'camera' && z.platform === platform && !z.variant;
+  }) || null;
 }

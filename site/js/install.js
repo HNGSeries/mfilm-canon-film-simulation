@@ -153,7 +153,7 @@ function show() {
   const c = cams.find((x) => x.platform === sel.value) || cams[0];
   if (!c) return;
   document.getElementById('ig-fw').textContent = c.firmware;
-  // the newest release's own name for it (M-Film-0.2.4-camera-...zip), once GitHub has answered
+  // the newest release's own name for it (mfilm-eosm-202-0.2.5.zip, or M-Film-0.2.4-camera-EOSM.202.zip in 0.2.4), once GitHub has answered
   const z = cameraZip(camRelease, c.platform);
   document.getElementById('ig-zip').textContent = z ? z.name : c.zip;
   const st = document.getElementById('ig-status');
