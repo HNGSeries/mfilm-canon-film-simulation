@@ -56,6 +56,9 @@ jobs:
           # (ml-dev/tools/zipname.py); not the tables' zip, mfilm-<version>-tables.zip, which has no -<fw>-
           gh release download "$tag" -R "$GITHUB_REPOSITORY" -p 'mfilm-*-[0-9]*.zip' -p 'M-Film-*camera-*.zip' -D site/dl
           rm -f site/dl/*tables.zip
+          # the first pattern also takes a test build's -nodark zip: dl.py leaves it out of index.json,
+          # and this keeps it off the site too, should one ever be on a release
+          rm -f site/dl/*-nodark*.zip
           python ml-dev/filmos/web/dl.py site/dl "$tag"
           du -sh site/dl
       # The page as a visitor uses it: a roll loaded, shot and developed in a headless browser (#143).

@@ -251,7 +251,7 @@ jobs:
           make_latest: true
           files: zips/*.zip
           body: |
-            **On the camera** (`mfilm-<camera>-<firmware>-<version>.zip`, with `_BETA` on the cameras still being tried): the Film OS with Magic Lantern. Unzip it onto the card
+            **On the camera** (`mfilm-<camera>-<firmware>-<version>.zip`, with `_BETA` on the cameras not yet tried, or with a known problem): the Film OS with Magic Lantern. Unzip it onto the card
             and run *Firmware ver.* → update once (see M-FILM-README.txt in the zip; the 1300D has no `ML-SETUP.FIR` and is
             set up from a computer instead, with mlinstall, which its zip carries; the EOS M2's zip has no `ML-SETUP.FIR` either,
             and for now it's for M2s that already start Magic Lantern: for both, see TESTING.md). How far testers have got on

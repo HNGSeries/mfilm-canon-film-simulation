@@ -239,7 +239,7 @@ still wrong. If you have one marked *needs a tester*, you can help: [TESTING.md]
 <!-- cameras:end -->
 
 ✅ tried on the camera and works · ⚠️ tried, with a problem · 🧪 builds; waiting for someone to try it. From 0.2 the film OS is a module on every camera ([why](ml-dev/MEMORY.md)): one zip a camera. *0.2 not confirmed here yet*: the camera worked up to 0.1.6, with the film OS built in, and nobody has said yet whether 0.2's module starts on it. The card files are in each
-[release](../../releases/latest). From 0.2.5 a zip is named for the camera, its firmware and the version, `mfilm-eosm-202-0.2.5.zip`, with `_BETA` on the cameras still being tried (`mfilm-eosm2-103-0.2.5_BETA.zip`); 0.2.4's were `M-Film-0.2.4-camera-EOSM.202.zip`, and up to 0.2.3 a zip's name had no version in it: `M-Film-camera-EOSM.202.zip`. The list lives in [`ml-dev/cameras.txt`](ml-dev/cameras.txt); porting
+[release](../../releases/latest). From 0.2.5 a zip is named for the camera, its firmware and the version, `mfilm-eosm-202-0.2.5.zip`, with `_BETA` on the cameras not yet tried, or with a known problem (`mfilm-eosm2-103-0.2.5_BETA.zip`); 0.2.4's were `M-Film-0.2.4-camera-EOSM.202.zip`, and up to 0.2.3 a zip's name had no version in it: `M-Film-camera-EOSM.202.zip`. The list lives in [`ml-dev/cameras.txt`](ml-dev/cameras.txt); porting
 notes in [PORTING.md](PORTING.md).
 
 ### Putting it on the camera

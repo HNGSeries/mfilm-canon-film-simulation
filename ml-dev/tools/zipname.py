@@ -28,12 +28,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 BETA = ("testing", "issues")              # the cameras whose zips are marked _BETA
 
-NEW_CAMERA = re.compile(r"^mfilm-(?P<model>[a-z0-9]+)-(?P<fw>[0-9]+)-(?P<version>[0-9][0-9a-z.]*)"
-                        r"(?:-(?P<variant>[a-z]+))?(?P<beta>_BETA)?\.zip$")
-NEW_TABLES = re.compile(r"^mfilm-(?P<version>[0-9][0-9a-z.]*)-tables\.zip$")
-OLD_CAMERA = re.compile(r"^M-Film-(?:(?P<version>[0-9][\w.]*)-)?camera-(?P<platform>[A-Z0-9]+\.[0-9]+)"
-                        r"(?:-(?P<variant>[a-z]+))?\.zip$")
-OLD_TABLES = re.compile(r"^M-Film-(?:(?P<version>[0-9][\w.]*)-)?tables\.zip$")
+# Matched whole with fullmatch: Python's $ would also take a name ending in a newline, and
+# releases.js's /^...$/ doesn't.
+NEW_CAMERA = re.compile(r"mfilm-(?P<model>[a-z0-9]+)-(?P<fw>[0-9]+)-(?P<version>[0-9][0-9a-z.]*)"
+                        r"(?:-(?P<variant>[a-z]+))?(?P<beta>_BETA)?\.zip")
+NEW_TABLES = re.compile(r"mfilm-(?P<version>[0-9][0-9a-z.]*)-tables\.zip")
+OLD_CAMERA = re.compile(r"M-Film-(?:(?P<version>[0-9][\w.]*)-)?camera-(?P<platform>[A-Z0-9]+\.[0-9]+)"
+                        r"(?:-(?P<variant>[a-z]+))?\.zip")
+OLD_TABLES = re.compile(r"M-Film-(?:(?P<version>[0-9][\w.]*)-)?tables\.zip")
 
 
 def camera(platform, version, status, variant=""):
@@ -55,14 +57,14 @@ def tables(version):
 def parse(name):
     """A zip's name, new or old -> {"kind": "camera" or "tables", "platform", "version", "variant",
     "beta"}, or None. An old name has no _BETA (beta False), and version None if it didn't say."""
-    m = NEW_CAMERA.match(name)
+    m = NEW_CAMERA.fullmatch(name)
     if m:
         return {"kind": "camera", "platform": f"{m['model'].upper()}.{m['fw']}", "version": m["version"],
                 "variant": m["variant"] or "", "beta": bool(m["beta"])}
-    m = NEW_TABLES.match(name) or OLD_TABLES.match(name)
+    m = NEW_TABLES.fullmatch(name) or OLD_TABLES.fullmatch(name)
     if m:
         return {"kind": "tables", "platform": None, "version": m["version"], "variant": "", "beta": False}
-    m = OLD_CAMERA.match(name)
+    m = OLD_CAMERA.fullmatch(name)
     if m:
         return {"kind": "camera", "platform": m["platform"], "version": m["version"],
                 "variant": m["variant"] or "", "beta": False}

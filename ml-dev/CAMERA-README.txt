@@ -4,7 +4,7 @@ M-Film by HNGSeries, built on Magic Lantern.
 
 What is in here: autoexec.bin, the ML/ folder and ML-SETUP.FIR, for ONE camera model and
 ONE Canon firmware version (the zip's name says which, e.g. mfilm-650d-104-0.2.5.zip = EOS 650D,
-firmware 1.0.4, M-Film 0.2.5; _BETA at the end marks a camera still being tried).
+firmware 1.0.4, M-Film 0.2.5; _BETA at the end marks a camera not yet tried, or with a known problem).
 The 1300D's zip has no ML-SETUP.FIR: Magic Lantern doesn't make one for it. It has mlinstall instead, in
 the folder mlinstall-for-your-computer, which doesn't go on the card. See "1300D" below.
 The EOS M2's zip has no ML-SETUP.FIR either: none for the M2 can be traced to Magic Lantern's

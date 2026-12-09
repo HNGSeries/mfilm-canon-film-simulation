@@ -14,7 +14,7 @@ it takes about 20 minutes, and you can always go back.
 ## 1. Get the files
 
 From the [latest release](../../releases/latest) (or the newest run under *Actions*), download
-`mfilm-<your camera>-<its firmware>-<version>.zip` (the version is the release's, for example `mfilm-eosm-202-0.2.5.zip`; `_BETA` at the end, as in `mfilm-eosm2-103-0.2.5_BETA.zip`, marks a camera still being tried). Up to 0.2.4 the name was `M-Film-<version>-camera-<platform>.zip` (`M-Film-0.2.4-camera-EOSM.202.zip`), and before 0.2.4 it had no version in it:
+`mfilm-<your camera>-<its firmware>-<version>.zip` (the version is the release's, for example `mfilm-eosm-202-0.2.5.zip`; `_BETA` at the end, as in `mfilm-eosm2-103-0.2.5_BETA.zip`, marks a camera not yet tried, or with a known problem). Up to 0.2.4 the name was `M-Film-<version>-camera-<platform>.zip` (`M-Film-0.2.4-camera-EOSM.202.zip`), and before 0.2.4 it had no version in it:
 
 <!-- cameras:start -->
 | Camera | Canon firmware it needs | File |
