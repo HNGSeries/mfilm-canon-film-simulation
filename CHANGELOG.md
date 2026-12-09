@@ -70,8 +70,9 @@ The camera side, version by version. The files for each are in the
   card door's wait, uninstalling, and the camera's darkroom beside Darkrooms ([#200](../../issues/200)). It also
   says softness is Darkrooms' only: the camera's darkroom has no soften stage ([#104](../../issues/104)).
 
-The EOS M2 and the 1200D are still in testing: their zips end in `_BETA`. **Copy the whole `ML` folder of the zip
-to the card**, not only `autoexec.bin`: the film OS itself is `ML/modules/filmos.mo`.
+The EOS M2, 1200D and 1300D are still in testing and the 700D has a known problem: their zips end in `_BETA`.
+**Copy the whole `ML` folder of the zip to the card**, not only `autoexec.bin`: the film OS itself is
+`ML/modules/filmos.mo`.
 
 ## 0.2.4
 
