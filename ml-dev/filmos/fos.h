@@ -123,7 +123,8 @@ enum
     FS_FADE,            /* the short fade between screens (shelf, darkroom, prints); 0: every screen changes at once */
     FS_CANON_OFF,       /* Canon's own LiveView graphics kept off the viewfinder (its exposure scale drew over
                            the HUD, #67); the port answers -1 where that is always so: not shown */
-    FS_COUNT
+    FS_COUNT,
+    FS_NO_LV            /* read-only: 1 when LiveView is off and IX_CLEAR would expose raw YUV noise */
 };
 #define FOS_SCR_STEPS 6
 

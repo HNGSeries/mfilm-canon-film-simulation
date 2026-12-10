@@ -428,11 +428,13 @@ static int saves_raw()
  * image review to peek at. ML doesn't change these Canon settings itself
  * (writing the picture quality property can upset Canon's firmware), so
  * it asks for them. RAW+JPEG is fine: the darkroom uses the RAW. */
+static volatile int ui_running = 0;     /* the film OS owns the screen and the buttons */
+
 static void film_capture_check()
 {
-    if (!roll_loaded) return;
+    if (!roll_loaded || ui_running) return;
     int raw = saves_raw();
-    int review_off = image_review_time == 0;
+    int review_off = !play_lock || image_review_time == 0;
     if (raw && review_off) return;
     dbg("capture: quality %x, review %d", pic_quality, image_review_time);
     NotifyBox(6000, "Film: in Canon's menu set %s%s%s", raw ? "" : "Image quality RAW",
@@ -620,12 +622,14 @@ static void poll_frames()
 
 /* ---------------------------------------------------------------- the film OS host */
 
-static volatile int ui_running = 0;     /* the film OS owns the screen and the buttons */
 static volatile int ui_abort = 0;
+static volatile int hud_in_step = 0;    /* hud_step is running; film_ui_open waits for it before clearing VRAM */
+static volatile int ui_pal_pending = 0; /* palette kept blank until frame 0 is copied into bmp_vram_real() */
 static volatile int canon_handover = 0; /* the film OS closed with Canon's screen still held, for the HUD or the plate (hud_step) */
 /* the bitmap buffer on the screen as we last drew in it (vram_moved); 0 once
  * Canon has its screen back, when its own flips are none of ours */
 static const uint8_t *vram_shown = 0;
+static uint16_t shown_sum[FOS_H];       /* 16 bits a row: 1 KB less at boot, and a 1 in 65,536 miss */
 static int ui_after = 0;                /* what to do once it has let go */
 static const char *ui_left_for = 0;     /* why fos_port_abort had it leave, for the log; 0 if it left by itself */
 static int ui_last_mode_poke = 0;
@@ -658,16 +662,34 @@ static uint32_t palette_probe = 0;
 static int photo_mode = 0, photo_n = 0, photo_k = 256;
 static uint8_t photo_pal[FOS_PRINT_COLOURS][3];
 
+static uint32_t palette_opaque()
+{
+    uint32_t opaque = LCD_Palette[3 * COLOR_WHITE + 2] & 0xFF000000;
+    return (opaque >> 24) < 2 ? 0x03000000 : opaque;
+}
+
+static uint32_t palette_blank_entry()
+{
+    /* In LiveView, transparent hides the bitmap overlay over the live image.
+     * Outside LiveView, transparent exposes Canon's uninitialised YUV422 plane
+     * (cyan/pink noise), so blank to solid opaque black instead. */
+    return lv ? 0x00FF0000 : palette_opaque();
+}
+
 static void palette_ours()
 {
     if (!DISPLAY_IS_ON) return;
     /* Canon's white tells the opacity and where white sits in luma
      * (its own conversion puts it at 235, not 255) */
     uint32_t white = LCD_Palette[3 * COLOR_WHITE + 2];
-    uint32_t opaque = white & 0xFF000000;
-    if ((opaque >> 24) < 2) opaque = 0x03000000;
+    uint32_t opaque = palette_opaque();
     int white_y = (white >> 16) & 0xFF;
     if (white_y < 180) white_y = 235;
+    /* Outside LiveView, make index 0 opaque black so any IX_CLEAR pixel never
+     * uncovers Canon's uninitialised YUV422 buffer. */
+    uint32_t e0 = lv ? LCD_Palette[2] : opaque;
+    EngDrvOut(LCD_Palette[0], e0);
+    EngDrvOut(LCD_Palette[0x300], e0);
     for (int i = 1; i < 255; i++)
     {
         uint32_t entry;
@@ -688,11 +710,43 @@ static void palette_ours()
 
 static void palette_canon()
 {
-    for (int i = 1; i < 255; i++)
+    for (int i = 0; i < 255; i++)
     {
         EngDrvOut(LCD_Palette[3 * i], LCD_Palette[3 * i + 2]);
         EngDrvOut(LCD_Palette[3 * i + 0x300], LCD_Palette[3 * i + 2]);
     }
+}
+
+static void palette_blank()
+{
+    if (!DISPLAY_IS_ON) return;
+    uint32_t entry = palette_blank_entry();
+    for (int i = 0; i < 255; i++)
+    {
+        EngDrvOut(LCD_Palette[3 * i], entry);
+        EngDrvOut(LCD_Palette[3 * i + 0x300], entry);
+    }
+}
+
+/* Clear every active bitmap buffer (front, idle, logical) before a palette
+ * switch: transparent (0) in LiveView, opaque black (COLOR_BLACK) outside LV. */
+static void ui_clear_vram()
+{
+    uint8_t fill = lv ? 0 : COLOR_BLACK;
+    if (lv) clrscr();
+    if (DISPLAY_IS_ON)
+    {
+        uint8_t *vram = bmp_vram_real();
+        uint8_t *idle = vram ? bmp_vram_idle() : 0;
+        uint8_t *bv = bmp_vram();
+        if (vram)
+            for (int y = 0; y < FOS_H; y++) memset(vram + y * BMPPITCH, fill, FOS_W);
+        if (idle && idle != vram)
+            for (int y = 0; y < FOS_H; y++) memset(idle + y * BMPPITCH, fill, FOS_W);
+        if (bv && bv != vram && bv != idle)
+            for (int y = 0; y < FOS_H; y++) memset(bv + y * BMPPITCH, fill, FOS_W);
+    }
+    memset(shown_sum, 0, sizeof(shown_sum));
 }
 
 /* Canon letting go of the hold on its screen (WINSYS_BMP_DIRTY_BIT_NEG):
@@ -739,7 +793,11 @@ static int hold_again(const char *who)
  * the hold, so Canon has put its own screen up, and for 1 s at most. */
 static void film_ui_open()
 {
+    for (int i = 0; i < 10 && hud_in_step; i++)
+        msleep(10);
     NotifyBoxHide();
+    ui_pal_pending = 0;
+    palette_blank();
     if (lv) bmp_off();
     int on_before = DISPLAY_IS_ON, waited = 0;
     SetGUIRequestMode(GUIMODE_ML_MENU);
@@ -747,9 +805,19 @@ static void film_ui_open()
     for (int i = 0; i < 30; i++)
     {
         msleep(10);
+        if (DISPLAY_IS_ON && shamem_read(LCD_Palette[3 * PALETTE_PROBE]) != palette_blank_entry())
+            palette_blank();
         if (CURRENT_GUI_MODE == GUIMODE_ML_MENU) { landed = 1; break; }
     }
-    msleep(landed ? 50 : 0);                    /* and a moment for its screen to settle */
+    if (landed)
+    {
+        for (int i = 0; i < 5; i++)             /* and a moment for its screen to settle */
+        {
+            msleep(10);
+            if (DISPLAY_IS_ON && shamem_read(LCD_Palette[3 * PALETTE_PROBE]) != palette_blank_entry())
+                palette_blank();
+        }
+    }
     if (!DISPLAY_IS_ON)
     {
         int t1 = get_ms_clock();                /* by the clock: a sleep may take longer than asked */
@@ -757,13 +825,25 @@ static void film_ui_open()
                !ui_abort && !ml_shutdown_requested && !get_halfshutter_pressed())
             msleep(10);
         waited = get_ms_clock() - t1;
-        msleep(DISPLAY_IS_ON ? 50 : 0);
+        if (DISPLAY_IS_ON)
+        {
+            palette_blank();
+            for (int i = 0; i < 5; i++)
+            {
+                msleep(10);
+                if (shamem_read(LCD_Palette[3 * PALETTE_PROBE]) != palette_blank_entry())
+                    palette_blank();
+            }
+        }
     }
     int on = DISPLAY_IS_ON;
     canon_gui_disable_front_buffer();
     CancelDateTimer();
-    clrscr();
-    bmp_on();
+    ui_clear_vram();
+    vram_shown = bmp_vram_real();
+    if (lv) bmp_on();
+    palette_blank();                            /* keep invisible until frame 0 is in VRAM */
+    ui_pal_pending = 1;
     ui_last_mode_poke = get_ms_clock();
     dbg("film os: open; Canon GUI mode %d (asked %d) after %d ms, hold %s; display %s before, %s at the hold (waited %d ms)",
         CURRENT_GUI_MODE, GUIMODE_ML_MENU, ui_last_mode_poke - t0, hold_given_up ? "given up" : "taken",
@@ -773,14 +853,19 @@ static void film_ui_open()
 static void film_ui_close()
 {
     /* a page left at once (the shutter button, a Canon dialog) is still on
-     * the screen: off it before Canon's palette comes back, or it shows in
-     * Canon's colours while the GUI mode changes (#19). In LiveView bmp_off
-     * hides it. */
-    if (!lv) clrscr();
-    palette_canon();
+     * the screen: blank and clear it before Canon's palette comes back, or it
+     * shows in Canon's colours while the GUI mode changes (#19). */
+    ui_pal_pending = 0;
+    palette_blank();
     if (lv) bmp_off();
+    ui_clear_vram();
     SetGUIRequestMode(0);
-    msleep(100);
+    for (int i = 0; i < 10; i++)
+    {
+        msleep(10);
+        if (DISPLAY_IS_ON && shamem_read(LCD_Palette[3 * PALETTE_PROBE]) != palette_blank_entry())
+            palette_blank();
+    }
     /* back to the HUD or the plate: Canon's screen stays held, so it doesn't
      * show between ours (#19, #64). hud_step gives it back if ours doesn't
      * come; Canon's menu (AFTER_CANON_MENU) gets it now. */
@@ -788,14 +873,16 @@ static void film_ui_close()
     if (HUD_HOLDS && hud_enabled && roll_loaded && DISPLAY_IS_ON && !film_movie_mode() && !(ui_after & AFTER_CANON_MENU))
     {
         canon_gui_disable_front_buffer();
-        clrscr();
+        ui_clear_vram();
+        palette_canon();
         canon_handover = 1;
         if (lv) bmp_on();
         return;
     }
     vram_shown = 0;
+    palette_canon();
     canon_gui_enable_front_buffer(0);
-    clrscr();
+    if (lv) clrscr();
     redraw();
     if (lv) bmp_on();
 }
@@ -897,7 +984,7 @@ void fos_port_sleep(int ms)
         last_wake = now;
     }
     uint32_t probe = shamem_read(LCD_Palette[3 * PALETTE_PROBE]);
-    if ((probe && probe != palette_probe) || now - ui_last_palette > 1000)
+    if (!ui_pal_pending && ((probe && probe != palette_probe) || now - ui_last_palette > 1000))
     {
         palette_ours();
         ui_last_palette = now;
@@ -956,7 +1043,6 @@ int fos_port_abort()
  * doesn't read back what we wrote), the check rests for 5 s, then 10, up to
  * a minute, so it can't keep painting without end. The log counts how many
  * times it found Canon's drawing and says on which rows, every 50th time. */
-static uint16_t shown_sum[FOS_H];        /* 16 bits a row: 1 KB less at boot, and a 1 in 65,536 miss */
 
 static uint16_t row_sum(const uint8_t *row)
 {
@@ -1065,6 +1151,13 @@ void fos_port_present(const uint8_t *rows, int pitch, int y0, int y1)
         memcpy(vram + y * BMPPITCH, rows + (y - y0) * pitch, FOS_W);
         shown_sum[y] = row_sum(vram + y * BMPPITCH);
     }
+    vram_shown = vram;
+    if (ui_pal_pending)
+    {
+        ui_pal_pending = 0;
+        palette_ours();
+        ui_last_palette = get_ms_clock();
+    }
 }
 
 void fos_port_palette()
@@ -1082,12 +1175,15 @@ void fos_port_palette()
             LCD_Palette[3 * 12 + 2], LCD_Palette[3 * 13 + 2], LCD_Palette[3 * 14 + 2], LCD_Palette[3 * 15 + 2]);
     }
     photo_mode = 0;
+    if (ui_pal_pending)
+        return;                         /* fos_port_present loads palette_ours once frame 0 is in VRAM */
     palette_ours();
     ui_last_palette = get_ms_clock();
 }
 
 void fos_port_photo(const uint8_t (*pal)[3], int n, int k)
 {
+    ui_pal_pending = 0;
     photo_n = COERCE(n, 0, FOS_PRINT_COLOURS);
     memcpy(photo_pal, pal, photo_n * 3);
     photo_k = COERCE(k, 0, 256);
@@ -1374,6 +1470,7 @@ int fos_port_get(int s)
     if (s == FS_HUD_STYLE) return COERCE(hud_style, 0, FOS_HUD_STYLES - 1);
     if (s == FS_SIZE) return COERCE(print_size, 0, FOS_SIZES - 1);
     if (s == FS_CANON_OFF && !FOS_LV_ONLY) return -1;   /* a DSLR always holds Canon's screen under ours */
+    if (s == FS_NO_LV) return !lv;
     return v ? *v : 0;
 }
 
@@ -1669,6 +1766,7 @@ static void hud_wipe_around() { clrscr(); }     /* drawn straight onto the scree
  * rows it copied, -1 if it drew straight onto the screen (no memory). */
 static int hud_put(const struct fos_hud *h, int plate, int all, int only_stale)
 {
+    if (ui_running) return 0;
     uint8_t *vram = bmp_vram();
     if (!vram) return 0;
 #if FOS_LV_ONLY
@@ -1703,6 +1801,7 @@ static int hud_put(const struct fos_hud *h, int plate, int all, int only_stale)
     int copied = 0;
     for (int y0 = 0; y0 < FOS_H; y0 += BAND)
     {
+        if (ui_running) return copied;
         int n = MIN(BAND, FOS_H - y0);
         if (only_stale && !all)
         {
@@ -1805,7 +1904,7 @@ static void hud_clear()
 }
 
 /* one HUD refresh; called from the main loop */
-static void hud_step()
+static void hud_step_body()
 {
     static int last_sig = -1;
     static int last_all = 0;
@@ -1976,6 +2075,13 @@ static void hud_step()
         plate_on_screen = plate;
 #endif
     }
+}
+
+static void hud_step()
+{
+    hud_in_step = 1;
+    hud_step_body();
+    hud_in_step = 0;
 }
 
 /* ---------------------------------------------------------------- keys */
