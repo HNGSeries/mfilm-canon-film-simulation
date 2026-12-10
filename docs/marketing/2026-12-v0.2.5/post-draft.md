@@ -1,4 +1,4 @@
-﻿# M-Film v0.2.5 announcement (DRAFT, not posted)
+# M-Film v0.2.5 announcement (DRAFT, not posted)
 
 Source: CHANGELOG.md `## 0.2.5` on release/0.2.5 (merged to main 7aad4c6f).
 The v0.2.5 GitHub Release page is live. Post only after คุณเฮง approves the exact caption + images.
@@ -24,7 +24,9 @@ Want 18 MP prints, EXIF and contact sheets? Develop on your computer with Darkro
 
 Free download: link in bio.
 
-#shotonmfilm #mfilm #filmsimulation #canon #magiclantern #eosm #filmphotography
+Slide 2: free CC0 RAWs from raw.pixls.us, developed in M-Film. Not affiliated with Canon.
+
+#mfilm #filmsimulation #canon #magiclantern #eosm #filmphotography
 
 ## Threads
 
@@ -39,7 +41,7 @@ M-Film v0.2.5 is out 🎞️
 Full changelog 👇
 https://github.com/HNGSeries/mfilm-canon-film-simulation/releases/tag/v0.2.5
 
-#shotonmfilm
+Not affiliated with Canon.
 
 ## X (≤280 chars)
 
@@ -52,7 +54,7 @@ M-Film v0.2.5 is out 🎞️
 • Damaged RAWs no longer freeze the darkroom
 
 https://github.com/HNGSeries/mfilm-canon-film-simulation/releases/tag/v0.2.5
-#shotonmfilm
+Not affiliated with Canon.
 
 ## Not claimed on purpose
 - No speed claim: Medium/Large prints take ~1/4 longer per frame on a 6D (44 s → 55 s).
