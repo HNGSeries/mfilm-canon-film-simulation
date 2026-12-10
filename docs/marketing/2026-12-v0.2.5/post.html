@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html><head><meta charset="utf-8">
 <style>
 @font-face { font-family: Barlow; font-weight: 500; src: url(fonts/Barlow-Medium.ttf); }
@@ -46,6 +46,8 @@ h1 em { font-style: normal; color: #eca834; }
 .ph { border-radius: 12px; background-size: cover; background-position: center; border: 2px solid #2a2826; box-shadow: 0 24px 50px rgba(0,0,0,.55); }
 .ph { position: relative; }
 .ph.wide { grid-column: span 2; }
+.photos.four { grid-template-rows: 1fr 1fr; gap: 22px 26px; margin-right: 18px; margin-bottom: 18px; }
+.ph .can { position: absolute; right: -22px; bottom: -26px; height: 172px; filter: drop-shadow(0 14px 18px rgba(0,0,0,.6)); }
 .ph .lbl { position: absolute; left: 16px; bottom: 14px; font: 700 16px Barlow; letter-spacing: .2em; padding: 6px 12px; border-radius: 999px; background: rgba(11,11,10,.72); color: #eca834; }
 .grid { margin-top: auto; display: flex; flex-wrap: wrap; justify-content: center; gap: 14px 22px; }
 .cell { width: 172px; display: flex; flex-direction: column; align-items: center; }
@@ -135,11 +137,34 @@ document.getElementById('grid').innerHTML = C.map(([id, name, alt, v, s, isNew])
   <div class="tag">FREE UPDATE</div>
   <h1>Version<br><em>0.2.5</em> is out.</h1>
   <div class="lede">Grain that matches Darkrooms, the 70D working,<br>and two new Canons for testers.</div>
-  <div class="photos">
-    <div class="ph wide" style="background-image:url(img/sample-gold200.jpg)"><div class="lbl">GOLD 200 · M-FILM</div></div>
-    <div class="ph" style="background-image:url(photos/IMG_0159.jpg)"></div>
-    <div class="ph" style="background-image:url(photos/IMG_0334.jpg)"></div>
-  </div>
+  <div class="photos four" id="four"></div>
+  <script>
+  // four RAWs (raw.pixls.us, CC0), each developed with a different film by M-Film's own darkroom code
+  const rolls = [
+    ['velvia50',  'FUJIFILM', 'VELVIA', '50',  '#1f6b45', '#d8f0c8'],
+    ['portra400', 'KODAK',    'PORTRA', '400', '#d9a12c', '#2a1d08'],
+    ['ektar100',  'KODAK',    'EKTAR',  '100', '#b8432f', '#fff1e6'],
+    ['superia400','FUJIFILM', 'SUPERIA','400', '#2b6cb0', '#e6f0ff'],
+  ];
+  const can = (brand, name, iso, c, ink) => `
+  <svg class="can" viewBox="0 0 120 190" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="m${name}" x1="0" x2="1"><stop offset="0" stop-color="#5a5752"/><stop offset=".35" stop-color="#d9d5cc"/><stop offset=".6" stop-color="#8d8a83"/><stop offset="1" stop-color="#3a3835"/></linearGradient>
+      <linearGradient id="b${name}" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".45"/><stop offset=".35" stop-color="#fff" stop-opacity=".18"/><stop offset=".65" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".5"/></linearGradient>
+    </defs>
+    <rect x="48" y="0" width="24" height="16" rx="3" fill="#2a2826"/>
+    <path d="M106 52 h14 v86 h-14z" fill="#3b2a18"/><path d="M106 60 h14 M106 130 h14" stroke="#120d08" stroke-width="2"/>
+    <rect x="10" y="14" width="96" height="14" rx="4" fill="url(#m${name})"/>
+    <rect x="12" y="26" width="92" height="138" fill="${c}"/>
+    <rect x="12" y="26" width="92" height="138" fill="url(#b${name})"/>
+    <text x="58" y="60" text-anchor="middle" font-family="Barlow" font-weight="700" font-size="11" letter-spacing="2" fill="${ink}" opacity=".85">${brand}</text>
+    <text x="58" y="92" text-anchor="middle" font-family="Barlow Condensed" font-weight="800" font-size="${name.length > 6 ? 23 : 27}" fill="${ink}">${name}</text>
+    <text x="58" y="138" text-anchor="middle" font-family="Barlow Condensed" font-weight="800" font-size="40" fill="${ink}">${iso}</text>
+    <rect x="10" y="162" width="96" height="14" rx="4" fill="url(#m${name})"/>
+  </svg>`;
+  document.getElementById('four').innerHTML = rolls.map(([k, brand, name, iso, c, ink]) =>
+    `<div class="ph" style="background-image:url(img/film-${k}.jpg)">${can(brand, name, iso, c, ink)}</div>`).join('');
+  </script>
   <div class="foot">
     <div class="pill">Free · link in bio</div>
     <div class="swipe">SWIPE →</div>

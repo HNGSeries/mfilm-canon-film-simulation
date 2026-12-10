@@ -5,8 +5,13 @@ Draft social carousel for the v0.2.5 release. Not posted yet: posting needs ค�
 - `slides/` the five 1080×1350 PNGs, in posting order
 - `post.html` the source; each slide is `post.html#s1` to `#s5`
 - `img/` camera backs (from `site/img/backs`), front cutouts of the 70D, M2 and 1200D (`cam-*.png`), the M-Film logo and app screenshots
-- `photos/` the cover photos (water lily, wild flower), developed from the original CR2s at 2400 px (the CR2s stay out of git)
-- `img/sample-gold200.jpg` the wide cover photo, the Gold 200 sample from `site/img/samples/` (rendered by M-Film)
+- `img/film-*.jpg` the four photos on slide 2, one film each, developed by M-Film's own darkroom code (`devtest`, Large) from CC0 RAWs on [raw.pixls.us](https://raw.pixls.us):
+  - `film-velvia50.jpg` Velvia 50, EOS 550D `IMG_4047.CR2`
+  - `film-portra400.jpg` Portra 400, EOS 5D Mark II `08.canon.raw.cr2`
+  - `film-ektar100.jpg` Ektar 100, EOS 650D `IMG_3517.CR2`
+  - `film-superia400.jpg` Superia 400, EOS 50D `IMG_9516.CR2`
+- `tools/devfour.py` develops chosen RAWs with chosen films the way `ml-dev/films/pictures.py` does (needs `devtest` built, in WSL or Linux)
+- `photos/` the user's own photos (water lily, wild flower), developed from the original CR2s at 2400 px, kept for later posts (the CR2s stay out of git)
 - `post-draft.md` captions for Instagram, Threads and X, plus what we chose not to claim
 
 ## Render again

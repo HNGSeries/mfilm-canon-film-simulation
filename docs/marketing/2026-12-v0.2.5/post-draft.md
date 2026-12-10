@@ -3,7 +3,7 @@
 Source: CHANGELOG.md `## 0.2.5` on release/0.2.5 (merged to main 7aad4c6f).
 The v0.2.5 GitHub Release page is live. Post only after คุณเฮง approves the exact caption + images.
 
-Carousel (slides/): 1 new cameras (70D works, M2 + 1200D beta) · 2 cover with photos · 3 what's new · 4 all 13 supported cameras · 5 zip name, tip and testers.
+Carousel (slides/): 1 new cameras (70D works, M2 + 1200D beta) · 2 cover: four photos, four films · 3 what's new · 4 all 13 supported cameras · 5 zip name, tip and testers.
 
 ## Instagram
 
@@ -58,4 +58,4 @@ https://github.com/HNGSeries/mfilm-canon-film-simulation/releases/tag/v0.2.5
 - No speed claim: Medium/Large prints take ~1/4 longer per frame on a 6D (44 s → 55 s).
 - EOS M2, 1200D, 50D HUD, 60D #222 and 5D2 #208 fixes are untested on real cameras; M2/1200D called "for testers (beta)" only.
 - No link to mfilm.app (DNS still down).
-- Cover photos (water lily, wild flower): not said to be shot or developed on M-Film or any film stock. Only the wide street photo is labelled, as the Gold 200 sample from the M-Film site. Confirm before keeping #shotonmfilm.
+- Slide 2 photos: other people's CC0 RAWs (raw.pixls.us), developed by M-Film's darkroom code with the film on each roll. They were not shot with M-Film in the camera, so do not call them "shot on M-Film"; "developed in M-Film" is true. The film looks are in the style of each film, not measured against it (FILMS.md).
