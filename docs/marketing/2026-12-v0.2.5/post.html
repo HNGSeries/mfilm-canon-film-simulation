@@ -56,12 +56,41 @@ h1 em { font-style: normal; color: #eca834; }
 .badge { position: absolute; top: -10px; right: -6px; z-index: 2; font: 700 14px Barlow; letter-spacing: .16em; padding: 5px 10px; border-radius: 999px; background: #eca834; color: #17110a; }
 .testing { margin-top: 26px; padding: 14px 20px; border: 1.5px dashed #3a3835; border-radius: 10px; font: 700 24px "Barlow Condensed"; letter-spacing: .06em; color: #b0a99f; display: flex; gap: 18px; align-items: center; }
 .testing span { font: 700 17px Barlow; letter-spacing: .2em; color: #eca834; }
+.hero { margin-top: auto; display: grid; grid-template-columns: 1fr 340px; gap: 20px 34px; align-items: end; }
+.hero figure { display: flex; flex-direction: column; align-items: center; }
+.hero img { display: block; width: 100%; height: auto; filter: drop-shadow(0 26px 34px rgba(0,0,0,.7)); }
+.hero .side { display: flex; flex-direction: column; gap: 34px; }
+.hero .side img { width: 300px; }
+.hero figcaption { margin-top: 12px; text-align: center; }
+.hero figcaption .k { font: 700 16px Barlow; letter-spacing: .2em; color: #8a847b; }
+.hero figcaption .k.on { display: inline-block; padding: 6px 14px; border-radius: 999px; background: #eca834; color: #17110a; font-size: 17px; }
+.hero figcaption b { display: block; margin-top: 6px; font: 700 34px "Barlow Condensed"; letter-spacing: .04em; }
+.hero .main figcaption b { font-size: 50px; }
 </style></head>
 <body>
 
-<!-- 1: supported cameras -->
+<!-- 1: new cameras hero -->
 <div class="slide" id="s1"><div class="grain"></div>
-  <div class="top"><div class="brand"><img src="img/mfilm.png">M-FILM</div><div class="page">1 / 4</div></div>
+  <div class="top"><div class="brand"><img src="img/mfilm.png">M-FILM</div><div class="page">1 / 5</div></div>
+  <div class="tag">NEW IN 0.2.5</div>
+  <h1 class="mid">The 70D<br><em>works now.</em></h1>
+  <div class="lede">Plus two more Canons for testers.<br>13 Canon cameras supported in all.</div>
+  <div class="hero">
+    <figure class="main"><img src="img/cam-70d.png"><figcaption><div class="k on">NOW WORKS</div><b>EOS 70D</b></figcaption></figure>
+    <div class="side">
+      <figure><img src="img/cam-m2.png"><figcaption><div class="k">BETA · FOR TESTERS</div><b>EOS M2</b></figcaption></figure>
+      <figure><img src="img/cam-1200d.png"><figcaption><div class="k">BETA · FOR TESTERS</div><b>EOS 1200D</b></figcaption></figure>
+    </div>
+  </div>
+  <div class="foot">
+    <div class="pill">Free · link in bio</div>
+    <div class="swipe">SWIPE →</div>
+  </div>
+</div>
+
+<!-- 1: supported cameras -->
+<div class="slide" id="s4"><div class="grain"></div>
+  <div class="top"><div class="brand"><img src="img/mfilm.png">M-FILM</div><div class="page">4 / 5</div></div>
   <div class="tag">WORKS ON YOUR CANON</div>
   <h1 class="mid">13 Canon<br><em>cameras.</em></h1>
   <div class="lede">New in 0.2.5: the EOS 70D. Find yours below.</div>
@@ -99,7 +128,7 @@ document.getElementById('grid').innerHTML = C.map(([id, name, alt, v, s, isNew])
 
 <!-- 1: cover -->
 <div class="slide" id="s2"><div class="grain"></div>
-  <div class="top"><div class="brand"><img src="img/mfilm.png">M-FILM</div><div class="page">2 / 4</div></div>
+  <div class="top"><div class="brand"><img src="img/mfilm.png">M-FILM</div><div class="page">2 / 5</div></div>
   <div class="tag">FREE UPDATE</div>
   <h1>Version<br><em>0.2.5</em> is out.</h1>
   <div class="lede">Grain that matches Darkrooms, the 70D working,<br>and two new Canons for testers.</div>
@@ -116,7 +145,7 @@ document.getElementById('grid').innerHTML = C.map(([id, name, alt, v, s, isNew])
 
 <!-- 2: what's new -->
 <div class="slide" id="s3"><div class="grain"></div>
-  <div class="top"><div class="brand"><img src="img/mfilm.png">M-FILM</div><div class="page">3 / 4</div></div>
+  <div class="top"><div class="brand"><img src="img/mfilm.png">M-FILM</div><div class="page">3 / 5</div></div>
   <div class="tag">WHAT'S NEW IN 0.2.5</div>
   <div class="list">
     <div class="item"><div class="num">01</div><div><b>Grain that matches Darkrooms</b><span>Each film stock gets its own grain. A 3200 no longer looks as fine as a 100.</span></div></div>
@@ -133,8 +162,8 @@ document.getElementById('grid').innerHTML = C.map(([id, name, alt, v, s, isNew])
 </div>
 
 <!-- 3: cameras -->
-<div class="slide" id="s4"><div class="grain"></div>
-  <div class="top"><div class="brand"><img src="img/mfilm.png">M-FILM</div><div class="page">4 / 4</div></div>
+<div class="slide" id="s5"><div class="grain"></div>
+  <div class="top"><div class="brand"><img src="img/mfilm.png">M-FILM</div><div class="page">5 / 5</div></div>
   <div class="tag">CAMERAS</div>
   <h1 class="mid">More Canons<br><em>on board.</em></h1>
   <div class="cards">

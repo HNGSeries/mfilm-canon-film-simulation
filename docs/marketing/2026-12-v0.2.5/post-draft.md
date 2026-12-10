@@ -3,7 +3,7 @@
 Source: CHANGELOG.md `## 0.2.5` on release/0.2.5 (merged to main 7aad4c6f).
 The v0.2.5 GitHub Release page is live. Post only after คุณเฮง approves the exact caption + images.
 
-Carousel (slides/): 1 supported cameras (13, 70D new) · 2 cover with photos · 3 what's new · 4 cameras detail.
+Carousel (slides/): 1 new cameras (70D works, M2 + 1200D beta) · 2 cover with photos · 3 what's new · 4 all 13 supported cameras · 5 zip name, tip and testers.
 
 ## Instagram
 
