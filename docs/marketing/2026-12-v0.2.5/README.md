@@ -1,11 +1,12 @@
-# v0.2.5 promo carousel
+﻿# v0.2.5 promo carousel
 
 Draft social carousel for the v0.2.5 release. Not posted yet: posting needs คุณเฮง's approval.
 
 - `slides/` the five 1080×1350 PNGs, in posting order
 - `post.html` the source; each slide is `post.html#s1` to `#s5`
 - `img/` camera backs (from `site/img/backs`), front cutouts of the 70D, M2 and 1200D (`cam-*.png`), the M-Film logo and app screenshots
-- `photos/` the cover photos, developed from the original CR2s at 2400 px (the CR2s stay out of git)
+- `photos/` the cover photos (water lily, wild flower), developed from the original CR2s at 2400 px (the CR2s stay out of git)
+- `img/sample-gold200.jpg` the wide cover photo, the Gold 200 sample from `site/img/samples/` (rendered by M-Film)
 - `post-draft.md` captions for Instagram, Threads and X, plus what we chose not to claim
 
 ## Render again

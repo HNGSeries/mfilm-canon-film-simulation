@@ -1,4 +1,4 @@
-# M-Film v0.2.5 announcement (DRAFT, not posted)
+﻿# M-Film v0.2.5 announcement (DRAFT, not posted)
 
 Source: CHANGELOG.md `## 0.2.5` on release/0.2.5 (merged to main 7aad4c6f).
 The v0.2.5 GitHub Release page is live. Post only after คุณเฮง approves the exact caption + images.
@@ -58,4 +58,4 @@ https://github.com/HNGSeries/mfilm-canon-film-simulation/releases/tag/v0.2.5
 - No speed claim: Medium/Large prints take ~1/4 longer per frame on a 6D (44 s → 55 s).
 - EOS M2, 1200D, 50D HUD, 60D #222 and 5D2 #208 fixes are untested on real cameras; M2/1200D called "for testers (beta)" only.
 - No link to mfilm.app (DNS still down).
-- Cover photos (moon, water lily, wild flower): not said to be shot or developed on M-Film or any film stock. Confirm before keeping #shotonmfilm on a post that shows them.
+- Cover photos (water lily, wild flower): not said to be shot or developed on M-Film or any film stock. Only the wide street photo is labelled, as the Gold 200 sample from the M-Film site. Confirm before keeping #shotonmfilm.
