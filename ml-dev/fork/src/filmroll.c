@@ -130,6 +130,15 @@ static char loaded_at[20];
 static int recent_valid = 0;
 static int last_shot_ms = -100000;      /* when poll_frames last saw a new frame */
 static volatile int last_key_ms = 0;    /* when a button other than the shutter was last pressed (handle_filmroll_keys) */
+static volatile int notify_until = 0;   /* our message box is up until then: the plate leaves it be (plate_overdrawn) */
+
+/* a message box over the plate, for ms: noted, so the plate's check doesn't
+ * fight it for the rows it covers (#253) */
+static void film_notify_quiet(int ms)
+{
+    int until = get_ms_clock() + ms + 300;  /* and the moment ML takes to wipe it */
+    notify_until = until ? until : 1;
+}
 
 /* ---------------------------------------------------------------- debug log */
 
@@ -435,6 +444,7 @@ static void film_capture_check()
     int review_off = image_review_time == 0;
     if (raw && review_off) return;
     dbg("capture: quality %x, review %d", pic_quality, image_review_time);
+    film_notify_quiet(6000);
     NotifyBox(6000, "Film: in Canon's menu set %s%s%s", raw ? "" : "Image quality RAW",
               !raw && !review_off ? " and " : "", review_off ? "" : "Image review Off");
 }
@@ -551,6 +561,7 @@ static void record_frame(int file_number)
     {
         dbg("frame %d: quality %x, no RAW", frames_shot, pic_quality);
         beep();
+        film_notify_quiet(5000);
         NotifyBox(5000, "Frame %d is a JPEG: the darkroom can't develop it. Set Image quality RAW", frames_shot);
     }
 
@@ -1753,7 +1764,12 @@ static int plate_overdrawn()
     /* not up, or about to be drawn or put back anyway: the main loop's check
      * between hud_steps calls hud_step, whose own check would otherwise find
      * the same rows again, count them twice and read the screen twice */
-    if (!plate_on_screen || hud_dirty || hud_stale) return 0;
+    if (!plate_on_screen || !hud_showing || hud_dirty || hud_stale) return 0;
+    /* one of our own messages up over it (film_notify): left to be read,
+     * rather than painted over and drawn again in turn (#253); its rows are
+     * put back once it has gone */
+    if (notify_until && get_ms_clock() - notify_until < 0) return 0;
+    notify_until = 0;
     uint8_t *vram = bmp_vram();
     int y0, y1;
     if (!vram || !overdrawn(&check, vram, stale, &y0, &y1)) return 0;
@@ -1838,7 +1854,21 @@ static void hud_step()
      * screen back then (and taking it again) flashed Canon's screen, and its
      * picture of the frame, over ours (#17). The film OS's pages take the
      * screen at once, and so does anything that isn't a blink. */
-    static int canon_held = 0, gone_since = 0;
+    static int canon_held = 0, gone_since = 0, was_dark = 0;
+    /* The display off by itself, with no Canon screen asked for: the eye
+     * sensor below the viewfinder (the 700D's turns it off as the camera comes
+     * up to the eye), or Canon's own power saving. The plate only went
+     * because the display did, and comes back with it. Giving Canon its
+     * screen back meanwhile, and wiping the plate, left Canon's settings
+     * screen there when the display came on again, until ours was drawn
+     * over it: the screen flashed between the two (#253). So the hold and
+     * the plate are kept while it is off. A button still gives Canon its
+     * screen at once, as does the film OS. */
+#if !FOS_LV_ONLY
+    int dark = canon_held && !lv && !DISPLAY_IS_ON && CURRENT_GUI_MODE == 0 && !ui_running;
+#else
+    int dark = 0;
+#endif
     if (canon_handover && !ui_running)      /* once the film OS has gone, or the hold would be dropped below */
     {
         canon_handover = 0;
@@ -1848,6 +1878,7 @@ static void hud_step()
     if (visible && HUD_HOLDS)
     {
         gone_since = 0;
+        was_dark = 0;
         if (!canon_held)
         {
             canon_gui_disable_front_buffer();
@@ -1878,6 +1909,14 @@ static void hud_step()
             if (!visible) dbg("hud: ours gone, Canon's screen still held (lv %d idle %d on %d gui %d job %d half %d)",
                 lv, display_idle(), DISPLAY_IS_ON, CURRENT_GUI_MODE, lens_info.job_state, get_halfshutter_pressed());
         }
+        /* on again without ours (a Canon screen came up with it): the
+         * usual wait from here, as if ours had only just gone */
+        if (was_dark && !dark)
+        {
+            gone_since = now ? now : 1;
+            dbg("hud: display on again, ours not back yet (idle %d gui %d)", display_idle(), CURRENT_GUI_MODE);
+        }
+        was_dark = dark;
         /* and while a frame is being taken and saved (job_state), or just was:
          * the screen comes back to ours by itself, so Canon's needn't show for
          * the second or so in between (#17) */
@@ -1891,20 +1930,23 @@ static void hud_step()
          * done (#17). 20 s at most, should the camera never say it has finished. */
         int longest = saving ? 20000 : 4000;
         int unasked = visible && !HUD_HOLDS;        /* the EOS M's setting turned off */
-        if (ui_running || asked || unasked || (now - gone_since > 700 && !shooting) || now - gone_since > longest)
+        if (ui_running || asked || unasked ||
+            (!dark && ((now - gone_since > 700 && !shooting) || now - gone_since > longest)))
         {
             dbg("hud: Canon's screen given back after %d ms%s", now - gone_since,
                 ui_running ? " (to the film OS)" : asked ? " (a button)" : unasked ? " (not hidden any more)" :
                 now - gone_since > longest ? " (waited long enough)" : "");
             canon_held = 0;
             gone_since = 0;
+            was_dark = dark = 0;            /* the plate below is wiped now */
             if (!ui_running) { vram_shown = 0; canon_gui_enable_front_buffer(1); }
             if (unasked) hud_dirty = 1;
         }
     }
 
-    /* the plate off (LiveView on, or a Canon menu over it): hand the screen back */
-    if (plate_drawn && !plate)
+    /* the plate off (LiveView on, or a Canon menu over it): hand the screen
+     * back; not while the display is only off, and the plate kept for it */
+    if (plate_drawn && !plate && !dark)
     {
 #if !FOS_LV_ONLY
         uint8_t *vram = bmp_vram();
