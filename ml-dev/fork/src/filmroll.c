@@ -136,7 +136,10 @@ static volatile int notify_until = 0;   /* our message box is up until then: the
  * fight it for the rows it covers (#253) */
 static void film_notify_quiet(int ms)
 {
-    int until = get_ms_clock() + ms + 300;  /* and the moment ML takes to wipe it */
+    /* ML counts the box down 50 ms a pass, but each pass is msleep(50) plus the
+     * FONT_LARGE draw, so it stays up longer than ms (6 s is about 6.3-7.2 s):
+     * a fifth more, and the moment ML takes to wipe it */
+    int until = get_ms_clock() + ms + ms / 5 + 500;
     notify_until = until ? until : 1;
 }
 
@@ -228,6 +231,7 @@ static void log_append(const char *text)
     FILE *f = FIO_CreateFileOrAppend(log_path);
     if (!f)
     {
+        film_notify_quiet(3000);
         NotifyBox(3000, "filmroll: can't write %s", log_path);
         return;
     }
