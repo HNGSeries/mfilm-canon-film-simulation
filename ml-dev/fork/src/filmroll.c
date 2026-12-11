@@ -1864,10 +1864,24 @@ static void hud_step()
      * over it: the screen flashed between the two (#253). So the hold and
      * the plate are kept while it is off. A button still gives Canon its
      * screen at once, as does the film OS. */
+    /* LiveView just turned on from the plate (its button): Canon's LiveView
+     * screen wasn't asked for either. Ours comes back on it once LiveView has
+     * settled, a second or so later; giving Canon its screen back meanwhile
+     * showed Canon's overlays over the live picture until ours wiped them, and
+     * the plate stayed over it until then where Canon didn't draw (#253). So
+     * the hold is kept for that long, and the plate wiped off the picture. A
+     * button pressed once LiveView is on, or a Canon screen, still gets
+     * Canon's screen back. */
+    static int lv_seen = 0, lv_on_at = 0;
 #if !FOS_LV_ONLY
     int dark = canon_held && !lv && !DISPLAY_IS_ON && CURRENT_GUI_MODE == 0 && !ui_running;
+    if (lv && !lv_seen) { int t = get_ms_clock(); lv_on_at = t ? t : 1; }
+    lv_seen = lv;
+    int lv_starting = canon_held && lv && lv_on_at && get_ms_clock() - lv_on_at < 3000 &&
+                      CURRENT_GUI_MODE == 0 && !ui_running;
 #else
-    int dark = 0;
+    int dark = 0, lv_starting = 0;
+    (void) lv_seen; (void) lv_on_at;
 #endif
     if (canon_handover && !ui_running)      /* once the film OS has gone, or the hold would be dropped below */
     {
@@ -1925,13 +1939,16 @@ static void hud_step()
         /* a button (Q, MENU, INFO, the dial...) pressed as ours went, or since: that's
          * Canon's screen being asked for, not a blink, so it gets it at once */
         int asked = last_key_ms && last_key_ms - gone_since > -200;
+        /* the button that turned LiveView on isn't one: only one pressed after */
+        if (lv_starting && asked && last_key_ms - lv_on_at < 300) asked = 0;
+        int ours_coming = dark || lv_starting;
         /* however long that takes: a slow card kept the 6D saving for more than
          * the 4 s this waited at most, and Canon's screen showed until it was
          * done (#17). 20 s at most, should the camera never say it has finished. */
         int longest = saving ? 20000 : 4000;
         int unasked = visible && !HUD_HOLDS;        /* the EOS M's setting turned off */
         if (ui_running || asked || unasked ||
-            (!dark && ((now - gone_since > 700 && !shooting) || now - gone_since > longest)))
+            (!ours_coming && ((now - gone_since > 700 && !shooting) || now - gone_since > longest)))
         {
             dbg("hud: Canon's screen given back after %d ms%s", now - gone_since,
                 ui_running ? " (to the film OS)" : asked ? " (a button)" : unasked ? " (not hidden any more)" :
@@ -1950,7 +1967,8 @@ static void hud_step()
     {
 #if !FOS_LV_ONLY
         uint8_t *vram = bmp_vram();
-        if (vram && display_idle() && !ui_running) fos_hud_plate_clear(vram, BMPPITCH, &hud_pal);
+        /* and off the live picture while LiveView starts with the screen still ours */
+        if (vram && (display_idle() || (canon_held && lv)) && !ui_running) fos_hud_plate_clear(vram, BMPPITCH, &hud_pal);
 #endif
         plate_drawn = 0;
 #if !FOS_LV_ONLY
