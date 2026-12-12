@@ -762,8 +762,11 @@ void fos_ui_run(int open)
     screen_from = SCR_NONE;
     enter_t = 0;
 
-    /* what is under the shutter while it closes: LiveView */
-    memset(buf_cv, IX_CLEAR, FOS_W * FOS_H);
+    int no_lv = fos_port_get(FS_NO_LV);
+    uint8_t iris_bg = no_lv ? fos_ix(FC(RAMP_GRAY, 6)) : IX_CLEAR;
+    /* what is under the shutter while it closes: LiveView, or dark ground when
+     * LiveView is off (a DSLR's YUV plane is uninitialised noise then) */
+    memset(buf_cv, iris_bg, FOS_W * FOS_H);
     ui_clobbered = 1;
     cv_on_screen = 0;
     fos_port_palette();
@@ -773,6 +776,7 @@ void fos_ui_run(int open)
         screen = SCR_BOOT, enter_t = ENTER_LEN;
     else
     {
+        if (no_lv) enter_t = ENTER_LEN * 4 / 10;    /* no LiveView to close over: open straight onto us */
         switch (open)
         {
             case FOS_OPEN_HOME:     screen = SCR_HOME; home_enter(0); break;
@@ -860,6 +864,11 @@ void fos_ui_run(int open)
             {
                 float f = clampf((float) t / LEAVE_LEN, 0, 1);
                 if (f < 0.35f) open_k = (int) ((1 - ease_out(f / 0.35f)) * 4096);
+                else if (fos_port_get(FS_NO_LV))
+                {
+                    open_k = 0;
+                    quit = 1;
+                }
                 else
                 {
                     memset(buf_cv, IX_CLEAR, FOS_W * FOS_H);
@@ -872,7 +881,7 @@ void fos_ui_run(int open)
                 float f = clampf((float) t / ENTER_LEN, 0, 1);
                 if (f < 0.4f)
                 {
-                    memset(buf_cv, IX_CLEAR, FOS_W * FOS_H);
+                    memset(buf_cv, iris_bg, FOS_W * FOS_H);
                     open_k = (int) ((1 - ease_out(f / 0.4f)) * 4096);
                 }
                 else open_k = (int) (ease_out((f - 0.4f) / 0.6f) * 4096);
