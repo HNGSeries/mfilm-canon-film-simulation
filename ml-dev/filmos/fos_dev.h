@@ -46,7 +46,12 @@ void fos_film_color(const struct fos_look *f, const float lin[3], float out[3]);
  * (a bigger print's clumps wider, as on paper: the width over the frame's short side) */
 int  fos_dev_test_grain_clump(const struct fos_look *f, int w, int full);
 void fos_dev_test_plate_reset(void);
-int  fos_dev_test_fold257(int x);
+/* the largest value a plate of the last build holds, for graintest (#188) */
+int fos_dev_test_plate_max(void);
+int fos_dev_test_plate_raw(void);
+int  fos_dev_test_fold_x(int x, int w);
+/* the sizes a print pw wide and nf fields asks the plate to be, for graintest (#188) */
+void fos_dev_test_plate_size(int pw, int nf, int *w, int *h);
 /* the grain alone on a print w pixels wide of a frame whose Darkrooms-sized print is w_half wide: at
  * w_half and wider the strength is the stock's, and below it falls with the width */
 void fos_dev_test_grain(uint8_t *o, int w, int h, int c, int w_half, float stock, int mono, int level);
