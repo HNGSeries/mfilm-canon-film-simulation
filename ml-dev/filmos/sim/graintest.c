@@ -16,9 +16,18 @@
 #include "../fos_dev.h"
 #include "../fos_gfx.h"
 
-/* the camera's port, as far as a test needs it: nothing */
-void *fos_port_alloc(int size) { return malloc(size); }
-void  fos_port_free(void *p) { free(p); }
+/* the camera's port, as far as a test needs it: memory, which check_no_room can have run out
+ * after a number of allocations, as a camera with too little free does, and what is still held */
+static int alloc_left = -1, alloc_refused, alloc_live;
+void *fos_port_alloc(int size)
+{
+    if (alloc_left == 0) { alloc_refused++; return NULL; }
+    if (alloc_left > 0) alloc_left--;
+    void *p = malloc(size);
+    if (p) alloc_live++;
+    return p;
+}
+void  fos_port_free(void *p) { if (p) alloc_live--; free(p); }
 void  fos_port_log(const char *msg) { (void) msg; }
 int   fos_port_ms(void) { return 0; }
 int   fos_port_dev_cap(void) { return 0; }
@@ -325,6 +334,47 @@ static void check_plate(const char *lg, const char *p2)
     }
 }
 
+/* No room for the plate: the camera's own case, where the memory free is less than the plate asks
+ * (the 6D's 1.7 MB against the pair's 2.07 MB), so every frame there takes this road.  At each
+ * allocation the build makes, the camera says no: the grain is then drawn, byte for byte as with no
+ * plate, and what the build had already got is given back.  Under ASan (graintest-san) a read of the
+ * plate it let go, or one it never got, stops the test as well. */
+static uint8_t room_drawn[H * W * 3], room_got[H * W * 3];
+static void check_no_room(void)
+{
+    char b[200];
+    unsetenv("FOS_PLATE");
+    unsetenv("FOS_PLATE2");
+    fos_dev_test_plate_reset();
+    fos_dev_test_grain(room_drawn, W, H, 256, W, STOCK_GRAIN, 0, 120);
+
+    setenv("FOS_PLATE", "8", 1);              /* the camera's sizes */
+    setenv("FOS_PLATE2", "257", 1);
+    setenv("FOS_PLATE_ORIGIN", "0", 1);
+    int refused = 0, same = 1, held = 0, built = 0;
+    for (int k = 0; k < 16; k++)
+    {
+        fos_dev_test_plate_reset();
+        int live = alloc_live;
+        alloc_left = k; alloc_refused = 0;
+        fos_dev_test_grain(room_got, W, H, 256, W, STOCK_GRAIN, 0, 120);
+        alloc_left = -1;
+        if (!alloc_refused) { built = 1; break; }   /* the build had all it asked for */
+        refused++;
+        if (memcmp(room_got, room_drawn, sizeof(room_got))) same = 0;
+        if (alloc_live != live) held = 1;          /* a failed build keeps nothing */
+    }
+    fos_dev_test_plate_reset();
+    unsetenv("FOS_PLATE");
+    unsetenv("FOS_PLATE2");
+    unsetenv("FOS_PLATE_ORIGIN");
+
+    snprintf(b, sizeof(b), "refused at %d of the build's allocations: %s, %s", refused,
+             same ? "the drawn grain each time" : "a print not the drawn grain's",
+             held ? "and memory still held" : "nothing held");
+    ok("with no room for the plate, the grain is drawn and nothing is kept", built && refused > 0 && same && !held, b);
+}
+
 int main(int argc, char **argv)
 {
     char b[200];
@@ -542,6 +592,7 @@ int main(int argc, char **argv)
         snprintf(b, sizeof(b), "STOCK_GRAIN with no spread comes to %d, against the 2400 the rest of the suite's numbers were read at", s);
         ok("the strength's absolute scale is the one the checks were read at", s == 2400, b);
     }
+    check_no_room();
     font_checks();
 
     printf("graintest: %s\n", fail ? "failed" : "all passed");
