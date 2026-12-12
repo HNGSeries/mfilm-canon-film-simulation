@@ -73,7 +73,7 @@ jobs:
   # the problem rolls, the broken RAWs and the sample RAW again, with the simulator and devtest built
   # with AddressSanitizer and UndefinedBehaviorSanitizer (cardtest.sh --sanitize): a read or write
   # outside what the darkroom has, an int running over, a float no int holds or memory never given
-  # back fails it, as a wrong line does
+  # back fails it, as a wrong line does. And graintest, the plate's own checks, the same way
   darkroom-sanitizers:
     runs-on: ubuntu-24.04
     name: darkroom (sanitizers)
@@ -90,9 +90,12 @@ jobs:
       - name: Python for the film tables
         run: python -m pip install -q numpy
       - name: Build the simulator and devtest with ASan and UBSan
-        run: make -C ml-dev/filmos/sim out/sim-san out/devtest-san out/mkcr2 out/tables/TABLES.txt
+        run: make -C ml-dev/filmos/sim out/sim-san out/devtest-san out/graintest-san out/mkcr2 out/tables/TABLES.txt
       - name: Develop the problem rolls and the broken RAWs
         run: bash ml-dev/filmos/sim/cardtest.sh --sanitize
+      # the grain's plate at every size graintest asks for, and with no room for it, as on the camera
+      - name: The grain the darkroom draws
+        run: ml-dev/filmos/sim/out/graintest-san
 
   camera:
     strategy:
