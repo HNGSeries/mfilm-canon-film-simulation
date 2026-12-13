@@ -100,7 +100,7 @@ static CONFIG_INT("filmroll.size",      print_size,       1);   /* FOS_SIZE_*: t
 static CONFIG_INT("filmroll.stamp",     date_stamp,       0);   /* the date in the corner of each print */
 static CONFIG_INT("filmroll.recent",    recent_films,     0);   /* the films loaded last (FS_RECENT) */
 static CONFIG_INT("filmroll.fav",       fav_films,        0);   /* the starred films: the first four (FS_FAV) */
-static CONFIG_INT("filmroll.fav2",      fav_films2,       0);   /* and the fifth (FS_FAV2) */
+static CONFIG_INT("filmroll.fav_fifth", fav_fifth,        0);   /* and the fifth (FS_FAV2) */
 static CONFIG_INT("filmroll.fade",      page_fade,        1);   /* the short fade between screens */
 static CONFIG_INT("filmroll.canon_off", canon_hidden,     0);   /* the EOS M: Canon's LiveView graphics kept off the HUD (#67) */
 
@@ -1361,7 +1361,7 @@ static int *setting_var(int s)
         case FS_STAMP:      return &date_stamp;
         case FS_RECENT:     return &recent_films;
         case FS_FAV:        return &fav_films;
-        case FS_FAV2:       return &fav_films2;
+        case FS_FAV2:       return &fav_fifth;
         case FS_FADE:       return &page_fade;
         case FS_CANON_OFF:  return &canon_hidden;
     }
