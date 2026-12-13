@@ -7,7 +7,7 @@
 **เปลี่ยนกล้อง Canon ของคุณให้ถ่ายเหมือนกล้องฟิล์ม**
 
 หน้าจอแบบกล้องฟิล์มสำหรับกล้อง Canon ที่ลง Magic Lantern ได้<br>
-เลือกม้วนจากชั้นวางฟิล์ม 68 แบบ ถ่ายโดยไม่เห็นภาพบนจอ แล้วล้างฟิล์มทั้งม้วน ในกล้องเองหรือบนคอมด้วย **Darkrooms**<br>
+เลือกม้วนจากชั้นวางฟิล์ม 79 แบบ ถ่ายโดยไม่เห็นภาพบนจอ แล้วล้างฟิล์มทั้งม้วน ในกล้องเองหรือบนคอมด้วย **Darkrooms**<br>
 ส่วนในกล้องใช้ฟรีและเปิดซอร์สสำหรับทุกคน
 
 [![ดาวน์โหลด](https://img.shields.io/badge/%E0%B8%94%E0%B8%B2%E0%B8%A7%E0%B8%99%E0%B9%8C%E0%B9%82%E0%B8%AB%E0%B8%A5%E0%B8%94-eca834?style=for-the-badge)](../../releases/latest)
@@ -15,13 +15,13 @@
 
 [![License GPL-2.0](https://img.shields.io/badge/license-GPL--2.0-3b352f)](LICENSE)
 [![Cameras](https://img.shields.io/badge/cameras-14%20work%20%C2%B7%201%20with%20a%20problem%20%C2%B7%203%20in%20testing-3b352f)](#กล้องที่รองรับ)
-[![Films](https://img.shields.io/badge/films-68-3b352f)](FILMS.md)
+[![Films](https://img.shields.io/badge/films-79-3b352f)](FILMS.md)
 
 [![Instagram](https://img.shields.io/badge/Instagram-%40mfilm.official-3b352f?logo=instagram&logoColor=white)](https://www.instagram.com/mfilm.official/)
 [![Threads](https://img.shields.io/badge/Threads-%40mfilm.official-3b352f?logo=threads&logoColor=white)](https://www.threads.com/@mfilm.official)
 [![X](https://img.shields.io/badge/X-%40mfilm__official-3b352f?logo=x&logoColor=white)](https://x.com/mfilm_official)
 
-[English](README.md) · **ภาษาไทย** · [ฟิล์ม](#ฟิล์ม-68-แบบ) · [กล้องที่รองรับ](#กล้องที่รองรับ) · [Darkrooms](#ล้างบนคอม-darkrooms) · [คำถามที่พบบ่อย](#คำถามที่พบบ่อย-faq) · [คู่มือในกล้อง](docs/MANUAL.th.md) · [ทำต่อยอด](PORTING.md)
+[English](README.md) · **ภาษาไทย** · [ฟิล์ม](#ฟิล์ม-79-แบบ) · [กล้องที่รองรับ](#กล้องที่รองรับ) · [Darkrooms](#ล้างบนคอม-darkrooms) · [คำถามที่พบบ่อย](#คำถามที่พบบ่อย-faq) · [คู่มือในกล้อง](docs/MANUAL.th.md) · [ทำต่อยอด](PORTING.md)
 
 <br>
 
@@ -165,7 +165,7 @@ DSLR ถ่ายผ่านช่องมองกระจก ไม่ม�
 
 ---
 
-## ฟิล์ม 68 แบบ
+## ฟิล์ม 79 แบบ
 
 มีทั้งฟิล์มสีเนกาทีฟ สไลด์ ขาวดำ และฟิล์มภาพยนตร์ แยกไว้บนชั้นวาง 4 ชั้น ฟิล์มแต่ละแบบมีสี เกรน
 และ halation เป็นของตัวเอง ม้วนหนึ่งเลือกได้ 36, 24 หรือ 12 รูป Darkrooms ทำให้ภาพนุ่มลงตามฟิล์มแต่ละแบบด้วย
@@ -190,16 +190,16 @@ DSLR ถ่ายผ่านช่องมองกระจก ไม่ม�
 </tr>
 </table>
 
-**[ดูฟิล์มทั้ง 68 แบบ บนรูปเดียวกัน →](FILMS.md)**
+**[ดูฟิล์มทั้ง 79 แบบ บนรูปเดียวกัน →](FILMS.md)**
 
 <!-- film-states:start -->
-**ยังไม่มี film stock ใดใน 68 แบบที่วัดเทียบกับฟิล์มจริงแล้ว** 65 แบบเป็นลุค "ในสไตล์ของ" ฟิล์มนั้น และยังไม่ได้วัด 2 แบบ (Kodak HIE Infrared, Rollei Infrared 400) เป็นภาพจำลองความรู้สึกของฟิล์มอินฟราเรด เพราะ Canon ที่ยังมีฟิลเตอร์อินฟราเรดอยู่บันทึกสิ่งที่ฟิล์มแบบนั้นบันทึกไม่ได้ และ 1 แบบ (CineStill 400T) เป็นลุคของ M-Film เอง ไม่ได้แทนฟิล์มจริงตัวใด film stock จะนับว่าวัดแล้วเมื่อสีและโทนอยู่ใน pass mark ของสแกนจากแล็บของฟิล์มจริงม้วนหนึ่ง ที่ถ่ายคู่กับ Canon: [วิธีที่ film stock จะนับว่าวัดแล้ว](docs/paired-shot.th.md) · [สถานะของ film stock ทุกตัว](FILMS.md)
+**ยังไม่มี film stock ใดใน 79 แบบที่วัดเทียบกับฟิล์มจริงแล้ว** 76 แบบเป็นลุค "ในสไตล์ของ" ฟิล์มนั้น และยังไม่ได้วัด 2 แบบ (Kodak HIE Infrared, Rollei Infrared 400) เป็นภาพจำลองความรู้สึกของฟิล์มอินฟราเรด เพราะ Canon ที่ยังมีฟิลเตอร์อินฟราเรดอยู่บันทึกสิ่งที่ฟิล์มแบบนั้นบันทึกไม่ได้ และ 1 แบบ (CineStill 400T) เป็นลุคของ M-Film เอง ไม่ได้แทนฟิล์มจริงตัวใด film stock จะนับว่าวัดแล้วเมื่อสีและโทนอยู่ใน pass mark ของสแกนจากแล็บของฟิล์มจริงม้วนหนึ่ง ที่ถ่ายคู่กับ Canon: [วิธีที่ film stock จะนับว่าวัดแล้ว](docs/paired-shot.th.md) · [สถานะของ film stock ทุกตัว](FILMS.md)
 <!-- film-states:end -->
 
 สีของฟิล์ม 53 แบบมาจากตารางจำลองฟิล์มของ [Pat David](https://patdavid.net) ซึ่งเผยแพร่ภายใต้
 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) โดยเอามาจาก G'MIC ผ่านชุด [Film-Luts](https://github.com/YahiaAngelo/Film-Luts)
 ตารางพวกนี้เป็นลุคที่ทำด้วยตา ไม่ใช่ค่าที่วัดจากฟิล์มจริง ([THIRD_PARTY.md](THIRD_PARTY.md#the-film-colour-tables-cc-by-sa-40))
-อีก 9 แบบ (Portra 160, 400, 800, Ektar 100, Gold 200, Kodachrome 64, Pro 400H, Velvia 100, Provia 100F) มาจาก
+อีก 20 แบบ (Portra 160, 400, 800, Portra 800 push 1 และ push 2, Ektar 100, Gold 200, UltraMax 400, Kodachrome 64, Ektachrome E100, Pro 400H, C200, X-TRA 400, Velvia 100, Provia 100F, Vision3 50D, 200T, 250D, 500T, Verita 200D) มาจาก
 [spektrafilm](https://github.com/andreavolpato/spektrafilm) ของ Andrea Volpato (CC BY-SA 4.0) ซึ่งสร้างฟิล์มแต่ละตัวจากข้อมูลของผู้ผลิต
 ([เทียบกันอย่างไร](docs/spektrafilm.md)) ที่เหลือมาจากโมเดลฟิล์มของ M-Film เอง ([`ml-dev/films/films.py`](ml-dev/films/films.py))
 
@@ -382,4 +382,4 @@ M-Film สร้างโดย **HNGSeries** ต่อยอดจาก [Magic
 
 repo นี้ใช้ GPL-2.0 ([LICENSE](LICENSE)) เพราะส่วนในกล้องต่อยอดจาก Magic Lantern
 Darkrooms (โปรแกรมบนคอม) เป็นโปรแกรมแยก ปิดซอร์ส ใช้สัญญาอนุญาตของตัวเอง ตารางสีของฟิล์ม 53 แบบดัดแปลงจากของ
-Pat David และอีก 9 แบบมาจาก spektrafilm ของ Andrea Volpato ทั้งสองเป็น CC BY-SA 4.0 ไม่ใช่ GPL-2.0 ตารางเหล่านี้ ฟอนต์ และส่วนอื่นๆ: [THIRD_PARTY.md](THIRD_PARTY.md) ไม่มีส่วนเกี่ยวข้องกับ Canon, Kodak, Fujifilm หรือผู้ผลิตฟิล์มรายใด
+Pat David และอีก 20 แบบมาจาก spektrafilm ของ Andrea Volpato ทั้งสองเป็น CC BY-SA 4.0 ไม่ใช่ GPL-2.0 ตารางเหล่านี้ ฟอนต์ และส่วนอื่นๆ: [THIRD_PARTY.md](THIRD_PARTY.md) ไม่มีส่วนเกี่ยวข้องกับ Canon, Kodak, Fujifilm หรือผู้ผลิตฟิล์มรายใด

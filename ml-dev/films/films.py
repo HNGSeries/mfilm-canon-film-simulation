@@ -38,12 +38,13 @@ Keys
               Darkrooms), and the colour when the file is missing.
 
 The stocks in filmluts.py (colour from the Film-Luts collection) are
-added at the end.
+added at the end, then those in spektra.py's FILMS (colour from spektrafilm).
 """
 
 import re
 
 from filmluts import FILMS as FILM_LUTS
+from spektra import FILMS as SPEKTRA
 
 FILMS = {
     "portra400": dict(
@@ -119,6 +120,7 @@ FILMS["cinestill400t"] = dict(
 )
 
 FILMS.update(FILM_LUTS)
+FILMS.update(SPEKTRA)       # the film stocks on the shelf only from spektrafilm (spektra.py)
 
 # What a film stock stands for, where it is not a real camera film that can be measured against a roll of
 # itself (#120). OWN: M-Film's own inventions, which stand for no real film. IMPRESSION: infrared film, which a
