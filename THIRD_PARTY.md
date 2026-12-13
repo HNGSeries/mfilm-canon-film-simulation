@@ -19,6 +19,11 @@
 - **Barlow** font family (SIL Open Font License 1.1): `ml-dev/filmos/fonts/OFL.txt`.
 - **Noto Sans Thai** by the Noto Project Authors (SIL Open Font License 1.1), its Thai subset only, for mfilm.app's Thai text:
   `site/fonts/noto-sans-thai-thai.woff2`, from Google Fonts; its licence: `site/fonts/OFL-NotoSansThai.txt`.
+- **The canister labels** in `ml-dev/filmos/cans/FOSCANS.BIN` are drawn from the canister art of M-Film for Sony
+  (HNGSeries/mfilm-sony-film-simulation, `art/canisters`, at commit `ef504855e87a441f942663a215089490313a335f`;
+  same project, same owner). Its drawing scripts (GPL-3.0) and fonts (Barlow and Liberation, SIL Open Font
+  License 1.1) were run once on a computer by `ml-dev/filmos/tools/gencans.py`, and only the labels it made, in
+  the camera's own colours, are in this repository and its zips: no code or font of it is. See `ml-dev/filmos/cans/README.md`.
 - Film names and box art are descriptive and made for this project; they are not affiliated with or endorsed
   by Kodak, Fujifilm, CineStill, Ilford, Agfa or others. "Canon" and "EOS M" are trademarks of Canon Inc.;
   this project is not affiliated with Canon. Canon firmware is not included.

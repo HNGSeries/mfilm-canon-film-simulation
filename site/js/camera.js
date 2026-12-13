@@ -34,17 +34,20 @@ export class Camera extends EventTarget {
 
   // body: which camera (js/bodies.js): its name, DSLR or not, swivel screen, exposure simulation
   async start(body = {}) {
-    const [mfilm, mkcr2, font, films] = await Promise.all([
+    const [mfilm, mkcr2, font, films, cans] = await Promise.all([
       WebAssembly.compileStreaming(fetch(new URL('mfilm.wasm', BASE))),
       WebAssembly.compileStreaming(fetch(new URL('mkcr2.wasm', BASE))),
       fetch(new URL('FOSFONT.BIN', BASE)).then((r) => r.arrayBuffer()),
       fetch(new URL('FOSFILMS.BIN', BASE)).then((r) => r.arrayBuffer()),
+      // the canister labels: without them the shelf paints its own
+      fetch(new URL('FOSCANS.BIN', BASE)).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null),
     ]);
     this.mkcr2 = mkcr2;
     this.card.write('out/FOSFONT.BIN', new Uint8Array(font));
     this.card.write('out/FOSFILMS.BIN', new Uint8Array(films));
     this.card.mkdirs('card/DCIM/100CANON');
     this.card.mkdirs('card/ML');
+    if (cans) this.card.write('card/ML/DATA/FOSCANS.BIN', new Uint8Array(cans));
 
     // the card's root (sim/port_files.c reads FOS_CARD)
     const wasi = new Wasi(this.card, { env: { FOS_CARD: '/card/' }, onOut: (s) => this.log(s) });
