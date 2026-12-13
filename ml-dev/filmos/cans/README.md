@@ -12,7 +12,8 @@ Made at Sony commit `ef504855e87a441f942663a215089490313a335f`, 68 films:
 
 It needs Python 3 with Pillow and NumPy, and the Sony repository checked out; it imports that
 repository's `liveries.py` and `render.py` from there rather than copying them (they are GPL-3.0, this
-repository GPL-2.0), and takes the films in the order `tools/genfilms.py` gives them. Run it again when a
+repository GPL-2.0; HNGSeries made the art and releases the labels it makes here under GPL-2.0 as well),
+and takes the films in the order `tools/genfilms.py` gives them. Run it again when a
 film is added there or its art changes. The format is in the script's opening comment.
 
 What changes on the way: the art's colours become the nearest of the film OS's ten colour ramps (a teal
