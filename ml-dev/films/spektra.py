@@ -89,12 +89,12 @@ def _film(name, iso, kind, short, balance=5500, halation=None):
     amount = 0.006 + 0.0045 * steps
     f = dict(name=name, iso=iso, kind=kind, short=short, balance=balance, ev=0.0, sat=1.0,
              contrast=(0.18, 0.18, 0.18), pivot=(0.0, 0.0, 0.0), black=(0.03,) * 3, white=(0.96,) * 3,
-             halation=0.3, hal_thr=0.93, grain=round(amount, 4), grain_size=round(0.7 + 0.11 * steps, 2), soft=0.7)
+             halation=0.01, hal_thr=0.93, grain=round(amount, 4), grain_size=round(0.7 + 0.11 * steps, 2), soft=0.7)
     if kind == "slide":
-        f.update(slide=True, contrast=(0.22,) * 3, black=(0.015,) * 3, white=(0.98,) * 3, halation=0.15, soft=0.5,
+        f.update(slide=True, contrast=(0.22,) * 3, black=(0.015,) * 3, white=(0.98,) * 3, halation=0.01, soft=0.5,
                  grain=round(amount * 0.7, 4))
     if kind == "cine":
-        f.update(halation=0.15, process="ECN-2")
+        f.update(halation=0.01, process="ECN-2")
     if halation is not None:
         f.update(halation=halation)
     return f
