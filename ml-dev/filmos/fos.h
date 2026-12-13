@@ -123,6 +123,8 @@ enum
     FS_FADE,            /* the short fade between screens (shelf, darkroom, prints); 0: every screen changes at once */
     FS_CANON_OFF,       /* Canon's own LiveView graphics kept off the viewfinder (its exposure scale drew over
                            the HUD, #67); the port answers -1 where that is always so: not shown */
+    FS_FAV, FS_FAV2,    /* the starred films, in the order starred: film + 1 in each byte, 0 = none; FS_FAV holds
+                           the first four (the first in the low byte), FS_FAV2 the fifth */
     FS_COUNT
 };
 #define FOS_SCR_STEPS 6
@@ -149,6 +151,9 @@ enum
 
 /* the films loaded last (FS_RECENT), newest first */
 #define FOS_NRECENT 4
+
+/* the starred films (FS_FAV, FS_FAV2), at most this many */
+#define FOS_NFAV 5
 
 #define FOS_RECENT 5
 struct fos_roll

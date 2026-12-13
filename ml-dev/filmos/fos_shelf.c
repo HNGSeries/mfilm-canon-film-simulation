@@ -10,7 +10,9 @@
  * The films stand on shelves by kind (colour, slide, B&W, cine): up and
  * down change shelf, and the canisters of the next one drop in. Above them
  * is the shelf of the films loaded last: the shelf opens on it, at the last
- * one, so the same film again is one press.
+ * one, so the same film again is one press. Above that is the shelf of the
+ * films starred with TRASH (at most FOS_NFAV, kept in the order starred): the
+ * shelf opens there when the film in hand is one of them.
  *
  * PLAY shows the film's sample: one photo developed with every film when
  * the card was made (ML/SAMPLES), full screen on its own palette.
@@ -47,9 +49,11 @@ static int16_t info_row0[128], info_row1[128];     /* inked span of each row */
 static struct spring pos;           /* carousel, in places on the shelf */
 static int target;                  /* the selected film's place on the shelf */
 #define G_RECENT    FOS_NGROUPS     /* the shelf of the films loaded last */
-#define NSHELVES    (FOS_NGROUPS + 1)
-static const int8_t shelf_order[NSHELVES] = { G_RECENT, FOS_GROUP_COLOUR, FOS_GROUP_SLIDE, FOS_GROUP_BW, FOS_GROUP_CINE };
-static int group;                   /* the shelf: FOS_GROUP_*, or G_RECENT */
+#define G_FAV       (FOS_NGROUPS + 1)   /* the shelf of the starred films */
+#define NSHELVES    (FOS_NGROUPS + 2)
+static const int8_t shelf_order[NSHELVES] = { G_FAV, G_RECENT, FOS_GROUP_COLOUR, FOS_GROUP_SLIDE, FOS_GROUP_BW, FOS_GROUP_CINE };
+static int group;                   /* the shelf: FOS_GROUP_*, G_RECENT or G_FAV */
+static int favs[FOS_NFAV], nfavs;   /* the starred films, as the shelf last read them */
 static int list[MAX_LIST], nlist;   /* its films */
 static int group_at[NSHELVES];      /* the place last chosen on each shelf */
 static struct spring drop;          /* a new shelf's canisters dropping in, 1 -> 0 */
@@ -140,6 +144,57 @@ void ui_cans_exposures(int exposures)
         if (cans[i].c) fos_can_set_exposures(cans[i].c, exposures);
 }
 
+/* ---------------------------------------------------------------- favourites */
+
+/* the starred films, in the order starred, into out (FOS_NFAV of them at most); a film the card's set
+ * of films doesn't have, and the same film twice, are left out */
+int fos_fav_list(int *out)
+{
+    unsigned w[2] = { (unsigned) fos_port_get(FS_FAV), (unsigned) fos_port_get(FS_FAV2) };
+    int n = 0;
+    for (int k = 0; k < 8 && n < FOS_NFAV; k++)
+    {
+        int i = (int) (w[k >> 2] >> (8 * (k & 3)) & 0xFF) - 1, seen = 0;
+        for (int j = 0; j < n; j++) seen |= out[j] == i;
+        if (i < 0 || i >= fos_nfilms || seen) continue;
+        out[n++] = i;
+    }
+    return n;
+}
+
+static void fav_put(const int *f, int n)
+{
+    unsigned w[2] = { 0, 0 };
+    for (int k = 0; k < n && k < FOS_NFAV; k++)
+        w[k >> 2] |= (unsigned) (f[k] + 1) << (8 * (k & 3));
+    fos_port_set(FS_FAV, (int) w[0]);
+    fos_port_set(FS_FAV2, (int) w[1]);
+}
+
+/* the film starred, or its star taken off: 1 starred, 0 unstarred, -1 not starred, as FOS_NFAV are */
+int fos_fav_toggle(int film)
+{
+    int f[FOS_NFAV], n = fos_fav_list(f);
+    for (int k = 0; k < n; k++)
+        if (f[k] == film)
+        {
+            for (; k < n - 1; k++) f[k] = f[k + 1];
+            fav_put(f, n - 1);
+            return 0;
+        }
+    if (n >= FOS_NFAV) return -1;
+    f[n++] = film;
+    fav_put(f, n);
+    return 1;
+}
+
+static int is_fav(int film)
+{
+    for (int k = 0; k < nfavs; k++)
+        if (favs[k] == film) return 1;
+    return 0;
+}
+
 /* the shelf's list, and where the film stands on it, or -1 when the film is not on this shelf at
  * all.  The films loaded last need not hold the one in the camera, and the shelf opened on the first
  * of them instead, marking a stock the reader never chose and loading that one on SET */
@@ -148,6 +203,15 @@ static int shelf_list(int g, int film)
     int at = -1;
     group = g;
     nlist = 0;
+    if (g == G_FAV)
+    {
+        for (int k = 0; k < nfavs; k++)
+        {
+            if (favs[k] == film) at = nlist;
+            list[nlist++] = favs[k];
+        }
+        return at;
+    }
     if (g == G_RECENT)
     {
         unsigned r = (unsigned) fos_port_get(FS_RECENT);
@@ -305,8 +369,11 @@ void shelf_enter(int arg)
     fos_port_roll(&ui_roll);
     int film = ui_roll.loaded && ui_roll.shot < ui_roll.exposures ? ui_roll.film : fos_port_get(FS_FILM);
     film = fos_clamp(film, 0, fos_nfilms - 1);
-    /* the films loaded last, if any have been; else the film's own shelf */
-    target = shelf_list(G_RECENT, film);
+    /* the starred films, if the film is one; else the films loaded last, if any have been; else the
+     * film's own shelf */
+    nfavs = fos_fav_list(favs);
+    target = shelf_list(G_FAV, film);
+    if (target < 0) target = shelf_list(G_RECENT, film);
     if (target < 0) target = shelf_list(fos_films[film].group, film);  /* not among those loaded last */
     if (target < 0) target = 0;                                        /* nor on its own shelf: the first */
     for (int g = 0; g < NSHELVES; g++) group_at[g] = 0;
@@ -519,6 +586,41 @@ static void sample_draw()
 
 /* ---------------------------------------------------------------- keys */
 
+/* TRASH: the film in the middle starred, or its star taken off. Unstarred on the starred shelf, it
+ * leaves it, and the next one comes to the middle; the last one gone, the shelf is the film's own */
+static void star_key()
+{
+    int film = list[target], r = fos_fav_toggle(film);
+    char b[80];
+    nfavs = fos_fav_list(favs);
+    if (r < 0)
+        snprintf(b, sizeof(b), "Favorites are full (%d): unstar one first", FOS_NFAV);
+    else if (r)
+        snprintf(b, sizeof(b), "%s starred (%d of %d)", fos_films[film].name, nfavs, FOS_NFAV);
+    else
+        snprintf(b, sizeof(b), "%s unstarred", fos_films[film].name);
+    ui_toast(b);
+    if (r < 0) return;
+    if (group == G_FAV)
+    {
+        shelf_list(G_FAV, -1);
+        if (nlist)
+            target = fos_clamp(target, 0, nlist - 1);
+        else
+        {
+            target = shelf_list(fos_films[film].group, film);
+            if (target < 0) target = 0;
+            drop.x = 1; drop.v = 0;
+            drop_dir = 1;
+        }
+        group_at[group] = target;
+        paint_around(target);
+    }
+    /* the starred shelf's tab comes or goes, and the badge on the canister */
+    bake();
+    ui_clobbered = 1;
+}
+
 void shelf_key(int k)
 {
     if (loading) return;
@@ -596,7 +698,7 @@ void shelf_key(int k)
             ui_go(SCR_HOME, 0, GO_POP);
             break;
         case FK_HOME:
-            ui_go(SCR_HOME, 0, GO_POP);
+            star_key();
             break;
     }
     shelf_damage();
@@ -637,6 +739,28 @@ int shelf_update(int dt)
 }
 
 /* ---------------------------------------------------------------- drawing */
+
+/* a five-pointed star, point up, centred on (cx8, cy8), its points r8 out (1/256 px): the pentagon
+ * inside and a triangle for each point, each of them convex */
+static void draw_star(int cx8, int cy8, int r8, fcol c, int alpha)
+{
+    int ox[5], oy[5], ix[5], iy[5], ri = r8 * 2 / 5;
+    for (int k = 0; k < 5; k++)
+    {
+        int ao = 49152 + k * 13107, ai = ao + 6554;     /* 0..65535 a turn; 49152 is straight up */
+        ox[k] = cx8 + (fos_cos(ao) * r8 >> 12); oy[k] = cy8 + (fos_sin(ao) * r8 >> 12);
+        ix[k] = cx8 + (fos_cos(ai) * ri >> 12); iy[k] = cy8 + (fos_sin(ai) * ri >> 12);
+    }
+    int pent[10];
+    for (int k = 0; k < 5; k++) { pent[2 * k] = ix[k]; pent[2 * k + 1] = iy[k]; }
+    fos_convex(cv, pent, 5, c, alpha);
+    for (int k = 0; k < 5; k++)
+    {
+        int j = (k + 4) % 5;
+        int tri[6] = { ix[j], iy[j], ox[k], oy[k], ix[k], iy[k] };
+        fos_convex(cv, tri, 3, c, alpha);
+    }
+}
 
 static void draw_canisters(float lift_mid, float spread, float fade_sides, int leader_mid)
 {
@@ -683,16 +807,19 @@ static void draw_canisters(float lift_mid, float spread, float fade_sides, int l
         fos_can_draw(cv, c, &p);
 
         /* the film that is in the camera wears a tag */
+        int cx = p.cx8 >> 8, top = p.floor_y - fos_can_height(p.scale) - 14;
         if (roll_in_progress() && i == ui_roll.film && !loading)
         {
-            int cx = p.cx8 >> 8;
-            int top = p.floor_y - fos_can_height(p.scale) - 14;
             int a = (int) (p.light * 1.0f);
             const char *t = "IN CAMERA";
             int tw = fos_text_w(&fos_font_xs, t, 24);
             fos_rrect(cv, cx - tw / 2 - 10, top - 13, tw + 20, 20, 10, FC(RAMP_AMBER, 186 * a / 256), OPAQUE);
             fos_text_c(cv, &fos_font_xs, cx, top + 2, t, FC(RAMP_GRAY, 14), OPAQUE, 24);
         }
+        /* a starred one a star, beside its top */
+        if (is_fav(i) && !loading)
+            draw_star(p.cx8 + w * 128 + 8 * p.scale, (top + 36) * 256 + 0 * p.scale, 9 * p.scale, C_ACCENT,
+                      p.light >= 250 ? OPAQUE : p.light);
     }
     ui_cans_ms += fos_port_ms() - t0;
 }
@@ -724,22 +851,31 @@ static void chips_layout()
 
 static const char *shelf_name(int g)
 {
-    return g == G_RECENT ? "RECENT" : fos_group_names[g];
+    return g == G_FAV ? "FAVORITES" : g == G_RECENT ? "RECENT" : fos_group_names[g];
+}
+
+static int shelf_shown(int g, int recent)
+{
+    return g == G_FAV ? nfavs > 0 : g == G_RECENT ? recent : 1;
 }
 
 static void draw_static(int alpha)
 {
+    /* seven don't fit the row: with the samples, MENU's Back goes (MENU goes back on every screen) */
     struct hint h[] = { { "<>", "Film" }, { "^v", "Shelf" }, { FOS_KEY_INFO, "Exposures" },
-                        { "SET", roll_in_progress() ? (ui_realistic() ? "Rewind & load" : "Finish & load") : "Load" }, { "MENU", "Back" },
-                        { "PLAY", "Sample" } };
-    if (alpha >= OPAQUE) ui_hints(h, has_samples ? 6 : 5);
-    /* the shelves, this one lit */
+                        { "SET", roll_in_progress() ? (ui_realistic() ? "Rewind & load" : "Finish & load") : "Load" },
+                        { FOS_KEY_TRASH, "Star" }, { "MENU", "Back" } };
+    if (has_samples) h[5] = (struct hint) { "PLAY", "Sample" };
+    if (alpha >= OPAQUE) ui_hints(h, 6);
+    /* the shelves, this one lit; the starred films' and the last loaded only once there are some */
     int tw = -30, recent = fos_port_get(FS_RECENT) != 0;
-    for (int k = recent ? 0 : 1; k < NSHELVES; k++) tw += fos_text_w(&fos_font_xs, shelf_name(shelf_order[k]), 64) + 30;
+    for (int k = 0; k < NSHELVES; k++)
+        if (shelf_shown(shelf_order[k], recent)) tw += fos_text_w(&fos_font_xs, shelf_name(shelf_order[k]), 64) + 30;
     int tx = 360 - tw / 2;
-    for (int k = recent ? 0 : 1; k < NSHELVES; k++)
+    for (int k = 0; k < NSHELVES; k++)
     {
         int g = shelf_order[k];
+        if (!shelf_shown(g, recent)) continue;
         int w = fos_text_w(&fos_font_xs, shelf_name(g), 64);
         fos_text(cv, &fos_font_xs, tx, TABS_Y, shelf_name(g), g == group ? C_ACCENT : C_TEXT3, alpha, 64);
         if (g == group) fos_rrect(cv, tx + w / 2 - 8, TABS_Y + 6, 16, 3, 1, C_ACCENT, alpha);
@@ -883,6 +1019,10 @@ static void draw_info()
             fos_text_c(cv, &fos_font_xl, 360 + xo, NAME_Y, f->name, C_TEXT, alpha, 0);
             fos_text_c(cv, &fos_font_sm, 360 + xo, DESC_Y, f->desc, C_TEXT2, alpha, 0);
         }
+        /* a starred film: a star before its brand */
+        if (is_fav(ni))
+            draw_star((360 + xo - fos_text_w(&fos_font_xs, f->brand, 64) / 2 - 16) * 256, (BRAND_Y - 5) * 256, 7 * 256,
+                      C_ACCENT, alpha);
         char b[16];
         snprintf(b, sizeof(b), "%d", f->box_iso);
         fos_text(cv, &fos_font_mdb, chip_vx[0], CHIPS_Y + 19, b, C_TEXT, alpha, 0);
