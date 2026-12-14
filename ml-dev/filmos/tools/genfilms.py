@@ -83,6 +83,7 @@ def record(key):
         process = "K-14"
     if key in ("xp2", "bw400cn"):
         process = "C-41"
+    process = f.get("process", process)      # a motion picture negative is ECN-2 (films/spektra.py)
     iso = f["iso"]
     style = {"neg": (PS_STANDARD, 0, 0, 0), "slide": (PS_LANDSCAPE, 2, 2, 0), "xpro": (PS_LANDSCAPE, 3, 3, 0),
              "bw": (PS_MONO, 1, 0, 0), "cine": (PS_STANDARD, 1, 1, -1)}[kind]

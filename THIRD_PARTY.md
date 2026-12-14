@@ -4,7 +4,7 @@
 - **The colour tables of 53 film stocks** are adapted from film emulation tables by **Pat David**
   (https://patdavid.net), shared under **CC BY-SA 4.0**.
   See [The film colour tables](#the-film-colour-tables-cc-by-sa-40) below: they are not under GPL-2.0.
-- **The colour tables of 9 film stocks** are derived from **spektrafilm** by **Andrea Volpato**
+- **The colour tables of 20 film stocks** are derived from **spektrafilm** by **Andrea Volpato**
   (https://github.com/andreavolpato/spektrafilm), whose film profiles are shared under **CC BY-SA 4.0**.
   See [The tables from spektrafilm](#the-tables-from-spektrafilm-cc-by-sa-40) below: they are not under GPL-2.0.
 - **Film-Luts** by Yahia Angelo (MIT License, below): the export of G'MIC's built-in film tables that the
@@ -63,8 +63,9 @@ M-Film's own prints of M-Film's own photo, made through them.
 
 ## The tables from spektrafilm (CC BY-SA 4.0)
 
-**What they are.** For 9 film stocks (Kodak Portra 160, 400 and 800, Ektar 100, Gold 200, Kodachrome 64, Fujifilm
-Pro 400H, Velvia 100 and Provia 100F), the colour comes from spektrafilm, a physical model of colour film by Andrea
+**What they are.** For 20 film stocks (Kodak Portra 160, 400 and 800, Portra 800 pushed one and two stops, Ektar 100,
+Gold 200, UltraMax 400, Kodachrome 64, Ektachrome E100, Vision3 50D, 200T, 250D and 500T, Verita 200D, Fujifilm Pro
+400H, C200, X-TRA 400, Velvia 100 and Provia 100F), the colour comes from spektrafilm, a physical model of colour film by Andrea
 Volpato, https://github.com/andreavolpato/spektrafilm, at one commit: `3bb2c2d2801ff68b92019cf1dbcbb133d60832bc`
 (`COMMIT` in `ml-dev/films/spektra.py`). spektrafilm builds each film from its maker's data (each layer's spectral
 sensitivity and characteristic curve, its dyes' spectral density) and develops, prints and scans it. Its film
@@ -74,12 +75,12 @@ GPL-3.0, is not part of M-Film: it was run once on a computer to make the tables
 
 **What was changed, and by whom.** The M-Film project rendered each film's profile through spektrafilm (a negative
 printed on Kodak Portra Endura paper and the print scanned, a slide film scanned as it is, with no spatial effects
-and nothing random), at an exposure of its own choosing, and sampled it at 33 points a side over Cineon code. The
+and nothing random), at the exposure spektrafilm's own metering gives a frame (as measured against the darkroom's), and sampled it at 33 points a side over Cineon code. The
 tables are in this repository (`ml-dev/films/spektra/*.tab`, each checked against `ml-dev/films/spektra.sha256`);
 `ml-dev/films/spektra/CHANGELOG.txt` says how each was made, film by film. The build puts each behind the header of
 the film stock's `ML/DARKROOM/LOOKnn.LUT` (`ml-dev/filmos/tools/gentables.py`).
 
-**Which files.** Those 9 `LOOKnn.LUT` on the card and in `mfilm-<version>-tables.zip`, which `TABLES.txt` marks
+**Which files.** Those 20 `LOOKnn.LUT` on the card and in `mfilm-<version>-tables.zip`, which `TABLES.txt` marks
 `spektrafilm`. Every zip carries `SPEKTRAFILM_LICENSE.txt` and `SPEKTRAFILM_CHANGELOG.txt` beside them.
 
 **Their licence.** Those table files are licensed under CC BY-SA 4.0,
