@@ -128,7 +128,7 @@ jobs:
           cp ml-dev/CAMERA-README.txt "$d/M-FILM-README.txt"
           # the licence and the notices travel with the binaries (GPL-2.0 section 1; the credit and the
           # CC BY-SA 4.0 notice of Pat David's tables, which 53 of the colour tables in ML/ are made from,
-          # and Film-Luts' own MIT notice; spektrafilm's licence, unchanged, and what M-Film changed, for the 9
+          # and Film-Luts' own MIT notice; spektrafilm's licence, unchanged, and what M-Film changed, for the 20
           # tables rendered from it, as that licence asks)
           cp LICENSE "$d/LICENSE.txt"
           cp THIRD_PARTY.md "$d/THIRD_PARTY.txt"
@@ -202,7 +202,7 @@ jobs:
           cp ml-dev/CAMERA-README.txt "$d/M-FILM-README.txt"
           # the licence and the notices travel with the binaries (GPL-2.0 section 1; the credit and the
           # CC BY-SA 4.0 notice of Pat David's tables, which 53 of the colour tables in ML/ are made from,
-          # and Film-Luts' own MIT notice; spektrafilm's licence, unchanged, and what M-Film changed, for the 9
+          # and Film-Luts' own MIT notice; spektrafilm's licence, unchanged, and what M-Film changed, for the 20
           # tables rendered from it, as that licence asks)
           cp LICENSE "$d/LICENSE.txt"
           cp THIRD_PARTY.md "$d/THIRD_PARTY.txt"
@@ -268,7 +268,7 @@ jobs:
             in ML/DARKROOM, with a list of them and their checksums. Darkrooms reads the same files,
             so both give the same colour. You don't need this zip for a camera.
 
-            The colour tables of 53 films are adapted from film emulation tables by Pat David, and those of 9 are derived
+            The colour tables of 53 films are adapted from film emulation tables by Pat David, and those of 20 are derived
             from spektrafilm by Andrea Volpato; both are licensed CC BY-SA 4.0, not GPL-2.0: THIRD_PARTY.txt in every zip
             says which, what was changed and what you may do.
       # mfilm.app's install page serves the newest release's zips from the site itself (pages.yml, dl/).

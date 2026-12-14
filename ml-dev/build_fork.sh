@@ -205,6 +205,9 @@ python3 "$F/tools/genfilms.py" "$OUT/ML/data/FOSFILMS.BIN"
 # the donation links in donate.txt as QR codes
 python3 "$F/tools/genqr.py" "$HERE/donate.txt" "$OUT/ML/data/FOSQR.BIN"
 
+# the canister labels, drawn once from the art of M-Film for Sony (tools/gencans.py, cans/README.md)
+cp "$F/cans/FOSCANS.BIN" "$OUT/ML/data/FOSCANS.BIN"
+
 # every film's colour table: the camera makes none itself, and stops with
 # "no colour table" if one is missing or is not for its look. Mixed from
 # the look, or baked from the film's LUT where it has one

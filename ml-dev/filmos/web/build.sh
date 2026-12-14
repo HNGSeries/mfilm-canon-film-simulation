@@ -16,6 +16,8 @@ CFLAGS="--target=wasm32-wasi --sysroot=$SYSROOT -O2 -std=gnu99 -Wall -Wno-unused
 # the fonts and the films, as the camera finds them on its card (sim's Makefile)
 make -C ../sim out/FOSFONT.BIN out/FOSFILMS.BIN >/dev/null
 cp ../sim/out/FOSFONT.BIN ../sim/out/FOSFILMS.BIN "$OUT/"
+# and the canister labels (camera.js puts them in the card's ML/DATA)
+cp ../cans/FOSCANS.BIN "$OUT/"
 # every film's colour table, as a camera's card has them in ML/DARKROOM: the darkroom makes none
 # itself and stops with "no colour table" without one (#124), so the page's card needs them too.
 # camera.js puts a film's table on the card when a roll of it is loaded. The same bytes as in a

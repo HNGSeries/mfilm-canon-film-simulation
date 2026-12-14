@@ -73,6 +73,10 @@ the frame will get: with a slow film, or an adapted lens stopped down, it can be
 
 ### New in 0.2
 
+**0.2.6** brings the spektrafilm look: nine film stocks at spektrafilm's own exposure, eleven more from it (79 on
+the shelf, with Vision3 and Verita cine film), a faint glow round highlights on every film, FAVORITES on the shelf, and each canister in its
+film's own label ([what's new](CHANGELOG.md#026)).
+
 **0.2.5** draws the grain as Darkrooms does, each film stock in its own clumps, so prints won't match the ones
 0.2.4 developed. A damaged RAW stops the darkroom with a reason instead of hanging it, the EOS M2 and the 1200D
 come in for testers, and a zip is named for its camera, firmware and version
@@ -398,4 +402,5 @@ This repository: GPL-2.0 ([LICENSE](LICENSE)), as the camera side builds on Magi
 Darkrooms (the desktop program) is a separate, closed-source program under its own licence. The colour tables of
 53 films are adapted from Pat David's, and those of 20 derived from spektrafilm by Andrea Volpato; both are
 CC BY-SA 4.0, not GPL-2.0. Those, the fonts and other
-parts: [THIRD_PARTY.md](THIRD_PARTY.md). Not affiliated with Canon, Kodak, Fujifilm or any film maker.
+parts: [THIRD_PARTY.md](THIRD_PARTY.md). Not affiliated with Canon, Kodak, Fujifilm or any film maker; their names, and the looks of their film boxes, are
+trademarks of their owners, used only to say which film a stock imitates.
