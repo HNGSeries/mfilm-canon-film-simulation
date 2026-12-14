@@ -99,6 +99,7 @@ static CONFIG_INT("filmroll.hud_batt",  hud_batt,         1);   /* the battery o
 static CONFIG_INT("filmroll.size",      print_size,       1);   /* FOS_SIZE_*: the darkroom's prints (S, M, L) */
 static CONFIG_INT("filmroll.stamp",     date_stamp,       0);   /* the date in the corner of each print */
 static CONFIG_INT("filmroll.recent",    recent_films,     0);   /* the films loaded last (FS_RECENT) */
+static CONFIG_INT("filmroll.iso_lock",  iso_lock,         0);   /* the film's ISO held while a roll is in (FS_ISO_LOCK) */
 static CONFIG_INT("filmroll.fav",       fav_films,        0);   /* the starred films: the first four (FS_FAV) */
 static CONFIG_INT("filmroll.fav_fifth", fav_fifth,        0);   /* and the fifth (FS_FAV2) */
 static CONFIG_INT("filmroll.fade",      page_fade,        1);   /* the short fade between screens */
@@ -1360,6 +1361,7 @@ static int *setting_var(int s)
         case FS_SIZE:       return &print_size;
         case FS_STAMP:      return &date_stamp;
         case FS_RECENT:     return &recent_films;
+        case FS_ISO_LOCK:   return &iso_lock;
         case FS_FAV:        return &fav_films;
         case FS_FAV2:       return &fav_fifth;
         case FS_FADE:       return &page_fade;
@@ -1374,6 +1376,9 @@ int fos_port_get(int s)
     if (s == FS_FSTOP) return current_fstop();
     if (s == FS_SCR_FLIP && !CAN_FLIP) return -1;
     if (s == FS_EXPSIM) return expsim_get();
+#ifndef CONFIG_PROP_REQUEST_CHANGE
+    if (s == FS_ISO_LOCK) return -1;                    /* the 1300D: Magic Lantern can't set the ISO */
+#endif
     if (s == FS_WIND) return wind_mode ? 1 : 0;
     if (s == FS_HUD_STYLE) return COERCE(hud_style, 0, FOS_HUD_STYLES - 1);
     if (s == FS_SIZE) return COERCE(print_size, 0, FOS_SIZES - 1);
@@ -2254,6 +2259,25 @@ static void startup_task()
         open_ui(FOS_OPEN_SHELF);
 }
 
+/* Film ISO: Locked (FS_ISO_LOCK), as M-Film for Sony has it. A film has one speed, so while a roll is
+ * in the camera the ISO goes back to the film's whenever it is turned, a second after, between
+ * pictures and not on a half-press; Canon's Auto ISO too. Free leaves it to the hand, as before. */
+static void iso_lock_step()
+{
+#ifdef CONFIG_PROP_REQUEST_CHANGE
+    static int wait_until = 0, logged = 0;
+    if (!iso_lock || !roll_loaded || ROLL_FINISHED || ui_running) return;
+    const struct fos_film *f = &fos_films[COERCE(roll_film, 0, fos_nfilms - 1)];
+    int want = iso_to_raw(f->iso), now = get_ms_clock();
+    if (lens_info.raw_iso == want) { wait_until = now + 1000; return; }
+    if (now - wait_until < 0 || film_movie_mode() || get_halfshutter_pressed() || !job_state_ready_to_take_pic()) return;
+    if (logged++ < 20) dbg("iso lock: raw ISO %d, back to the film's %d (raw %d)", lens_info.raw_iso, f->iso, want);
+    lens_set_rawiso(want);
+    NotifyBox(2000, "ISO locked to the film: %d", f->box_iso);
+    wait_until = now + 1000;
+#endif
+}
+
 /* Everything runs from one task that waits for ML to finish booting, so
  * nothing touches Canon's GUI state before it exists: start screen first,
  * then frame logging and the HUD. */
@@ -2292,6 +2316,7 @@ static void filmroll_task()
             hud_step();                     /* every 100 ms */
             flip_step(0);
             expsim_step();
+            iso_lock_step();
         }
 #if !FOS_LV_ONLY
         else if (plate_overdrawn())

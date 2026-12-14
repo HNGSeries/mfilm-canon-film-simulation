@@ -73,6 +73,9 @@ the frame will get: with a slow film, or an adapted lens stopped down, it can be
 
 ### New in 0.2
 
+**0.2.7** develops a roll again with the settings as they are now, locks the ISO to the film if you like, and
+stamps the date in white on black and white film ([what's new](CHANGELOG.md#027)).
+
 **0.2.6** brings the spektrafilm look: nine film stocks at spektrafilm's own exposure, eleven more from it (79 on
 the shelf, with Vision3 and Verita cine film), a faint glow round highlights on every film, FAVORITES on the shelf, and each canister in its
 film's own label ([what's new](CHANGELOG.md#026)).

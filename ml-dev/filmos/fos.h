@@ -126,6 +126,8 @@ enum
     FS_FADE,            /* the short fade between screens (shelf, darkroom, prints); 0: every screen changes at once */
     FS_CANON_OFF,       /* Canon's own LiveView graphics kept off the viewfinder (its exposure scale drew over
                            the HUD, #67); the port answers -1 where that is always so: not shown */
+    FS_ISO_LOCK,        /* 1: the camera stays at the loaded film's ISO while the roll is in it (M-Film for Sony's
+                           Film ISO: Locked); -1 where Magic Lantern can't set the ISO: not shown */
     FS_FAV, FS_FAV2,    /* the starred films, in the order starred: film + 1 in each byte, 0 = none; FS_FAV holds
                            the first four (the first in the low byte), FS_FAV2 the fifth */
     FS_COUNT

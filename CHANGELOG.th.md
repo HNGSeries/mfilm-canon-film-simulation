@@ -4,6 +4,20 @@
 [releases](https://github.com/HNGSeries/mfilm-canon-film-simulation/releases) ส่วน Darkrooms
 มี[หน้าของตัวเอง](https://github.com/HNGSeries/Darkrooms-app/releases) [English](CHANGELOG.md)
 
+## 0.2.7
+
+- **ล้างม้วนเดิมใหม่ได้** ([#262](../../pull/262)) ในหน้า Darkroom เลือกม้วนที่ล้างแล้ว กด RIGHT กล้องจะถาม
+  "Develop roll 008 again?" กด SET เพื่อลบรูปเดิมแล้วล้างใหม่จาก RAW ด้วย Date stamp ขนาดรูป และค่าที่ตั้งอยู่ตอนนี้
+  เช่น เปิด Date stamp ทีหลัง ม้วนที่ล้างใหม่ก็จะมีวันที่
+- **Settings > Film ISO** ([#262](../../pull/262)) **Free** (เหมือนเดิม) ใส่ฟิล์มแล้วกล้องตั้ง ISO ตามฟิล์ม
+  หลังจากนั้นหมุนเปลี่ยนได้ **Locked** ล็อก ISO ไว้ตลอดที่ฟิล์มยังอยู่ในกล้อง ถ้าหมุนเปลี่ยน อีกหนึ่งวินาทีกล้องจะตั้งกลับ
+  และขึ้นข้อความ "ISO locked to the film: 400" ยังไม่ได้ลองบนกล้อง
+- **ตัวพิมพ์วันที่เป็นสีขาวบนฟิล์มขาวดำ** ([#262](../../pull/262)) ฟิล์มสียังเป็นสีส้มเหมือนเดิม
+- **หน้า Support มีบัญชีของ M-Film** ([#262](../../pull/262)) ใต้ QR ได้แก่ Instagram และ Threads @mfilm.official
+  และ X @mfilm_official แก้ได้ที่ `ml-dev/donate.txt` (`follow ชื่อ @handle`)
+
+ตารางสียังเป็นของ 0.2.6 ที่เปลี่ยนมีแค่ตัวพิมพ์วันที่บนฟิล์มขาวดำ
+
 ## 0.2.6
 
 - **ฟิล์ม 9 ตัวใช้สีจาก spektrafilm ที่ค่าแสงของ spektrafilm เอง** ([#260](../../pull/260)) ได้แก่ Portra 160,

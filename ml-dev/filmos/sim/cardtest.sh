@@ -71,6 +71,18 @@ expect "Another device's folder: all three RAWs" "roll 013 (portra800): 3 frames
 reject "Another device's folder: nothing missing" "roll 013 frame [0-9]+: (no RAW|shot as JPEG)"
 for f in 1 2 3; do expect "Another device's folder: frame $f developed" "roll 013 frame $f developed"; done
 
+# Develop again (RIGHT on a developed roll, 008): its prints go, then all four frames are developed anew
+# from its RAW files, and it is developed again, prints and all
+alog=out/cardtest-again.log
+FOS_CARD=out/cardp/ "$sim" scenes/darkroom_again.txt - > "$alog" 2>&1
+if grep -qF "lab: roll 008: deleted prints, 0 left" "$alog" && [ "$(grep -c 'roll 008 frame [1-4] developed' "$alog")" = 4 ] \
+   && [ -f out/cardp/ML/DARKROOM/R008/SHEET.BMP ]; then
+    echo "ok    Develop again: a developed roll's prints made anew"
+else
+    echo "FAIL  Develop again: roll 008 was not developed again"; fail=1
+fi
+rm -f "$alog"
+
 # Delete roll, on the card just developed: the files that go are exactly
 # the ones listed, and nothing else changes. (The rolls were developed at the
 # simulator's print size, medium: each print has its zoom file, Fnn.ZOM.)
