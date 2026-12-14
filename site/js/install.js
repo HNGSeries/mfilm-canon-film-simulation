@@ -196,7 +196,7 @@ for (const a of document.querySelectorAll('.sy-dl [data-os]')) {
   if ((a.dataset.os === 'mac' && isMac) || (a.dataset.os === 'win' && isWin)) a.classList.add('mine');
 }
 // the Canon guide's parts, hidden while Sony is picked
-const CANON_ONLY = ['.ig-need', '#ig-progress', '.ig-steps:not(.sony-steps)', 'main > .ig-help', '#ig-status'];
+const CANON_ONLY = ['.ig-need', '#ig-progress', '.ig-steps', 'main > .ig-help', '#ig-status'];
 const ledeCanon = document.querySelector('.ig-head .lede').innerHTML;
 function sony(on) {
   for (const q of CANON_ONLY) for (const el of document.querySelectorAll(q)) el.hidden = on;

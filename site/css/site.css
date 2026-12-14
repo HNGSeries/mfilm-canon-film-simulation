@@ -437,9 +437,9 @@ footer { margin-top: 140px; padding: 56px var(--gut) 40px; border-top: 1px solid
   .ig-nav-top { flex-basis: 100%; order: 3; justify-content: flex-end; }
 }
 
-.ig-steps { list-style: none; counter-reset: ig; padding: 0; margin: 40px 0; }
-.ig-steps > li { counter-increment: ig; position: relative; padding: 0 0 48px 64px; }
-.ig-steps > li::before {
+.ig-steps, .sy-steps { list-style: none; counter-reset: ig; padding: 0; margin: 40px 0; }
+.ig-steps > li, .sy-steps > li { counter-increment: ig; position: relative; padding: 0 0 48px 64px; }
+.ig-steps > li::before, .sy-steps > li::before {
   content: counter(ig); position: absolute; left: 0; top: -2px; width: 40px; height: 40px; border-radius: 50%;
   display: grid; place-items: center; border: 1px solid var(--amber); color: var(--amber);
   font: 600 18px var(--sans); font-variant-numeric: tabular-nums;
@@ -452,10 +452,10 @@ footer { margin-top: 140px; padding: 56px var(--gut) 40px; border-top: 1px solid
 @keyframes counter { from { transform: translateY(-40%); opacity: 0; } }
 @media (max-width: 620px) {
   .ig-steps.wizard { padding: 28px 0 4px; }
-  .ig-steps > li { padding-left: 0; padding-top: 56px; }
+  .ig-steps > li, .sy-steps > li { padding-left: 0; padding-top: 56px; }
 }
-.ig-steps h3 { font-size: 26px; margin: 4px 0 12px; }
-.ig-steps p { margin: 0 0 16px; }
+.ig-steps h3, .sy-steps h3 { font-size: 26px; margin: 4px 0 12px; }
+.ig-steps p, .sy-steps p { margin: 0 0 16px; }
 
 .path { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0 16px; }
 .path > .has-i { display: inline-flex; align-items: center; gap: 6px; }
@@ -484,7 +484,7 @@ footer { margin-top: 140px; padding: 56px var(--gut) 40px; border-top: 1px solid
 .ig-help { margin-top: 120px; }
 
 /* Sony: a few steps, all shown, and the installer for each computer */
-.sony-steps { margin-top: 48px; }
+.sy-steps { margin-top: 48px; }
 .sy-dl { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0 16px; }
 .sy-dl .btn:not(.mine) { background: transparent; color: var(--ink); border-color: var(--line2); }
 .sy-dl .btn:not(.mine):hover { border-color: var(--ink); }
