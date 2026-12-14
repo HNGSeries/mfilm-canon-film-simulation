@@ -402,4 +402,5 @@ This repository: GPL-2.0 ([LICENSE](LICENSE)), as the camera side builds on Magi
 Darkrooms (the desktop program) is a separate, closed-source program under its own licence. The colour tables of
 53 films are adapted from Pat David's, and those of 20 derived from spektrafilm by Andrea Volpato; both are
 CC BY-SA 4.0, not GPL-2.0. Those, the fonts and other
-parts: [THIRD_PARTY.md](THIRD_PARTY.md). Not affiliated with Canon, Kodak, Fujifilm or any film maker.
+parts: [THIRD_PARTY.md](THIRD_PARTY.md). Not affiliated with Canon, Kodak, Fujifilm or any film maker; their names, and the looks of their film boxes, are
+trademarks of their owners, used only to say which film a stock imitates.

@@ -23,6 +23,8 @@ rm -rf "$CARD" && mkdir -p "$CARD/DCIM/100CANON" "$CARD/ML/DARKROOM"
 # every film's colour table, as the zip puts them on a real card: the darkroom makes none (#124)
 make -s out/tables/TABLES.txt >/dev/null
 cp out/tables/LOOK*.LUT "$CARD/ML/DARKROOM/"
+# the canister labels, as the zip puts them in ML/DATA
+mkdir -p "$CARD/ML/DATA" && cp ../cans/FOSCANS.BIN "$CARD/ML/DATA/"
 DIR="$CARD/DCIM/100CANON"
 file=100
 photos=()

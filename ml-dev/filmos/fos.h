@@ -76,6 +76,9 @@ extern int fos_nfilms;
 #define FOS_FILM_FILE "FOSFILMS.BIN"
 /* blob: the file's contents, kept while the films are used; 1 when usable */
 int fos_films_load(const uint8_t *blob, int size);
+/* the canister labels drawn for every stock (tools/gencans.py), read from the
+ * card's ML/DATA as each canister is painted; without it, the painted ones */
+#define FOS_CANS_FILE "FOSCANS.BIN"
 
 extern const int fos_exposure_choices[];        /* 36, 24, 12 */
 #define FOS_NEXP 3
