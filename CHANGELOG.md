@@ -17,6 +17,15 @@ The camera side, version by version. The files for each are in the
   shelf.
 - **The glow round highlights (halation) is a trace on every film stock**: 0.01, where 0.2.5 had 0.15 to 0.4, which
   glowed too much ([#260](../../pull/260)). Where it starts and its colour are as they were.
+- **FAVORITES on the shelf** ([#258](../../pull/258)): star up to five films with TRASH on the shelf (AV on the
+  1100D, two fingers on a touch screen), and they wait on their own tab above RECENT, in the order starred. The
+  shelf opens there when the film in the camera is starred. Before this, TRASH went home from the shelf; MENU
+  still does. Not tried on a camera yet.
+- **Every canister wears its film's own label** ([#259](../../pull/259)): the labels drawn for M-Film for Sony,
+  from photographs of the real cartridges, in the film OS's own colours (`ML/DATA/FOSCANS.BIN`). The eleven new
+  films have labels after the ones the camera painted for them. A card without the file keeps the painted
+  labels. Not tried on a camera yet: how quickly the shelf scrolls while it reads labels from the card is still
+  to be seen.
 - **The grain's plate is as wide as the print** ([#236](../../pull/236), by @cedric-r): on a camera, 0.2.5's plate
   didn't fit in the memory the camera has free, so the grain was drawn the slow way, and on a flat wall its pattern
   could repeat every 256 pixels. The plate now fits, and the grain doesn't repeat across a print.

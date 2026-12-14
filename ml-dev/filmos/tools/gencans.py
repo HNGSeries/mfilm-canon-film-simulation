@@ -200,6 +200,77 @@ def canon_keys():
     return keys
 
 
+# The eleven film stocks on the shelf only from spektrafilm (films/spektra.py, #260) have no livery in the Sony
+# art yet. Theirs are below, in liveries.py's terms (lv: that module, passed in, not copied). They follow the
+# labels catalog.py paints for them, not photographs of the real cartridges as the Sony art's do; once the Sony
+# art has its own, those take their place.
+def liveries(lv):
+    """The eleven new film stocks' liveries, in liveries.py's terms (lv: that module)."""
+    L, t, tt, band, WHITE, INK, K_RED = lv.L, lv.t, lv.tt, lv.band, lv.WHITE, lv.INK, lv.K_RED
+
+    def portra_push(push, ei):
+        """Portra 800's cartridge, marked with the push it was shot at."""
+        liv = lv.kodak_pro("PORTRA 800", "#262321")
+        parts = [q for q in liv["parts"] if not (q[0] == "text" and q[1][0][0] == "Color Negative Film")]
+        liv["parts"] = parts + [t(f"PUSH {push}   EI {ei}", "#E1AB03", 0.78, 0.94, "B", fill=0.70)]
+        return liv
+
+    def vision3(num, code, accent):
+        """A motion picture negative respooled into a cartridge: Kodak's grey, the stock's colour, ECN-2."""
+        grey = "#3A3B3D"
+        return L(grey, [
+            band(accent, 0.0, 0.16), t(f"{code}   135-36", INK, 0.03, 0.13, "B"),
+            t("KODAK", WHITE, 0.21, 0.33, "B", fill=0.62, track=0.06),
+            t("VISION3", accent, 0.36, 0.56, "CX", fill=0.72),
+            t(num, WHITE, 0.58, 0.80, "B", fill=0.74),
+            t("COLOR NEGATIVE FILM   ECN-2", WHITE, 0.84, 0.93, "M"),
+        ] + lv.knob_strip(accent, "ECN-2", INK), "e6")
+
+    return {
+        "portra800p1": portra_push(1, 1600),
+        "portra800p2": portra_push(2, 3200),
+        "ultramax400": L("#F2B11B", [
+            tt([("DX", "#22170F", "B"), ("400  36", "#22170F", "B")], 0.03, 0.17, fill=0.58),
+            band("#1F4E9C", 0.22, 0.62),
+            t("ULTRAMAX", WHITE, 0.26, 0.42, "B", fill=0.70),
+            t("400", "#F2B11B", 0.44, 0.60, "B", fill=0.74),
+            band(K_RED, 0.62, 0.68),
+            t("Kodak", "#22170F", 0.72, 0.95, "B", fill=0.66, italic=True),
+        ]),
+        "c200": L("#1E8C4A", [
+            band(WHITE, 0.0, 0.40), tt([("36", "#1C2420", "B"), ("CA135", "#1C2420", "M")], 0.02, 0.13, fill=0.66, gap=0.5),
+            t("200", "#1C2420", 0.15, 0.37, "B", fill=0.78, italic=True),
+            band("#C8202E", 0.40, 0.48),
+            t("C200", WHITE, 0.52, 0.72, "B", fill=0.70),
+            t("FUJICOLOR", WHITE, 0.75, 0.86, "SB"), t("FUJIFILM", WHITE, 0.88, 0.98, "B"),
+        ]),
+        "xtra400": L("#2F8A45", [
+            band("#E5E3E6", 0.0, 0.25), tt([("36", "#1E1F1E", "B"), ("400", "#1E1F1E", "B")], 0.03, 0.24, fill=0.70, italic=True, gap=0.6),
+            band("#C8202E", 0.25, 0.35),
+            t("X-TRA", "#C8202E", 0.38, 0.59, "B", fill=0.70, italic=True, stroke=(WHITE, 0.05)),
+            t("SUPERIA", WHITE, 0.62, 0.82, "B", fill=0.68), t("FUJIFILM", WHITE, 0.86, 0.98, "B"),
+        ]),
+        "e100": L("#141414", [
+            band("#EF7D22", 0.0, 0.16), t("Kodak Professional", INK, 0.03, 0.14, "B", fill=0.60),
+            t("EKTACHROME", WHITE, 0.22, 0.34, "M", track=0.04),
+            t("E100", WHITE, 0.40, 0.76, "B", fill=0.72, maxa=0.60),
+            t("COLOR REVERSAL FILM", "#EF7D22", 0.80, 0.88, "M"),
+        ] + lv.knob_strip("#EF7D22", "E-6", INK), "e6"),
+        "vision50d": vision3("50D", "5203", "#F0B429"),
+        "vision200t": vision3("200T", "5213", "#3F7FD6"),
+        "vision250d": vision3("250D", "5207", "#EF7D22"),
+        "vision500t": vision3("500T", "5219", "#8D5BD6"),
+        "verita200d": L("#E6E6E8", [
+            band("#C8202E", 0.0, 0.16), t("5206   135-36", WHITE, 0.03, 0.13, "B"),
+            t("KODAK", INK, 0.21, 0.33, "B", fill=0.62, track=0.06),
+            t("VERITA", "#C8202E", 0.36, 0.58, "CX", fill=0.72),
+            t("200D", INK, 0.60, 0.80, "B", fill=0.74),
+            t("COLOR NEGATIVE FILM   ECN-2", INK, 0.84, 0.93, "M"),
+        ] + lv.knob_strip("#C8202E", "ECN-2", WHITE), "e6"),
+    }
+
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("art", help="art/canisters of mfilm-sony-film-simulation")
@@ -210,7 +281,8 @@ def main():
 
     sys.path.insert(0, str(Path(a.art).resolve()))
     import render                                       # noqa: E402
-    from liveries import LIVERIES                       # noqa: E402
+    import liveries as lv                               # noqa: E402
+    LIVERIES = dict(liveries(lv), **lv.LIVERIES)        # the Sony art's own first
 
     keys = canon_keys()
     if a.only:

@@ -6,7 +6,11 @@ The build puts it on the card as `ML/DATA/FOSCANS.BIN`; `fos_film.c` reads a can
 when the canister is first painted. A card without it, or a film not in it, gets the labels the film OS
 paints itself, so the file can be left off or be older than the films.
 
-Made at Sony commit `ef504855e87a441f942663a215089490313a335f`, 68 films:
+Made at Sony commit `ef504855e87a441f942663a215089490313a335f`, 79 films. The eleven on the shelf only from
+spektrafilm (#260: the pushed Portra 800s, UltraMax 400, C200, X-TRA 400, Ektachrome E100, the Vision3 four and
+Verita 200D) have no livery in the Sony art yet: `gencans.py` defines theirs (`liveries()`), after the labels
+`catalog.py` paints for them rather than photographs of the real cartridges, and the Sony art's own take their place
+once it has them.
 
     python3 ml-dev/filmos/tools/gencans.py <mfilm-sony>/art/canisters ml-dev/filmos/cans/FOSCANS.BIN --preview labels.png
 
