@@ -763,7 +763,7 @@ void fos_ui_run(int open)
     enter_t = 0;
 
     int no_lv = fos_port_get(FS_NO_LV);
-    uint8_t iris_bg = no_lv ? fos_ix(FC(RAMP_GRAY, 6)) : IX_CLEAR;
+    uint8_t iris_bg = no_lv ? fos_ix(FC(RAMP_GRAY, 0)) : IX_CLEAR;
     /* what is under the shutter while it closes: LiveView, or dark ground when
      * LiveView is off (a DSLR's YUV plane is uninitialised noise then) */
     memset(buf_cv, iris_bg, FOS_W * FOS_H);

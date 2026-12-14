@@ -434,7 +434,7 @@ static void film_capture_check()
 {
     if (!roll_loaded || ui_running) return;
     int raw = saves_raw();
-    int review_off = !play_lock || image_review_time == 0;
+    int review_off = image_review_time == 0;
     if (raw && review_off) return;
     dbg("capture: quality %x, review %d", pic_quality, image_review_time);
     NotifyBox(6000, "Film: in Canon's menu set %s%s%s", raw ? "" : "Image quality RAW",
@@ -793,12 +793,17 @@ static int hold_again(const char *who)
  * the hold, so Canon has put its own screen up, and for 1 s at most. */
 static void film_ui_open()
 {
-    for (int i = 0; i < 10 && hud_in_step; i++)
+    /* Wait for any in-flight hud_step() to finish before clearing VRAM:
+     * ui_running is already 1, so hud_put() bails between bands and any later
+     * hud_step() skips drawing. hud_step_body() never sleeps or waits on
+     * ui_task, and msleep(10) yields to lower-priority film_main. */
+    while (hud_in_step && !ml_shutdown_requested)
         msleep(10);
     NotifyBoxHide();
     ui_pal_pending = 0;
     palette_blank();
-    if (lv) bmp_off();
+    int bmp_muted = 0;
+    if (lv) { bmp_off(); bmp_muted = 1; }
     int on_before = DISPLAY_IS_ON, waited = 0;
     SetGUIRequestMode(GUIMODE_ML_MENU);
     int t0 = get_ms_clock(), landed = 0;
@@ -841,7 +846,7 @@ static void film_ui_open()
     CancelDateTimer();
     ui_clear_vram();
     vram_shown = bmp_vram_real();
-    if (lv) bmp_on();
+    if (bmp_muted) bmp_on();
     palette_blank();                            /* keep invisible until frame 0 is in VRAM */
     ui_pal_pending = 1;
     ui_last_mode_poke = get_ms_clock();
@@ -857,7 +862,8 @@ static void film_ui_close()
      * shows in Canon's colours while the GUI mode changes (#19). */
     ui_pal_pending = 0;
     palette_blank();
-    if (lv) bmp_off();
+    int bmp_muted = 0;
+    if (lv) { bmp_off(); bmp_muted = 1; }
     ui_clear_vram();
     SetGUIRequestMode(0);
     for (int i = 0; i < 10; i++)
@@ -876,15 +882,15 @@ static void film_ui_close()
         ui_clear_vram();
         palette_canon();
         canon_handover = 1;
-        if (lv) bmp_on();
+        if (bmp_muted) bmp_on();
         return;
     }
     vram_shown = 0;
-    palette_canon();
     canon_gui_enable_front_buffer(0);
     if (lv) clrscr();
     redraw();
-    if (lv) bmp_on();
+    palette_canon();
+    if (bmp_muted) bmp_on();
 }
 
 static void screen_dim(int on);
@@ -1852,7 +1858,7 @@ static int plate_overdrawn()
     /* not up, or about to be drawn or put back anyway: the main loop's check
      * between hud_steps calls hud_step, whose own check would otherwise find
      * the same rows again, count them twice and read the screen twice */
-    if (!plate_on_screen || hud_dirty || hud_stale) return 0;
+    if (ui_running || !plate_on_screen || hud_dirty || hud_stale) return 0;
     uint8_t *vram = bmp_vram();
     int y0, y1;
     if (!vram || !overdrawn(&check, vram, stale, &y0, &y1)) return 0;
