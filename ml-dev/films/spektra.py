@@ -6,8 +6,9 @@ characteristic curve, its dyes' spectral density, the couplers between the layer
 turned into a spectrum, exposes the three layers, is developed, printed with an enlarger on a
 colour paper (a negative) or scanned as it is (a slide), and scanned. The tables these replace
 were looks made by eye (Pat David's, filmluts.py, or M-Film's own for Portra 400, Ektar 100 and
-Gold 200); these come from the film's own data. They are still not
-measured against the real film: a paired shot is what does that (docs/paired-shot.md).
+Gold 200); these come from the film's own data. Eleven more film stocks are on the shelf only
+because spektrafilm has them (FILMS below). They are still not measured against the real film: a
+paired shot is what does that (docs/paired-shot.md).
 
     python spektra.py            # render every film stock below into spektra/ (needs spektrafilm, at COMMIT)
     python spektra.py --check    # are the files in spektra/ the ones spektra.sha256 names? (no spektrafilm needed)
@@ -23,7 +24,7 @@ spektra/CHANGELOG.txt, which this writes.
 
 What spektrafilm is asked for is what its own program does by default, with no spatial effects and
 nothing random (its "lut_mode"): a negative printed on Kodak Portra Endura; a slide film scanned
-as it is. Grain and halation stay M-Film's (films.py), as for every film stock, and so does the
+as it is; at the exposure its own metering would give a frame (EXPOSURE). Grain and halation stay M-Film's (films.py), as for every film stock, and so does the
 softness Darkrooms gives a print; the camera's darkroom has no soften stage.
 
 How it compared with the tables before on ml-dev/films/sample/SAMPLE.CR2 and on a Velvia 100 roll
@@ -42,22 +43,79 @@ DIR = Path(__file__).resolve().parent / "spektra"
 SUMS = Path(__file__).resolve().with_name("spektra.sha256")
 PAPER = "kodak_portra_endura"             # spektrafilm's own default paper
 
-# film stock (films.py), spektrafilm's profile, and the exposure it is rendered at, in stops. Only the film stocks
-# spektrafilm has a profile of: the rest keep the table they had. The exposure was set on 2026-11-17 so that grey
-# at 0.11 prints as bright as the film stock's table before printed it (Pat David's, or M-Film's own look for
-# Portra 400, Ektar 100 and Gold 200), so the shelf keeps its brightness: only colour and contrast move.
+# The exposure a frame reaches spektrafilm at, in stops, against the darkroom's scanner: the film stock's own offset
+# (films.py "ev", which the scanner adds) and the one rendered into its table together. spektrafilm meters a picture
+# itself (centre-weighted, its average luminance to 0.184) and prints mid grey as mid grey; the darkroom brings a
+# negative's log-average to 0.11 and does not meter a slide (DEVELOPING.md, step 5). These are what spektrafilm's
+# own metering asked for, against the darkroom's, on six RAW frames (SAMPLE.CR2 and five Sony A5000 frames, day and
+# night), the median: a negative -0.098 against the darkroom's key, a slide -0.324 against its fixed +1 (2026-12-13,
+# docs/spektrafilm.md). The tables before (2026-11-17) were set to print as bright as the looks they replaced, 0.30
+# to 0.86 stops brighter than this, and that, more than anything else, kept them from looking like spektrafilm.
+EXPOSURE = {"negative": -0.098, "positive": -0.324}
+
+# film stock (films.py), and spektrafilm's profile of it. Only the film stocks spektrafilm has a profile of.
 STOCKS = [
-    ("portra160", "kodak_portra_160", 0.657),
-    ("portra400", "kodak_portra_400", 0.319),
-    ("portra800", "kodak_portra_800", 0.428),
-    ("ektar100", "kodak_ektar_100", 0.297),
-    ("gold200", "kodak_gold_200", 0.335),
-    ("pro400h", "fujifilm_pro_400h", 0.654),
-    ("velvia100", "fujifilm_velvia_100", 0.158),
-    ("provia100f", "fujifilm_provia_100f", 0.047),
-    ("kodachrome64", "kodak_kodachrome_64", 0.297),
+    ("portra160", "kodak_portra_160"),
+    ("portra400", "kodak_portra_400"),
+    ("portra800", "kodak_portra_800"),
+    ("ektar100", "kodak_ektar_100"),
+    ("gold200", "kodak_gold_200"),
+    ("pro400h", "fujifilm_pro_400h"),
+    ("velvia100", "fujifilm_velvia_100"),
+    ("provia100f", "fujifilm_provia_100f"),
+    ("kodachrome64", "kodak_kodachrome_64"),
+    # on the shelf only from spektrafilm (2026-12-13): spektrafilm's other camera films
+    ("portra800p1", "kodak_portra_800_push1"),
+    ("portra800p2", "kodak_portra_800_push2"),
+    ("ultramax400", "kodak_ultramax_400"),
+    ("c200", "fujifilm_c200"),
+    ("xtra400", "fujifilm_xtra_400"),
+    ("e100", "kodak_ektachrome_100"),
+    ("vision50d", "kodak_vision3_50d"),
+    ("vision200t", "kodak_vision3_200t"),
+    ("vision250d", "kodak_vision3_250d"),
+    ("vision500t", "kodak_vision3_500t"),
+    ("verita200d", "kodak_verita_200d"),
 ]
-KEYS = [k for k, *_ in STOCKS]
+
+
+def _film(name, iso, kind, short, balance=5500, halation=None):
+    """A film stock that is on the shelf only because spektrafilm has it: its colour is the table, so the look's
+    own colour (what the darkroom mixes when there is no table) is a plain print, as filmluts.py gives its stocks.
+    Grain by box speed, as filmluts.grain_for, for any speed; the glow as there, fainter on a cine negative, whose
+    rem-jet backing stops most of it."""
+    import math
+    steps = math.log2(iso / 25)
+    amount = 0.006 + 0.0045 * steps
+    f = dict(name=name, iso=iso, kind=kind, short=short, balance=balance, ev=0.0, sat=1.0,
+             contrast=(0.18, 0.18, 0.18), pivot=(0.0, 0.0, 0.0), black=(0.03,) * 3, white=(0.96,) * 3,
+             halation=0.01, hal_thr=0.93, grain=round(amount, 4), grain_size=round(0.7 + 0.11 * steps, 2), soft=0.7)
+    if kind == "slide":
+        f.update(slide=True, contrast=(0.22,) * 3, black=(0.015,) * 3, white=(0.98,) * 3, halation=0.01, soft=0.5,
+                 grain=round(amount * 0.7, 4))
+    if kind == "cine":
+        f.update(halation=0.01, process="ECN-2")
+    if halation is not None:
+        f.update(halation=halation)
+    return f
+
+
+# The film stocks above that films.py takes from here. A pushed Portra 800 is the film shot at 1600 or 3200 and
+# developed longer: spektrafilm has it as its own profile, and the shelf has it as its own film stock at that speed.
+FILMS = {
+    "portra800p1": _film("Kodak Portra 800 Push 1", 1600, "neg", "Portra800P1"),
+    "portra800p2": _film("Kodak Portra 800 Push 2", 3200, "neg", "Portra800P2"),
+    "ultramax400": _film("Kodak UltraMax 400", 400, "neg", "UltraMax400"),
+    "c200": _film("Fujifilm C200", 200, "neg", "C200"),
+    "xtra400": _film("Fujifilm X-TRA 400", 400, "neg", "XTRA400"),
+    "e100": _film("Kodak Ektachrome E100", 100, "slide", "E100"),
+    "vision50d": _film("Kodak Vision3 50D", 50, "cine", "Vision3-50D"),
+    "vision200t": _film("Kodak Vision3 200T", 200, "cine", "Vision3-200T", balance=3200),
+    "vision250d": _film("Kodak Vision3 250D", 250, "cine", "Vision3-250D"),
+    "vision500t": _film("Kodak Vision3 500T", 500, "cine", "Vision3-500T", balance=3200),
+    "verita200d": _film("Kodak Verita 200D", 200, "cine", "Verita200D"),
+}
+KEYS = [k for k, _ in STOCKS]
 GRID = 33
 
 
@@ -137,7 +195,9 @@ def render():
     grid = lut.decode(np.stack([r, gg, b], -1).reshape(-1, 3), "cineon").reshape(GRID * GRID, GRID, 3)
     DIR.mkdir(exist_ok=True)
     log = []
-    for key, profile, ev in STOCKS:
+    from films import FILMS as ALL
+    for key, profile in STOCKS:
+        ev = EXPOSURE["positive" if profile in positives else "negative"] - ALL[key].get("ev", 0.0)
         rgb = _render(profile, grid, ev).reshape(-1, 3)
         path(key).write_bytes((rgb * 255 + 0.5).astype(np.uint8).tobytes())
         how = "scanned as it is" if profile in positives else f"printed on {PAPER}"
@@ -156,8 +216,10 @@ Modified by the M-Film project, https://github.com/HNGSeries/mfilm-canon-film-si
 Each .tab here is spektrafilm's rendering, at commit {commit}, of one film profile, sampled at
 33 x 33 x 33 points over Cineon code (linear sRGB in, sRGB out, 8 bits), with spektrafilm's lut_mode:
 no spatial effects, nothing random. A negative is printed on Kodak Portra Endura and the print scanned;
-a slide film is scanned as it is. The exposure is M-Film's: grey at 0.11 prints as bright as the film
-stock's earlier table printed it. M-Film puts each one, behind an 8-byte header, in the film stock's
+a slide film is scanned as it is. The exposure is set so that, with the film stock's own offset in the
+darkroom, a frame reaches spektrafilm as spektrafilm's own metering would bring it (a negative {neg:+.3f} EV
+against the darkroom's key, a slide {pos:+.3f} EV); the number after each table below is what is rendered
+into it. M-Film puts each one, behind an 8-byte header, in the film stock's
 LOOKnn.LUT (ml-dev/filmos/tools/gentables.py; TABLES.txt marks them "spektrafilm").
 
 {log}
@@ -166,7 +228,7 @@ LOOKnn.LUT (ml-dev/filmos/tools/gentables.py; TABLES.txt marks them "spektrafilm
 
 def write_notes(log):
     """CHANGELOG.txt (what was changed, as the licence asks) and spektra.sha256."""
-    (DIR / "CHANGELOG.txt").write_text(CHANGES.format(repo=REPO, commit=COMMIT, log="\n".join(log)), encoding="utf-8")
+    (DIR / "CHANGELOG.txt").write_text(CHANGES.format(repo=REPO, commit=COMMIT, log="\n".join(log), neg=EXPOSURE["negative"], pos=EXPOSURE["positive"]), encoding="utf-8")
     lines = ["# SHA-256 of each table rendered from spektrafilm (spektra.py writes it; tools/gentables.py checks it)"]
     lines += [f"{hashlib.sha256(path(k).read_bytes()).hexdigest()}  {path(k).name}" for k in KEYS]
     SUMS.write_text("\n".join(lines) + "\n", encoding="ascii")
@@ -174,7 +236,7 @@ def write_notes(log):
 
 def _positives():
     from spektrafilm import init_params
-    return {p for _, p, _ in STOCKS if init_params(film_profile=p, print_profile=PAPER).film.is_positive}
+    return {p for _, p in STOCKS if init_params(film_profile=p, print_profile=PAPER).film.is_positive}
 
 
 def main():

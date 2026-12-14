@@ -40,10 +40,10 @@
 การเข้าและออกจากเมนูเปลี่ยนหน้าทันที ไม่มีการเลื่อนซ้าย-ขวา ส่วนการเปลี่ยนระหว่างชั้นวาง ห้องมืด และหน้า Prints
 เป็นเฟดสั้น ๆ 320 ms ปิดได้ที่ Settings > Advanced > Page fade (ปิดแล้วทุกหน้าเปลี่ยนทันที และไม่ต้องจองหน่วยความจำ 345 KB ของเฟด)
 
-### ฟิล์ม 68 ตัว บน 4 ชั้น
+### ฟิล์ม 79 ตัว บน 4 ชั้น
 
 <!-- film-states:start -->
-**ยังไม่มี film stock ใดใน 68 แบบที่วัดเทียบกับฟิล์มจริงแล้ว** 65 แบบเป็นลุค "ในสไตล์ของ" ฟิล์มนั้น และยังไม่ได้วัด 2 แบบ (Kodak HIE Infrared, Rollei Infrared 400) เป็นภาพจำลองความรู้สึกของฟิล์มอินฟราเรด เพราะ Canon ที่ยังมีฟิลเตอร์อินฟราเรดอยู่บันทึกสิ่งที่ฟิล์มแบบนั้นบันทึกไม่ได้ และ 1 แบบ (CineStill 400T) เป็นลุคของ M-Film เอง ไม่ได้แทนฟิล์มจริงตัวใด film stock จะนับว่าวัดแล้วเมื่อสีและโทนอยู่ใน pass mark ของสแกนจากแล็บของฟิล์มจริงม้วนหนึ่ง ที่ถ่ายคู่กับ Canon: [วิธีที่ film stock จะนับว่าวัดแล้ว](paired-shot.th.md) · [สถานะของ film stock ทุกตัว](../FILMS.md)
+**ยังไม่มี film stock ใดใน 79 แบบที่วัดเทียบกับฟิล์มจริงแล้ว** 76 แบบเป็นลุค "ในสไตล์ของ" ฟิล์มนั้น และยังไม่ได้วัด 2 แบบ (Kodak HIE Infrared, Rollei Infrared 400) เป็นภาพจำลองความรู้สึกของฟิล์มอินฟราเรด เพราะ Canon ที่ยังมีฟิลเตอร์อินฟราเรดอยู่บันทึกสิ่งที่ฟิล์มแบบนั้นบันทึกไม่ได้ และ 1 แบบ (CineStill 400T) เป็นลุคของ M-Film เอง ไม่ได้แทนฟิล์มจริงตัวใด film stock จะนับว่าวัดแล้วเมื่อสีและโทนอยู่ใน pass mark ของสแกนจากแล็บของฟิล์มจริงม้วนหนึ่ง ที่ถ่ายคู่กับ Canon: [วิธีที่ film stock จะนับว่าวัดแล้ว](paired-shot.th.md) · [สถานะของ film stock ทุกตัว](../FILMS.md)
 <!-- film-states:end -->
 
 - ชั้นวางแยกตามชนิด: COLOUR (เนกาทีฟสี), SLIDE (สไลด์และ cross-process), B&W, CINE
@@ -54,7 +54,8 @@
   สีมาจากโมเดลฟิล์มของ M-Film (`ml-dev/films/films.py`) อีก 59 ตัวมาจากตารางของ [Pat David](https://patdavid.net) (CC BY-SA 4.0) ผ่าน G'MIC และ [Film-Luts](https://github.com/YahiaAngelo/Film-Luts)
   (Portra NC/VC/UC, Kodachrome 25/200, Ektachrome, Acros, T-MAX, Delta ฯลฯ)
   ยกเว้น 9 ตัวที่สีมาจาก [spektrafilm](https://github.com/andreavolpato/spektrafilm) (CC BY-SA 4.0): Portra 160, 400, 800, Ektar 100, Gold 200, Kodachrome 64,
-  Pro 400H, Velvia 100, Provia 100F (`ml-dev/films/spektra.py`)
+  Pro 400H, Velvia 100, Provia 100F (`ml-dev/films/spektra.py`) และอีก 11 ตัวที่มีบนชั้นเพราะ spektrafilm มีข้อมูล:
+  Portra 800 push 1 และ push 2, UltraMax 400, C200, X-TRA 400, Ektachrome E100, Vision3 50D, 200T, 250D, 500T, Verita 200D
   และ CineStill 400T จาก LUT ส่วนตัว (`ml-dev/films/luts/cinestill400t.slog3.cube`)
 - ข้อมูลฟิล์มเหล่านี้อยู่ในไฟล์ `ML/DATA/FOSFILMS.BIN` บนการ์ด (ไม่ได้อยู่ใน autoexec.bin
   ที่ต้องเล็ก) ฉลากกลักวาดจากส่วนประกอบตามยี่ห้อ (`ml-dev/filmos/tools/catalog.py`)
@@ -285,7 +286,7 @@ make out/devtest && ./out/devtest -f portra400 IMG_0001.CR2 out.BMP out.ppm   # 
 - `films.py` ค่าของฟิล์มแต่ละตัว ตั้งด้วยสายตา ยังไม่ได้วัดเทียบกับฟิล์มจริง
 - `filmluts.py` ฟิล์ม 59 ตัวที่สีมาจาก Film-Luts, `getluts.py` ดาวน์โหลด LUT เหล่านั้นไว้ที่
   `luts/filmluts/` (ไม่ได้เก็บใน git) ตอน build กล้องจะอบเป็นตารางสีลงการ์ด
-- `spektra.py` ฟิล์ม 9 ตัวที่สีมาจาก spektrafilm: render ครั้งเดียวบนคอม (ต้องมี spektrafilm และ Python 3.13)
+- `spektra.py` ฟิล์ม 20 ตัวที่สีมาจาก spektrafilm: render ครั้งเดียวบนคอม (ต้องมี spektrafilm และ Python 3.13)
   ได้ตารางเก็บไว้ใน git ที่ `spektra/` พร้อม SHA-256 ใน `spektra.sha256` ตอน build ไม่ต้องใช้ spektrafilm
 - `lut.py` อ่านและใช้ไฟล์ `.cube` (`python lut.py info ไฟล์.cube` ดูว่าใน LUT มีอะไร)
 - CineStill 400T ใช้ LUT ส่วนตัว: วางไว้ที่ `luts/cinestill400t.slog3.cube`
