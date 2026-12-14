@@ -4,6 +4,20 @@ The camera side, version by version. The files for each are in the
 [releases](https://github.com/HNGSeries/mfilm-canon-film-simulation/releases); Darkrooms has
 [its own](https://github.com/HNGSeries/Darkrooms-app/releases). [ภาษาไทย](CHANGELOG.th.md)
 
+## 0.2.7
+
+- **Develop a roll again** ([#262](../../pull/262)): on a developed roll in the darkroom, RIGHT asks
+  "Develop roll 008 again?" and SET clears its prints and develops it anew from the RAWs, with the date stamp,
+  print size and settings as they are now. Turn the date stamp on afterwards, and the roll comes out dated.
+- **Settings > Film ISO** ([#262](../../pull/262)): **Free**, as before, sets the camera to the film's ISO when a
+  roll goes in, then lets you turn it. **Locked** keeps it there while the roll is in: turn the dial, and a second
+  later it goes back, with "ISO locked to the film: 400". Not tried on a camera yet.
+- **The date stamp is white on a black and white film** ([#262](../../pull/262)), orange as before on colour.
+- **The Support page names M-Film's accounts** ([#262](../../pull/262)) under the code: Instagram and Threads
+  @mfilm.official, X @mfilm_official, from `ml-dev/donate.txt` (`follow Name @handle`).
+
+The colour tables are 0.2.6's; only the date stamp on a black and white film prints differently.
+
 ## 0.2.6
 
 - **Nine film stocks take their colour from spektrafilm at spektrafilm's own exposure**
