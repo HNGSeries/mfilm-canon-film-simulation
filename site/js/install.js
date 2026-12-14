@@ -144,12 +144,78 @@ const AV_HOME = new Set(['1300D.110']);
 const setupOf = (c) => (c.platform === EOS_M2 ? 'm2' : USB_INSTALL.has(c.platform) ? 'usb' : 'fir');
 let setup = 'fir';
 
+
+// Sony a5000 (M-Film Sony, beta): installed over USB by a small program (HNGSeries/mfilm-sony-film-simulation,
+// installer/), served from the "sony-installer" pre-release of this repository. install.html's #ig-sony.
+const SONY = 'sony.a5000';
+addStrings({
+  en: {
+    'sy.name': 'Sony a5000 (beta)',
+    'sy.1.t': 'Download the installer for your computer',
+    'sy.1.d': 'A small program, nothing to install: unzip it and it\'s ready. M-Film for Sony is inside.',
+    'sy.win': 'Windows', 'sy.macm': 'Mac with Apple chip (M1 and later)', 'sy.maci': 'Mac with Intel chip',
+    'sy.1.tip': 'Windows 10 or 11, or macOS 11 or later. Not sure which Mac? Apple menu → About This Mac → Chip.',
+    'sy.2.t': 'Set the camera\'s USB mode',
+    'sy.3.t': 'Open the installer, then plug in the camera',
+    'sy.3.d': 'Connect the camera with a USB cable and wait. The installer finds it and puts M-Film on it by itself, in about a minute, until it says <b>Done!</b> in green.',
+    'sy.3.win': 'First time on Windows: if it says "Windows protected your PC", press More info → Run anyway.',
+    'sy.3.mac': 'First time on a Mac: if it says it can\'t be opened, go to System Settings → Privacy &amp; Security, scroll down and press Open Anyway.',
+    'sy.4.t': 'Unplug: M-Film is in the camera\'s apps',
+    'sy.h.1.q': 'It says "No camera yet"',
+    'sy.h.1.a': 'Check that the camera is on and USB Connection is MTP. Use a cable that carries data (some only charge), plugged straight into the computer, not through a hub. On a Mac, quit Photos and Image Capture first.',
+    'sy.h.2.q': 'The install didn\'t finish',
+    'sy.h.2.a': 'Unplug the camera, plug it back in and press Try again. Still stuck? Press Copy log and send it to us on GitHub.',
+    'sy.h.3.q': 'Which cameras?',
+    'sy.h.3.a': 'The Sony a5000 is the one M-Film for Sony is made and tested on. It\'s a beta.',
+    'sy.lede': 'No card to copy: a small program puts M-Film on the camera over USB. About 2 minutes.',
+  },
+  th: {
+    'sy.name': 'Sony a5000 (beta)',
+    'sy.1.t': 'ดาวน์โหลดโปรแกรมติดตั้งสำหรับคอมของคุณ',
+    'sy.1.d': 'โปรแกรมเล็กๆ ไม่ต้องติดตั้ง แตก zip แล้วใช้ได้เลย มี M-Film สำหรับ Sony อยู่ในตัว',
+    'sy.win': 'Windows', 'sy.macm': 'Mac ชิป Apple (M1 ขึ้นไป)', 'sy.maci': 'Mac ชิป Intel',
+    'sy.1.tip': 'Windows 10 หรือ 11 หรือ macOS 11 ขึ้นไป ไม่แน่ใจว่า Mac แบบไหน? เมนู Apple → About This Mac → Chip',
+    'sy.2.t': 'ตั้งโหมด USB ของกล้อง',
+    'sy.3.t': 'เปิดโปรแกรม แล้วเสียบกล้อง',
+    'sy.3.d': 'ต่อกล้องเข้าคอมด้วยสาย USB แล้วรอ โปรแกรมจะหากล้องเจอและลง M-Film ให้เอง ราว 1 นาที จนขึ้น <b>Done!</b> สีเขียว',
+    'sy.3.win': 'เปิดครั้งแรกบน Windows: ถ้าขึ้น "Windows protected your PC" กด More info → Run anyway',
+    'sy.3.mac': 'เปิดครั้งแรกบน Mac: ถ้าขึ้นว่าเปิดไม่ได้ ไปที่ System Settings → Privacy &amp; Security เลื่อนลงล่าง แล้วกด Open Anyway',
+    'sy.4.t': 'ถอดสาย: M-Film อยู่ในแอปของกล้อง',
+    'sy.h.1.q': 'ขึ้นว่า "No camera yet"',
+    'sy.h.1.a': 'เช็กว่าเปิดกล้องแล้ว และ USB Connection เป็น MTP ใช้สายที่ส่งข้อมูลได้ (บางเส้นชาร์จได้อย่างเดียว) เสียบตรงเข้าคอม ไม่ผ่าน hub ถ้าใช้ Mac ให้ปิด Photos และ Image Capture ก่อน',
+    'sy.h.2.q': 'ติดตั้งไม่เสร็จ',
+    'sy.h.2.a': 'ถอดสาย เสียบใหม่ แล้วกด Try again ถ้ายังไม่ได้ กด Copy log แล้วส่งมาทาง GitHub',
+    'sy.h.3.q': 'ใช้กับกล้องรุ่นไหนได้บ้าง?',
+    'sy.h.3.a': 'M-Film สำหรับ Sony ทำและทดสอบบน Sony a5000 ตอนนี้เป็นเวอร์ชัน beta',
+    'sy.lede': 'ไม่ต้องก๊อปไฟล์ลงการ์ด โปรแกรมเล็กๆ จะลง M-Film ให้กล้องผ่านสาย USB ราว 2 นาที',
+  },
+});
+const isMac = /Mac/i.test(navigator.userAgentData?.platform || navigator.platform || navigator.userAgent);
+const isWin = /Win/i.test(navigator.userAgentData?.platform || navigator.platform || navigator.userAgent);
+for (const a of document.querySelectorAll('.sy-dl [data-os]')) {
+  if ((a.dataset.os === 'mac' && isMac) || (a.dataset.os === 'win' && isWin)) a.classList.add('mine');
+}
+// the Canon guide's parts, hidden while Sony is picked
+const CANON_ONLY = ['.ig-need', '#ig-progress', '.ig-steps:not(.sony-steps)', 'main > .ig-help', '#ig-status'];
+const ledeCanon = document.querySelector('.ig-head .lede').innerHTML;
+function sony(on) {
+  for (const q of CANON_ONLY) for (const el of document.querySelectorAll(q)) el.hidden = on;
+  document.getElementById('ig-sony').hidden = !on;
+  document.querySelector('.ig-head .lede').innerHTML = on ? T('sy.lede') : T('ig.d') !== 'ig.d' ? T('ig.d') : ledeCanon;
+}
+
 const sel = document.getElementById('ig-camera');
 let cams = [];
 let camRelease = null;
 latestRelease((t) => /^v\d/.test(t)).then((r) => { camRelease = r; if (cams.length) show(); });
 
 function show() {
+  if (sel.value === SONY) {
+    sony(true);
+    try { localStorage.setItem('mfilm.camera', SONY); } catch {}
+    return;
+  }
+  sony(false);
   const c = cams.find((x) => x.platform === sel.value) || cams[0];
   if (!c) return;
   document.getElementById('ig-fw').textContent = c.firmware;
@@ -199,6 +265,7 @@ function shutter(li, forward) {
 }
 
 function form(scroll) {
+  if (sel.value === SONY) { sony(true); return; }
   const i = at();
   steps.forEach((li, k) => { li.hidden = k !== i; });
   if (scroll && i !== was) shutter(steps[i], i > was);
@@ -235,7 +302,8 @@ fetch('fos/cameras.json').then((r) => r.json()).then((j) => {
   cams = j.cameras;
   let want = new URLSearchParams(location.search).get('camera');
   try { want = want || localStorage.getItem('mfilm.camera'); } catch {}
-  sel.innerHTML = cams.map((c) => `<option value="${c.platform}">${c.name}</option>`).join('');
-  if (cams.some((c) => c.platform === want)) sel.value = want;
+  sel.innerHTML = `<optgroup label="Canon">${cams.map((c) => `<option value="${c.platform}">${c.name}</option>`).join('')}</optgroup>`
+    + `<optgroup label="Sony"><option value="${SONY}">${T('sy.name')}</option></optgroup>`;
+  if (cams.some((c) => c.platform === want) || want === SONY) sel.value = want;
   show(); form(false);
 }).catch(() => {});

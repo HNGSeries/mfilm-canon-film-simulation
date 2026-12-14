@@ -482,6 +482,13 @@ footer { margin-top: 140px; padding: 56px var(--gut) 40px; border-top: 1px solid
 #ig-dl code { font-size: 13px; opacity: .75; margin-left: 4px; }
 
 .ig-help { margin-top: 120px; }
+
+/* Sony: a few steps, all shown, and the installer for each computer */
+.sony-steps { margin-top: 48px; }
+.sy-dl { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0 16px; }
+.sy-dl .btn:not(.mine) { background: transparent; color: var(--ink); border-color: var(--line2); }
+.sy-dl .btn:not(.mine):hover { border-color: var(--ink); }
+.ig-sony .ig-help { margin-top: 64px; }
 .ig-help h2 { font-size: 30px; }
 
 /* ---------------------------------------------------------------- install onto the card from this page */

@@ -181,6 +181,47 @@
       <p data-setup="m2" hidden data-i18n="ig.h.5m.a">Delete autoexec.bin and the ML folder from the card, then copy back what was on it before M-Film, which you kept in step 4. Don't format the card: it has to keep its boot flags, and M-Film's zip has no ML-SETUP.FIR to put them back, or to remove the camera's boot flag. No one has tried mlinstall on an M2 yet.</p></details>
     <p class="muted" data-i18n="ig.h.more">Still stuck? <a class="link" href="https://github.com/HNGSeries/mfilm-canon-film-simulation/issues/new/choose">Ask on GitHub</a>, with your camera and its firmware.</p>
   </section>
+
+  <!-- Sony a5000 (M-Film Sony, beta): no card to copy; a small program installs the app over USB.
+       Shown by js/install.js when the camera picker says Sony; the Canon guide above is hidden then. -->
+  <section class="ig-sony" id="ig-sony" hidden>
+    <ol class="ig-steps sony-steps">
+      <li>
+        <h3 data-i18n="sy.1.t">Download the installer for your computer</h3>
+        <p data-i18n="sy.1.d">A small program, nothing to install: unzip it and it's ready. M-Film for Sony is inside.</p>
+        <div class="sy-dl">
+          <a class="btn" data-os="win" href="https://github.com/HNGSeries/mfilm-canon-film-simulation/releases/download/sony-installer/MFilm-Sony-Installer-Windows.zip"><span data-i18n="sy.win">Windows</span></a>
+          <a class="btn" data-os="mac" href="https://github.com/HNGSeries/mfilm-canon-film-simulation/releases/download/sony-installer/MFilm-Sony-Installer-Mac-Apple-Silicon.zip"><span data-i18n="sy.macm">Mac with Apple chip (M1 and later)</span></a>
+          <a class="btn" data-os="mac" href="https://github.com/HNGSeries/mfilm-canon-film-simulation/releases/download/sony-installer/MFilm-Sony-Installer-Mac-Intel.zip"><span data-i18n="sy.maci">Mac with Intel chip</span></a>
+        </div>
+        <p class="tip" data-i18n="sy.1.tip">Windows 10 or 11, or macOS 11 or later. Not sure which Mac? Apple menu → About This Mac → Chip.</p>
+      </li>
+      <li>
+        <h3 data-i18n="sy.2.t">Set the camera's USB mode</h3>
+        <div class="path"><span>MENU</span><i>→</i><span>Setup</span><i>→</i><span>USB Connection</span><i>→</i><span>MTP</span></div>
+      </li>
+      <li>
+        <h3 data-i18n="sy.3.t">Open the installer, then plug in the camera</h3>
+        <p data-i18n="sy.3.d">Connect the camera with a USB cable and wait. The installer finds it and puts M-Film on it by itself, in about a minute, until it says <b>Done!</b> in green.</p>
+        <p class="tip" data-i18n="sy.3.win">First time on Windows: if it says "Windows protected your PC", press More info → Run anyway.</p>
+        <p class="tip" data-i18n="sy.3.mac">First time on a Mac: if it says it can't be opened, go to System Settings → Privacy &amp; Security, scroll down and press Open Anyway.</p>
+      </li>
+      <li>
+        <h3 data-i18n="sy.4.t">Unplug: M-Film is in the camera's apps</h3>
+        <div class="path"><span>MENU</span><i>→</i><span>Application List</span><i>→</i><span>Mfilm</span></div>
+      </li>
+    </ol>
+    <section class="ig-help faq">
+      <h2 data-i18n="ig.h.t">If something goes wrong</h2>
+      <details><summary data-i18n="sy.h.1.q">It says "No camera yet"</summary>
+        <p data-i18n="sy.h.1.a">Check that the camera is on and USB Connection is MTP. Use a cable that carries data (some only charge), plugged straight into the computer, not through a hub. On a Mac, quit Photos and Image Capture first.</p></details>
+      <details><summary data-i18n="sy.h.2.q">The install didn't finish</summary>
+        <p data-i18n="sy.h.2.a">Unplug the camera, plug it back in and press Try again. Still stuck? Press Copy log and send it to us on GitHub.</p></details>
+      <details><summary data-i18n="sy.h.3.q">Which cameras?</summary>
+        <p data-i18n="sy.h.3.a">The Sony a5000 is the one M-Film for Sony is made and tested on. It's a beta.</p></details>
+      <p class="muted" data-i18n="ig.h.more">Still stuck? <a class="link" href="https://github.com/HNGSeries/mfilm-canon-film-simulation/issues/new/choose">Ask on GitHub</a>, with your camera and its firmware.</p>
+    </section>
+  </section>
 </main>
 
 <footer>
