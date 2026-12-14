@@ -73,6 +73,10 @@ the frame will get: with a slow film, or an adapted lens stopped down, it can be
 
 ### New in 0.2
 
+**0.2.6** brings the spektrafilm look: nine film stocks at spektrafilm's own exposure, eleven more from it (79 on
+the shelf, with Vision3 and Verita cine film), and a faint glow round highlights on every film
+([what's new](CHANGELOG.md#026)).
+
 **0.2.5** draws the grain as Darkrooms does, each film stock in its own clumps, so prints won't match the ones
 0.2.4 developed. A damaged RAW stops the darkroom with a reason instead of hanging it, the EOS M2 and the 1200D
 come in for testers, and a zip is named for its camera, firmware and version
