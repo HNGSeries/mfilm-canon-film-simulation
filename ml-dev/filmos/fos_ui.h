@@ -157,4 +157,9 @@ void ui_cans_free();
 extern int ui_cans_ms;              /* time spent drawing canisters, for the frame stats */
 void ui_cans_exposures(int exposures);
 
+/* the starred films (FS_FAV, FS_FAV2), fos_shelf.c: the list, in the order starred, and a star put on
+ * or taken off (1 starred, 0 unstarred, -1 not: FOS_NFAV are already) */
+int fos_fav_list(int *out);
+int fos_fav_toggle(int film);
+
 #endif
