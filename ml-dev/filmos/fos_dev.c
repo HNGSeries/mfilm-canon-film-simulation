@@ -3057,7 +3057,8 @@ static void make_thumb(struct fos_dev *d)
 /* ---- the date stamp */
 
 /* The date as a compact camera's data back burns it into the corner of the
- * frame: '26 10 22 in orange seven-segment figures. Its mask at scale s (a
+ * frame: '26 10 22 in orange seven-segment figures; white on a black and
+ * white film, which has no orange to show (as M-Film for Sony prints it). Its mask at scale s (a
  * figure is 6 s wide and 11 s high), w x h, or NULL without a date. */
 static uint8_t *stamp_mask(const char *when, int s, int *w, int *h)
 {
@@ -3099,14 +3100,19 @@ static uint8_t *stamp_mask(const char *when, int s, int *w, int *h)
 
 /* the stamp onto row y of a picture pw x ph, its pixels at rgb: bottom
  * right, in from the edges by a twentieth of the shorter side */
-static void stamp_row(const uint8_t *mask, int mw, int mh, uint8_t *rgb, int pw, int ph, int y)
+static void stamp_row(const uint8_t *mask, int mw, int mh, uint8_t *rgb, int pw, int ph, int y, int mono)
 {
     int margin = (pw < ph ? pw : ph) / 20;
     int x0 = pw - margin - mw, y0 = ph - margin - mh;
     if (!mask || y < y0 || y >= y0 + mh || x0 < 0) return;
     const uint8_t *m = mask + (y - y0) * mw;
     for (int x = 0; x < mw; x++)
-        if (m[x]) { uint8_t *p = rgb + 3 * (x0 + x); p[0] = 255; p[1] = 142; p[2] = 44; }
+        if (m[x])
+        {
+            uint8_t *p = rgb + 3 * (x0 + x);
+            if (mono) p[0] = p[1] = p[2] = 245;
+            else { p[0] = 255; p[1] = 142; p[2] = 44; }
+        }
 }
 
 static int stamp_scale(int pw, int ph)
@@ -3236,7 +3242,7 @@ static __attribute__((noinline)) void big_finish(struct fos_dev *d, int y, uint8
     grain_taps(c, &q3, &q2, &q1, &q0);
     int grain = grain_strength(L->grain, bw, grain_half_w(d->crop_w, d->crop_h, d->rows_axis_x), q3, q2, q1, q0);
     if (grain) finish_grain(rgb, bw, bw, d->seed, grain, L->mono, 0, y, q3, q2, q1, q0);
-    stamp_row(d->smask[1], d->sm_w[1], d->sm_h[1], rgb, bw, d->bh, y);
+    stamp_row(d->smask[1], d->sm_w[1], d->sm_h[1], rgb, bw, d->bh, y, L->mono);
 }
 
 /* its next rows, to the JPEG and the zoom file */
@@ -3409,7 +3415,7 @@ static int dev_step(struct fos_dev *d, int budget_ms)
                         int pw = d->rows_axis_x ? d->ow : W, px0 = d->rows_axis_x ? d->ox0 : 0;
                         d->smask[0] = stamp_mask(d->when, stamp_scale(pw, H), &d->sm_w[0], &d->sm_h[0]);
                         for (int y = 0; y < H; y++)
-                            stamp_row(d->smask[0], d->sm_w[0], d->sm_h[0], d->rgb + 3 * (y * W + px0), pw, H, y);
+                            stamp_row(d->smask[0], d->sm_w[0], d->sm_h[0], d->rgb + 3 * (y * W + px0), pw, H, y, d->look->mono);
                     }
                     make_thumb(d);
                     fos_port_free(d->sums); d->sums = 0; d->lin = 0;

@@ -364,6 +364,7 @@ struct item
 static const char *const apkey_choices[] = { "Dial in Av", "Up / Down", "Menu only" };
 static const char *const start_choices[] = { "Off", "When no film", "Always" };
 static const char *const mode_choices[] = { "Basic", "Realistic" };
+static const char *const iso_choices[] = { "Free", "Locked" };
 static const char *const flip_choices[] = { "Auto", "Normal", "Upside down", "Mirrored" };
 static const char *const size_choices[] = { "Small", "Medium", "Large" };
 
@@ -374,6 +375,7 @@ static const struct item settings_items[] =
     { "Print size", IT_CHOICE, FS_SIZE, size_choices, FOS_SIZES, "How big the darkroom develops. Bigger prints zoom in further and take longer." },
     { "Date stamp", IT_TOGGLE, FS_STAMP, 0, 0, "The day it was shot in the corner of each print, like a compact's data back." },
     { "Film mode", IT_CHOICE, FS_MODE, mode_choices, 2, "Basic: a finished roll goes straight to the darkroom. Realistic: rewind it first." },
+    { "Film ISO", IT_CHOICE, FS_ISO_LOCK, iso_choices, 2, "Locked: the ISO stays at the film's while a roll is in. Free: turn it as you like." },
     { "Manual lens", IT_PAGE, PAGE_LENS, 0, 0, "The aperture of an adapted lens, which the camera can't read." },
     { "Advanced", IT_PAGE, PAGE_ADVANCED, 0, 0, "LEDs, wind lever, start up, screen colour, the debug log." },
     { "Canon menu", IT_ACTION, FA_CANON_MENU, 0, 0, "Leave and open the camera's own menu (format card, RAW...)." },
@@ -820,6 +822,19 @@ static void preview_mode()
     preview_caption("FILM MODE");
 }
 
+static void preview_iso()
+{
+    int cx = PV_X + PV_W / 2, locked = fos_port_get(FS_ISO_LOCK) == 1;
+    char b[24];
+    if (ui_roll.loaded) snprintf(b, sizeof(b), "ISO %d", fos_films[fos_clamp(ui_roll.film, 0, fos_nfilms - 1)].box_iso);
+    else snprintf(b, sizeof(b), "ISO 400");
+    fos_text_c(cv, &fos_font_xl, cx, PV_Y + 100, b, locked ? C_ACCENT : C_TEXT, OPAQUE, 0);
+    fos_text_c(cv, &fos_font_xs, cx, PV_Y + 130, locked ? "LOCKED" : "FREE", C_TEXT3, OPAQUE, 48);
+    fos_text_cfit(cv, &fos_font_sm, cx, PV_Y + 166, locked ? "A film has one speed: turn" : "Loading a roll sets the film's ISO;", C_TEXT2, OPAQUE, 0, FOS_BIG(FOS_W, PV_W - 16));
+    fos_text_cfit(cv, &fos_font_sm, cx, PV_Y + 188, locked ? "the dial and it comes back." : "the dial changes it after that.", C_TEXT2, OPAQUE, 0, FOS_BIG(FOS_W, PV_W - 16));
+    preview_caption("FILM ISO");
+}
+
 static void preview_lens()
 {
     int cx = PV_X + PV_W / 2, cy = PV_Y + 90;
@@ -1129,6 +1144,7 @@ void page_draw()
         else if (st == FS_SIZE) preview_size();
         else if (st == FS_STAMP) preview_stamp();
         else if (st == FS_MODE) preview_mode();
+        else if (st == FS_ISO_LOCK) preview_iso();
         else if (it->setting == -3 && it->kind == IT_INFO) preview_support();
         else if (st == VS_FINDER || st == FS_EXPSIM || st == FS_LEDS || st == FS_FOCUS || st == FS_WIND || st == FS_HUD_BATT || st == FS_CANON_OFF)
             preview_finder();
