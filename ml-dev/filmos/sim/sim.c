@@ -200,6 +200,8 @@ int  fos_port_get(int s)
 void fos_port_set(int s, int v)
 {
     if (s >= 0 && s < FS_COUNT) settings[s] = v;
+    /* the starred films are written as a pair, the second last: cardtest reads them here */
+    if (s == FS_FAV2) fprintf(stderr, "[%6d ms] favorites 0x%x 0x%x\n", now_ms, settings[FS_FAV], settings[FS_FAV2]);
     if (s == FS_SCR_STD || s == FS_SCR_SAT || s == FS_SCR_WARM || s == FS_SCR_BRIGHT) fos_port_palette();
 }
 
@@ -255,6 +257,9 @@ int main(int argc, char **argv)
     if (getenv("FOS_MODE")) settings[FS_MODE] = atoi(getenv("FOS_MODE"));     /* 1: Realistic */
     /* FOS_RECENT=0x040201: the films loaded last, newest in the low byte, each film + 1 */
     if (getenv("FOS_RECENT")) settings[FS_RECENT] = (int) strtol(getenv("FOS_RECENT"), 0, 0);
+    /* FOS_FAV=0x0603: the starred films, the first in the low byte, each film + 1 (the fifth: FOS_FAV2) */
+    if (getenv("FOS_FAV")) settings[FS_FAV] = (int) strtol(getenv("FOS_FAV"), 0, 0);
+    if (getenv("FOS_FAV2")) settings[FS_FAV2] = (int) strtol(getenv("FOS_FAV2"), 0, 0);
     if (getenv("FOS_HUD_STYLE")) settings[FS_HUD_STYLE] = atoi(getenv("FOS_HUD_STYLE"));
     if (getenv("FOS_SIZE")) settings[FS_SIZE] = atoi(getenv("FOS_SIZE"));
     if (getenv("FOS_STAMP")) settings[FS_STAMP] = atoi(getenv("FOS_STAMP"));
