@@ -1177,6 +1177,12 @@ void fos_port_close(void *f)
     if (f) FIO_CloseFile(f);
 }
 
+/* A DCIM folder holds up to 9999 frames; a folder whose entries go round in
+ * a circle (a card damaged by a power cut) would keep the film OS listing it
+ * for ever, so it stops well past that (#266) */
+#define LIST_MAX 20000
+static int listed_size;
+
 int fos_port_list(const char *dir, int (*fn)(void *ctx, const char *name, int is_dir), void *ctx)
 {
     char path[FIO_MAX_PATH_LENGTH];
@@ -1185,16 +1191,34 @@ int fos_port_list(const char *dir, int (*fn)(void *ctx, const char *name, int is
     struct fio_file file;
     struct fio_dirent *d = FIO_FindFirstEx(path, &file);
     if (IS_ERROR(d)) return -1;
-    int n = 0;
+    int n = 0, seen = 0;
     do
     {
+        if (++seen > LIST_MAX)
+        {
+            dbg("list: %s has more than %d entries, stopped there", dir, LIST_MAX);
+            break;
+        }
         if (file.name[0] == '.') continue;
         n++;
+        listed_size = (file.mode & ATTR_DIRECTORY) ? 0 : (int) file.size;
         if (!fn(ctx, file.name, (file.mode & ATTR_DIRECTORY) != 0)) break;
     }
     while (FIO_FindNextEx(d, &file) == 0);
     FIO_FindClose(d);
     return n;
+}
+
+int fos_port_listed_size()
+{
+    return listed_size;
+}
+
+int fos_port_size(const char *path)
+{
+    uint32_t size = 0;
+    if (!path || !*path || FIO_GetFileSize(path, &size) != 0) return -1;
+    return (int) size;
 }
 
 int fos_port_mkdir(const char *path)
