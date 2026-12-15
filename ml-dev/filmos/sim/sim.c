@@ -202,6 +202,8 @@ void fos_port_set(int s, int v)
     if (s >= 0 && s < FS_COUNT) settings[s] = v;
     /* the starred films are written as a pair, the second last: cardtest reads them here */
     if (s == FS_FAV2) fprintf(stderr, "[%6d ms] favorites 0x%x 0x%x\n", now_ms, settings[FS_FAV], settings[FS_FAV2]);
+    /* the manual lens' aperture and widest stop, as index into fos_fstops: cardtest reads them here (#269) */
+    if (s == FS_FSTOP || s == FS_LENS_WIDE) fprintf(stderr, "[%6d ms] lens: aperture %d widest %d\n", now_ms, settings[FS_FSTOP], settings[FS_LENS_WIDE]);
     if (s == FS_SCR_STD || s == FS_SCR_SAT || s == FS_SCR_WARM || s == FS_SCR_BRIGHT) fos_port_palette();
 }
 
