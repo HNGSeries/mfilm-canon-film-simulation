@@ -39,7 +39,8 @@ import numpy as np
 from PIL import Image, ImageFilter
 
 HERE = Path(__file__).resolve().parent              # ml-dev/filmos/web/photos
-ROOT = HERE.parents[2] / 'site'                     # the website's root: pages and assets
+ROOT = HERE.parents[3] / 'site'                     # the website's root: pages and assets
+assert (ROOT / 'index.html').is_file(), f'not the website root: {ROOT}'
 PSHOT_FILMS = ['portra400', 'gold200', 'ektar100', 'superia400', 'hp5', 'trix400', 'cinestill800t', 'velvia50']
 BIG, SMALL, CMP, PSHOT = (1600, 1200), (480, 360), (1200, 900), (960, 720)
 DARKROOM_SLOTS = {   # slot in the pages: (file in the darkrooms folder, alt text)

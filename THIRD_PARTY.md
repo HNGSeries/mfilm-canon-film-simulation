@@ -18,7 +18,7 @@
   up from a computer with it. `ml-dev/tools/mlinstall.sh` puts it there, each program checked against its SHA-256.
 - **Barlow** font family (SIL Open Font License 1.1): `ml-dev/filmos/fonts/OFL.txt`.
 - **Noto Sans Thai** by the Noto Project Authors (SIL Open Font License 1.1), its Thai subset only, for mfilm.app's Thai text:
-  `site/fonts/noto-sans-thai-thai.woff2`, from Google Fonts; its licence: `site/fonts/OFL-NotoSansThai.txt`.
+  `site/assets/fonts/noto-sans-thai-thai.woff2`, from Google Fonts; its licence: `site/assets/fonts/OFL-NotoSansThai.txt`.
 - **The canister labels** in `ml-dev/filmos/cans/FOSCANS.BIN` are drawn from the canister art of M-Film for Sony
   (HNGSeries/mfilm-sony-film-simulation, `art/canisters`, at commit `ef504855e87a441f942663a215089490313a335f`;
   same project, same owner). Its drawing scripts (GPL-3.0) and fonts (Barlow and Liberation, SIL Open Font
