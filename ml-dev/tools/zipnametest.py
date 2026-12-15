@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The release zips' names (zipname.py), and that the site reads them as it does (site/js/releases.js):
+"""The release zips' names (zipname.py), and that the site reads them as it does (site/assets/js/releases.js):
 
   - every camera CI builds gets mfilm-<model>-<fw>-<version>[_BETA].zip, _BETA exactly on the cameras
     cameras.txt has as testing or issues, and the name reads back as the same platform
@@ -118,10 +118,10 @@ def main():
                            capture_output=True, text=True)
         check("dl.py stops at two zips for one camera", r.returncode != 0 and "two zips for EOSM.202" in r.stderr, True)
 
-    # the page: the same reading, in site/js/releases.js
+    # the page: the same reading, in site/assets/js/releases.js
     node = shutil.which("node")
     if not node:
-        check("node, for site/js/releases.js", "missing", "found")
+        check("node, for site/assets/js/releases.js", "missing", "found")
     else:
         # a release as 0.2.5's will be: the tables and the -nodark builds first, then every camera's zip
         release = ["mfilm-0.2.5-tables.zip", "mfilm-6d-116-0.2.5-nodark.zip",
@@ -133,7 +133,7 @@ def main():
         sys.stdout.write(r.stdout)
         if r.stderr:
             sys.stdout.write(r.stderr)
-        check("site/js/releases.js agrees", r.returncode, 0)
+        check("site/assets/js/releases.js agrees", r.returncode, 0)
 
     print(f"{fails} failed" if fails else "all ok")
     sys.exit(1 if fails else 0)

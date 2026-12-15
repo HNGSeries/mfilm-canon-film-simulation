@@ -1,15 +1,15 @@
 <!doctype html>
-<html lang="en">
+<html lang="th" data-lang="th">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Install M-Film · step by step</title>
-<meta name="description" content="Put M-Film on your Canon, step by step: no experience needed. About 15 minutes.">
-<link rel="icon" href="img/mfilm.png">
-<link rel="stylesheet" href="css/site.css">
-<script type="module" src="js/install.js"></script>
+<title>Install · M-Film</title>
+<link rel="icon" href="assets/img/mfilm.png">
+<link rel="stylesheet" href="assets/css/v2.css?v=26">
+<link rel="stylesheet" href="assets/css/eos-guide.css?v=26">
 </head>
-<body class="guide-page">
+<body data-page="install">
+<!-- icons for the Canon EOS guide (#eos-guide) -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-camera" viewBox="0 0 24 24"><path d="M3 8.5A1.5 1.5 0 0 1 4.5 7h2.8l1.4-2h6.6l1.4 2h2.8A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/><circle cx="12" cy="13" r="3.5"/></symbol>
   <symbol id="i-card" viewBox="0 0 24 24"><path d="M7 3h7.5L19 7.5V20a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M9.5 3v4M12.5 3v4M15.5 4.5V7"/></symbol>
@@ -20,20 +20,26 @@
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
   <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5.5M12 16.5h.01"/></symbol>
 </svg>
+<main>
+  <header class="page-head wrap">
+    <div class="kicker"><span class="label"><span class="en">Install</span><span class="th">ติดตั้ง</span></span></div>
+    <h1><span class="en">Which camera are you installing on?</span><span class="th">จะติดตั้งลงกล้องแบบไหน</span></h1>
+    <p class="lede"><span class="en">Three families, three different systems underneath. Pick yours and you get only its steps.</span>
+      <span class="th">3 ตระกูล ใช้ระบบเบื้องหลังต่างกัน เลือกของคุณ แล้วจะเห็นเฉพาะขั้นตอนของตระกูลนั้น</span></p>
+  </header>
 
-<header class="top">
-  <a class="brand" href="./"><img src="img/mfilm.png" alt="" width="28" height="28"> M·FILM</a>
-  <nav>
-    <a href="./" data-i18n="ig.nav.try">Try it</a>
-    <a href="./#faq" data-i18n="nav.faq">FAQ</a>
-    <button class="lang" type="button" aria-label="ภาษาไทย / English">TH</button>
-    <a class="btn small" id="ig-dl-top" href="./#get" data-i18n="nav.download">Download</a>
-  </nav>
-</header>
+  <section class="wrap">
+    <div class="pick3" id="pick3"></div>
+    <p class="faint small" style="margin-top:14px"><span class="en">Not sure which one you have?</span><span class="th">ไม่แน่ใจว่ากล้องเป็นแบบไหน?</span> <a class="link" href="cameras.html"><span class="en">Find your camera →</span><span class="th">หารุ่นของคุณ →</span></a></p>
+  </section>
 
-<main class="ig">
+  <section class="wrap" id="wizard" style="margin-top:48px;scroll-margin-top:80px"></section>
+
+  <!-- Canon EOS: the step-by-step guide from the old install page, with Install onto the card (Easy Install).
+       app.js shows it for the Canon EOS family; assets/eos/install.js runs it. -->
+  <section class="wrap ig-eos" id="eos-guide" hidden>
   <section class="ig-head">
-    <h1 data-i18n="ig.t">Put M-Film on your camera</h1>
+    <h2 data-i18n="ig.t">Put M-Film on your camera</h2>
     <p class="lede" data-i18n="ig.d">Step by step, no experience needed. About 15 minutes. Nothing in the camera changes for good: take the card out and it is Canon's camera again.</p>
     <label class="picker">
       <span class="picker-label" data-i18n="ig.which">Your camera</span>
@@ -52,7 +58,7 @@
     </ul>
   </section>
 
-  <!-- shown by js/install.js, which turns the steps into a form: one at a time, Next and Back -->
+  <!-- shown by assets/eos/install.js, which turns the steps into a form: one at a time, Next and Back -->
   <div class="ig-progress" id="ig-progress" hidden>
     <span class="ig-count" id="ig-count"></span>
     <div class="ig-dots" id="ig-dots"></div>
@@ -68,7 +74,7 @@
       <p data-i18n="ig.1.d">M-Film is made for one exact version of Canon's software. Turn the camera on and look:</p>
       <div class="path"><span>MENU</span><i>→</i><span class="has-i"><svg class="i" aria-hidden="true"><use href="#i-wrench"/></svg><span data-i18n="ig.1.p1">the last settings tab</span></span><i>→</i><span>Firmware ver.</span></div>
       <div class="need-fw"><span data-i18n="ig.1.must">It must say</span> <b id="ig-fw">2.0.2</b></div>
-      <!-- data-setup: the cameras a part of the guide is for (js/install.js, setupOf) -->
+      <!-- data-setup: the cameras a part of the guide is for (assets/eos/install.js, setupOf) -->
       <p class="tip" data-setup="fir usb" data-i18n="ig.1.tip">Different? Update the camera to exactly that version first, from Canon's support site for your camera. A newer or older one won't work.</p>
       <p class="tip" data-setup="m2" hidden data-i18n="ig.1m.tip">Canon's newest firmware for the M2 is 1.0.4, and M-Film needs 1.0.3: stay on 1.0.3, don't update to 1.0.4.</p>
     </li>
@@ -83,8 +89,8 @@
 
     <li id="s3">
       <h3 data-i18n="ig.3.t">Download the file for your camera</h3>
-      <p data-i18n="ig.3.d">One zip file, about 18 MB. Pay what you want for it, $0 included.</p>
-      <a class="btn" id="ig-dl" href="./#get"><span data-i18n="ig.3.btn">Download</span> <code id="ig-zip">mfilm-eosm-202-&lt;version&gt;.zip</code></a>
+      <p data-i18n="ig.3.d">One zip file, about 18 MB. Free, straight from the release on GitHub.</p>
+      <a class="btn" id="ig-dl" href="faq.html#download" data-dl="eos"><span data-i18n="ig.3.btn">Download</span> <code id="ig-zip">mfilm-eosm-202-&lt;version&gt;.zip</code></a>
       <p class="tip" id="ig-easy-skip" hidden data-i18n="ig.3.easy">You can skip this step in this browser: step 5 downloads M-Film and puts it on the card.</p>
     </li>
 
@@ -105,7 +111,7 @@
 
     <li id="s5">
       <h3 data-i18n="ig.5.t">Copy the files onto the card</h3>
-      <!-- Chrome, Edge and Opera on a computer: the page writes the zip onto the card (js/install.js,
+      <!-- Chrome, Edge and Opera on a computer: the page writes the zip onto the card (assets/eos/easyinstall.js,
            docs/easy-install.md). Everywhere else, and for the EOS M2, this stays hidden and the steps below
            are the way. -->
       <div class="ig-easy" id="ig-easy" hidden>
@@ -159,7 +165,7 @@
       <p data-i18n="ig.7.d">Turn the camera on. After a moment you'll see M-Film's shelf of films. Pick one and press SET: the roll is loaded. Now shoot.</p>
       <p class="tip" id="ig-av" hidden data-i18n="ig.7.av">This camera has no trash button: a short press of Av opens M-Film's home.</p>
       <p class="tip" data-i18n="ig.7.tip">The delete (trash) button opens M-Film's home; PLAY shows the developed prints. Canon's own menu is in M-Film: Home → Settings (INFO on Home goes straight there) → Canon menu.</p>
-      <a class="btn ghost" href="./" data-i18n="ig.7.try">Practise on the camera in your browser first →</a>
+      <a class="btn ghost" href="try.html?cam=eos" data-i18n="ig.7.try">Practise on the camera in your browser first →</a>
     </li>
   </ol>
 
@@ -181,10 +187,13 @@
       <p data-setup="m2" hidden data-i18n="ig.h.5m.a">Delete autoexec.bin and the ML folder from the card, then copy back what was on it before M-Film, which you kept in step 4. Don't format the card: it has to keep its boot flags, and M-Film's zip has no ML-SETUP.FIR to put them back, or to remove the camera's boot flag. No one has tried mlinstall on an M2 yet.</p></details>
     <p class="muted" data-i18n="ig.h.more">Still stuck? <a class="link" href="https://github.com/HNGSeries/mfilm-canon-film-simulation/issues/new/choose">Ask on GitHub</a>, with your camera and its firmware.</p>
   </section>
-</main>
+  </section>
 
-<footer>
-  <p class="foot-small"><span>M-Film · GPL-2.0</span> · <span data-i18n="foot.ml">Built on <a href="https://www.magiclantern.fm/">Magic Lantern</a>. Not affiliated with Canon.</span></p>
-</footer>
+  <nav class="next wrap"><a href="darkrooms.html"><span><span class="label"><span class="en">After the first roll</span><span class="th">ถ่ายม้วนแรกเสร็จแล้ว</span></span><b><span class="en">Develop it with Darkrooms</span><span class="th">ล้างด้วย Darkrooms</span></b></span><span class="arrow">→</span></a></nav>
+</main>
+<script src="assets/js/config.js?v=26"></script>
+<script src="assets/js/data.js?v=26"></script>
+<script src="assets/js/app.js?v=26"></script>
+<script type="module" src="assets/eos/install.js?v=26"></script>
 </body>
 </html>

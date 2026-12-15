@@ -23,7 +23,7 @@ const USB = '1300D.110', M2 = 'EOSM2.103';      // no ML-SETUP.FIR in their zips
 const inGuide = (p) => cams.some((c) => c.platform === p);
 const platform = ['650D.104', ...Object.keys(list.zips)].find((p) => list.zips[p] && inGuide(p) && p !== USB && p !== M2);
 if (!platform) { console.log('installtest: no camera both in dl/index.json and fos/cameras.json'); process.exit(1); }
-for (const p of [USB, M2]) if (!inGuide(p)) { console.log(`installtest: fos/cameras.json has no ${p}, which js/install.js has steps for`); process.exit(1); }
+for (const p of [USB, M2]) if (!inGuide(p)) { console.log(`installtest: fos/cameras.json has no ${p}, which assets/eos/install.js has steps for`); process.exit(1); }
 
 // the folder the visitor "picks": <OPFS>/<name>, made with what's listed (a name ending in / is a folder)
 const STAND_IN = () => {

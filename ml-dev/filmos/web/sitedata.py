@@ -41,7 +41,7 @@ def cameras():
         if status in ("working", "issues", "testing", "nodark"):
             out.append({"platform": platform, "name": name, "firmware": firmware(platform),
                         "status": status, "note": note, "note_th": note_th,
-                        # the site puts the newest release's own name in (js/install.js); this is until then
+                        # the site puts the newest release's own name in (assets/eos/install.js); this is until then
                         "zip": zipname.camera(platform, "<version>", status)})
         else:
             later.append({"name": re.sub(r"\s*\(.*\)$", "", name), "why": status})

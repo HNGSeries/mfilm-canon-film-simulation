@@ -22,7 +22,8 @@ import { join, resolve } from 'node:path';
 import { serve, browser } from './pageserve.mjs';
 
 const ROOT = resolve(process.argv[2] || 'site');
-const SET = 7, RIGHT = 2;          // js/camera.js: KEY
+const SET = 7, RIGHT = 2;          // assets/sim/camera.js: KEY
+const PAGE = 'try.html?cam=eos&model=EOSM.202';   // the camera in the browser: an EOS M
 
 // One roll of a film on a fresh page: load, shoot, develop. Returns what went wrong, or nothing.
 async function roll(context, url, film) {
@@ -108,7 +109,7 @@ if (/^LOOK\d+\.LUT\s+portra160\s+lut\b/m.test(tables)) films.push('portra160');
 else console.log('portra160: not tried, the page has no Film-Luts tables (built with MFILM_PLAIN=1?)');
 
 const server = await serve(ROOT);
-const url = `http://127.0.0.1:${server.address().port}/`;
+const url = `http://127.0.0.1:${server.address().port}/${PAGE}`;
 const b = await browser();
 let problems = [];
 try {
