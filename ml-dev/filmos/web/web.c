@@ -5,7 +5,7 @@
  * Around them it plays the part of the camera: LiveView with the HUD over
  * it, the roll and its log, the keys that open the film OS.
  *
- * The page (site/js/camera.js) runs it. fos_port_sleep waits on the page
+ * The page (site/assets/sim/camera.js) runs it. fos_port_sleep waits on the page
  * (web.sleep, made to return later by Binaryen's Asyncify), so the film
  * OS's own loop runs as it does on the camera. The card is the page's
  * in-memory file system (WASI); the shutter writes a CR2 there (mkcr2.wasm,
@@ -146,7 +146,7 @@ void fos_port_roll(struct fos_roll *r) { *r = roll; }
 
 /* ---------------------------------------------------------------- which camera
 
- * The page plays every camera M-Film runs on (site/js/bodies.js). What the
+ * The page plays every camera M-Film runs on (site/assets/sim/bodies.js). What the
  * film OS itself sees of the camera: its name, whether its screen swivels
  * (Settings > Screen orientation), whether Magic Lantern can set LiveView's
  * exposure simulation on it; and around it, whether it is a DSLR: no

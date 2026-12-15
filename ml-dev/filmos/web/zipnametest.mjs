@@ -1,4 +1,4 @@
-// The page reads the release zips' names as ml-dev/tools/zipname.py does: site/js/releases.js's parseZip
+// The page reads the release zips' names as ml-dev/tools/zipname.py does: site/assets/js/releases.js's parseZip
 // and cameraZip, given the cases ml-dev/tools/zipnametest.py sends on stdin:
 //   { cases: { <name>: <what zipname.parse gives, or null> }, assets: [{ name, browser_download_url }],
 //     platforms: [<every camera built>] }
@@ -8,7 +8,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-const src = readFileSync(fileURLToPath(new URL('../../../site/js/releases.js', import.meta.url)), 'utf8');
+const src = readFileSync(fileURLToPath(new URL('../../../site/assets/js/releases.js', import.meta.url)), 'utf8');
 // as a module whatever node thinks of a .js with no package.json beside it
 const { parseZip, cameraZip } = await import('data:text/javascript,' + encodeURIComponent(src));
 

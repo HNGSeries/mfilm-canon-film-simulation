@@ -3,7 +3,7 @@
 On mfilm.app's install page, a visitor in Chrome, Edge or Opera on a computer can let the page write
 M-Film onto the card: pick the camera, check the firmware, put the card in, choose it, press Install.
 The page downloads the camera's zip, checks it, unzips it and copies it onto the card. Every other
-browser gets the steps by hand, as before. The code is `site/js/easyinstall.js`; the test is
+browser gets the steps by hand, as before. The code is `site/assets/eos/easyinstall.js`; the test is
 `ml-dev/filmos/web/installtest.mjs`.
 
 Before any of it was built, a spike checked the parts that could have sunk the idea. It works in

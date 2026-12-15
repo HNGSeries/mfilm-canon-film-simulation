@@ -49,7 +49,7 @@ pack or filter app can show that.
 
 ## Brand Commitments
 
-- The M-Film logo (`site/img/mfilm.png`) and the M·FILM wordmark.
+- The M-Film logo (`site/assets/img/mfilm.png`) and the M·FILM wordmark.
 - The amber accent, `#eca834`, shared with the README and the camera.
 - The playable camera stays at the top of the home page.
 - Tagline: "Your Canon, shot like film."
@@ -57,7 +57,7 @@ pack or filter app can show that.
 ## Evidence on Hand
 
 - The playable camera and its film OS (canister art, shelf, darkroom, prints) in `site/fos/` after a build.
-- Camera backs for every body: `site/img/eosm-back.svg`, `site/img/backs/*.webp`.
+- Camera backs for every body: `site/assets/img/eosm-back.svg`, `site/assets/img/backs/*.webp`.
 - One RAW developed with every film (`fos/films/`, from `ml-dev/films/sample/SAMPLE.CR2`).
 - Darkrooms screenshots: `docs/images/app-*.jpg`, `fos/app/`.
 - The camera table and testers' notes (`ml-dev/cameras.txt`).

@@ -15,7 +15,7 @@ The older names are still read (parse), so the site keeps finding the zips of re
   M-Film-camera-<platform>.zip                         before 0.2.4        M-Film-camera-EOSM.202.zip
   M-Film-<version>-tables.zip, M-Film-tables.zip       the tables, the same way
 
-site/js/releases.js reads them the same way (ml-dev/tools/zipnametest.py checks the two agree).
+site/assets/js/releases.js reads them the same way (ml-dev/tools/zipnametest.py checks the two agree).
 
   python3 ml-dev/tools/zipname.py camera <platform> [<variant>]   the name CI gives a camera's zip
   python3 ml-dev/tools/zipname.py tables                          the tables' zip
