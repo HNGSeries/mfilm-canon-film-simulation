@@ -24,6 +24,14 @@ const SAY = {
   finished: () => T('Roll finished: press SET to develop it', 'ฟิล์มหมดม้วนแล้ว กด SET เพื่อล้าง'),
   developing: () => T('Developing in the camera…', 'กำลังล้างฟิล์มในกล้อง…'),
   developed: () => T('Developed: PLAY shows the prints', 'ล้างเสร็จแล้ว กด PLAY เพื่อดูรูป'),
+  canonmenu: (id) => id.startsWith('eosm')
+    ? T('On the camera MENU opens Canon’s own menu. To open M-Film, tap the screen with two fingers or hold ▼ (here: ⌫ or Delete)',
+        'บนกล้อง MENU คือเมนูของ Canon ถ้าจะเปิด M-Film ให้แตะจอสองนิ้ว หรือกด ▼ ค้าง (ในหน้านี้: ⌫ หรือ Delete)')
+    : id === '1100d'
+    ? T('On the camera MENU opens Canon’s own menu. To open M-Film, press Av (here: ⌫ or Delete)',
+        'บนกล้อง MENU คือเมนูของ Canon ถ้าจะเปิด M-Film ให้กด Av (ในหน้านี้: ⌫ หรือ Delete)')
+    : T('On the camera MENU opens Canon’s own menu. To open M-Film, press the trash button (here: ⌫ or Delete)',
+        'บนกล้อง MENU คือเมนูของ Canon ถ้าจะเปิด M-Film ให้กดปุ่มถังขยะ (ในหน้านี้: ⌫ หรือ Delete)'),
   crash: () => T('The camera stopped. Reload the page to start again.', 'กล้องหยุดทำงาน รีโหลดหน้าเพื่อเริ่มใหม่'),
   nowasm: () => T('This browser can’t run the camera (it needs WebAssembly). Try a newer one.', 'เบราว์เซอร์นี้รันกล้องไม่ได้ (ต้องรองรับ WebAssembly) ลองเบราว์เซอร์ที่ใหม่กว่า'),
 };
@@ -131,6 +139,7 @@ export function mount(host, { platform = 'EOSM.202', under = null, onStep = null
     if (e.detail.a) say('developing');
     else { step('prints'); say('developed'); developed = true; }
   });
+  on(camera, 'canonmenu', () => say('canonmenu', body.id));
   on(camera, 'crash', () => say('crash'));
 
   // ------------------------------------------------------------ the buttons
