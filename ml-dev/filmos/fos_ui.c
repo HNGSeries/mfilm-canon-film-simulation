@@ -17,6 +17,7 @@ int ui_now;
 struct fos_roll ui_roll;
 int ui_clobbered = 1;
 int ui_cans_ms;
+int ui_paint_ms;
 
 static struct fos_canvas canvas;
 static uint8_t *buf_cv, *buf_bg, *buf_snap;
@@ -566,6 +567,9 @@ void ui_go(int to, int arg, int how)
     if (screen == SCR_SHELF) shelf_leave();
     if (screen == SCR_DEVELOP) develop_leave();
     if (screen == SCR_PRINTS) prints_leave();
+    /* the darkroom shows no canister and wants the memory (a print's grain alone is over a
+     * megabyte): the shelf's painted labels are given up, and painted again when it is next shown */
+    if (to == SCR_DARK || to == SCR_DEVELOP) ui_cans_free();
     screen = to;
     tr_t = 0;
     tr_len = fade ? FADE_LEN : 0;
@@ -846,6 +850,7 @@ void fos_ui_run(int open)
 
         int in_tr = tr_len && tr_t < tr_len;
         int t_draw = fos_port_ms();
+        ui_paint_ms = 0;            /* labels painted before this are not this frame's */
         if (enter_t < ENTER_LEN || leaving)
         {
             /* the shutter: closes over LiveView, opens on us (and the
@@ -921,8 +926,10 @@ void fos_ui_run(int open)
             dmg_y0 = FOS_H; dmg_y1 = 0;
             go_shown = 1;
         }
+        /* a label painted in the frame is not the drawing's time: simpler canisters wouldn't
+         * have spared it, so it doesn't count towards asking for them */
         if (moving || in_tr)
-            frame_stats(t_present - t_draw, fos_port_ms() - t_present);
+            frame_stats(t_present - t_draw - ui_paint_ms, fos_port_ms() - t_present);
         fos_port_sleep(moving || in_tr ? frame_rest(now) : 40);
     }
     if (stat.frames || stat.open_ms) fos_port_stat(&stat);     /* the last part second */
