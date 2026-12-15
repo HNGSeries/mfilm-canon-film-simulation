@@ -15,7 +15,7 @@
 | ![](../ml-dev/filmos/preview/shelf.png) | ![](../ml-dev/filmos/preview/home.png) |
 | **ชั้นวางฟิล์ม** หน้าแรกตอนเปิดกล้อง กลักฟิล์มเป็นทรงกระบอกที่มีแสงเงา ฉลากพันรอบ ฝาโลหะ แกนม้วน หางฟิล์ม และรหัส DX ด้านหลัง เลื่อนแล้วกลักจะหมุนหันเข้าหากลาง | **Home** แทนเมนู ML: ม้วนที่อยู่ในกล้อง (กลักหมุนช้าๆ) แถวบนสุดในกรอบสีเหลืองคือสิ่งที่ต้องทำต่อไป (ใส่ฟิล์ม / ม้วนที่กำลังถ่าย / ล้างม้วนที่ถ่ายครบ) ตามด้วย Change film, Darkroom และ Settings แบตเตอรี่อยู่ข้างนาฬิกาทุกหน้า |
 | ![](../ml-dev/filmos/preview/viewfinder.png) | ![](../ml-dev/filmos/preview/lens.png) |
-| **Settings** หน้าเดียว: Viewfinder, Exposure simulation, Print size, Date stamp, Film mode แล้วต่อไปที่ Manual lens, Advanced, Canon menu, About (เวอร์ชันและผู้สร้าง: M·FILM BY HNGSERIES) และ Support M·FILM ภาพตัวอย่างด้านขวาเปลี่ยนตามแถวที่เลือกและค่าที่ตั้ง (กด INFO ที่ Home เพื่อมาหน้านี้ทันที) | **Manual lens** ม่านรูรับแสงขยับตามค่า f ของเลนส์แมนนวล |
+| **Settings** หน้าเดียว: Viewfinder, Exposure simulation, Print size, Date stamp, Film mode, Film ISO แล้วต่อไปที่ Manual lens, Advanced, Canon menu, About (เวอร์ชันและผู้สร้าง: M·FILM BY HNGSERIES) และ Support M·FILM ภาพตัวอย่างด้านขวาเปลี่ยนตามแถวที่เลือกและค่าที่ตั้ง (กด INFO ที่ Home เพื่อมาหน้านี้ทันที) | **Manual lens** ม่านรูรับแสงขยับตามค่า f ของเลนส์แมนนวล |
 | ![](../ml-dev/filmos/preview/roll.png) | ![](../ml-dev/filmos/preview/hud.png) |
 | **ม้วนฟิล์ม** หน้าปัดนับรูปแบบกล้องฟิล์ม หมุนจาก S ไปเลขรูปปัจจุบัน และกรอฟิล์มกลับได้ | **HUD ตอนถ่าย: Classic** แบบช่องมอง SLR: สเกลรูรับแสงกับเข็มวัดแสง และไฟ LED แดงแบบ 7 ส่วน |
 | ![](../ml-dev/filmos/preview/hud-minimal.png) | ![](../ml-dev/filmos/preview/hud-rangefinder.png) |
@@ -40,21 +40,25 @@
 การเข้าและออกจากเมนูเปลี่ยนหน้าทันที ไม่มีการเลื่อนซ้าย-ขวา ส่วนการเปลี่ยนระหว่างชั้นวาง ห้องมืด และหน้า Prints
 เป็นเฟดสั้น ๆ 320 ms ปิดได้ที่ Settings > Advanced > Page fade (ปิดแล้วทุกหน้าเปลี่ยนทันที และไม่ต้องจองหน่วยความจำ 345 KB ของเฟด)
 
-### ฟิล์ม 68 ตัว บน 4 ชั้น
+### ฟิล์ม 79 ตัว บน 4 ชั้น
 
 <!-- film-states:start -->
-**ยังไม่มี film stock ใดใน 68 แบบที่วัดเทียบกับฟิล์มจริงแล้ว** 65 แบบเป็นลุค "ในสไตล์ของ" ฟิล์มนั้น และยังไม่ได้วัด 2 แบบ (Kodak HIE Infrared, Rollei Infrared 400) เป็นภาพจำลองความรู้สึกของฟิล์มอินฟราเรด เพราะ Canon ที่ยังมีฟิลเตอร์อินฟราเรดอยู่บันทึกสิ่งที่ฟิล์มแบบนั้นบันทึกไม่ได้ และ 1 แบบ (CineStill 400T) เป็นลุคของ M-Film เอง ไม่ได้แทนฟิล์มจริงตัวใด film stock จะนับว่าวัดแล้วเมื่อสีและโทนอยู่ใน pass mark ของสแกนจากแล็บของฟิล์มจริงม้วนหนึ่ง ที่ถ่ายคู่กับ Canon: [วิธีที่ film stock จะนับว่าวัดแล้ว](paired-shot.th.md) · [สถานะของ film stock ทุกตัว](../FILMS.md)
+**ยังไม่มี film stock ใดใน 79 แบบที่วัดเทียบกับฟิล์มจริงแล้ว** 76 แบบเป็นลุค "ในสไตล์ของ" ฟิล์มนั้น และยังไม่ได้วัด 2 แบบ (Kodak HIE Infrared, Rollei Infrared 400) เป็นภาพจำลองความรู้สึกของฟิล์มอินฟราเรด เพราะ Canon ที่ยังมีฟิลเตอร์อินฟราเรดอยู่บันทึกสิ่งที่ฟิล์มแบบนั้นบันทึกไม่ได้ และ 1 แบบ (CineStill 400T) เป็นลุคของ M-Film เอง ไม่ได้แทนฟิล์มจริงตัวใด film stock จะนับว่าวัดแล้วเมื่อสีและโทนอยู่ใน pass mark ของสแกนจากแล็บของฟิล์มจริงม้วนหนึ่ง ที่ถ่ายคู่กับ Canon: [วิธีที่ film stock จะนับว่าวัดแล้ว](paired-shot.th.md) · [สถานะของ film stock ทุกตัว](../FILMS.md)
 <!-- film-states:end -->
 
 - ชั้นวางแยกตามชนิด: COLOUR (เนกาทีฟสี), SLIDE (สไลด์และ cross-process), B&W, CINE
   (CineStill) ▲ ▼ เปลี่ยนชั้น กลักของชั้นใหม่จะหล่นลงมา
 - ชั้น **RECENT** อยู่บนสุด: ฟิล์ม 4 ตัวที่ใส่ล่าสุด ตัวล่าสุดอยู่หน้าสุด ชั้นวางเปิดที่ชั้นนี้เสมอเมื่อเคยใส่ฟิล์มมาแล้ว
   จะใส่ฟิล์มเดิมอีกม้วนจึงกด SET ครั้งเดียว
+- ชั้น **FAVORITES** อยู่เหนือ RECENT: กด TRASH (AV บน 1100D, แตะสองนิ้วบนจอสัมผัส) ที่ฟิล์มไหนก็ได้เพื่อติดดาวหรือเอาดาวออก
+  ได้สูงสุด 5 ตัว เรียงตามลำดับที่ติด จำไว้ใน `filmroll.fav` กับ `filmroll.fav_fifth` แท็บนี้ขึ้นเมื่อมีฟิล์มติดดาว
+  และชั้นวางเปิดที่นี่เมื่อฟิล์มในกล้องเป็นตัวที่ติดดาว ฟิล์มที่ติดดาวมีดาวข้างกลักและหน้ายี่ห้อ
 - 8 ตัวแรก (Portra 400, CineStill 800T, Ektar 100, Gold 200, Superia 400, Velvia 50, HP5, Tri-X)
   สีมาจากโมเดลฟิล์มของ M-Film (`ml-dev/films/films.py`) อีก 59 ตัวมาจากตารางของ [Pat David](https://patdavid.net) (CC BY-SA 4.0) ผ่าน G'MIC และ [Film-Luts](https://github.com/YahiaAngelo/Film-Luts)
   (Portra NC/VC/UC, Kodachrome 25/200, Ektachrome, Acros, T-MAX, Delta ฯลฯ)
   ยกเว้น 9 ตัวที่สีมาจาก [spektrafilm](https://github.com/andreavolpato/spektrafilm) (CC BY-SA 4.0): Portra 160, 400, 800, Ektar 100, Gold 200, Kodachrome 64,
-  Pro 400H, Velvia 100, Provia 100F (`ml-dev/films/spektra.py`)
+  Pro 400H, Velvia 100, Provia 100F (`ml-dev/films/spektra.py`) และอีก 11 ตัวที่มีบนชั้นเพราะ spektrafilm มีข้อมูล:
+  Portra 800 push 1 และ push 2, UltraMax 400, C200, X-TRA 400, Ektachrome E100, Vision3 50D, 200T, 250D, 500T, Verita 200D
   และ CineStill 400T จาก LUT ส่วนตัว (`ml-dev/films/luts/cinestill400t.slog3.cube`)
 - ข้อมูลฟิล์มเหล่านี้อยู่ในไฟล์ `ML/DATA/FOSFILMS.BIN` บนการ์ด (ไม่ได้อยู่ใน autoexec.bin
   ที่ต้องเล็ก) ฉลากกลักวาดจากส่วนประกอบตามยี่ห้อ (`ml-dev/filmos/tools/catalog.py`)
@@ -66,7 +70,7 @@
 
 ### สนับสนุน
 Settings > Support M·FILM (แถวล่างสุด ใต้ About) แสดง QR code ของลิงก์โดเนท (สูงสุด 2 อัน) ใส่ลิงก์ใน `ml-dev/donate.txt`
-บรรทัดละ `ชื่อ URL` แล้ว build ใหม่ (`tools/genqr.py`, ต้องมี segno: `setup_wsl.sh` ลง `python3-segno` ให้)
+บรรทัดละ `ชื่อ URL` และบัญชีให้ติดตามใต้ QR บรรทัดละ `follow ชื่อ @handle` (สูงสุด 4 อัน รูปแบบเดียวกับ M-Film Sony) แล้ว build ใหม่ (`tools/genqr.py`, ต้องมี segno: `setup_wsl.sh` ลง `python3-segno` ให้)
 ไม่มีลิงก์ หน้านี้จะขึ้นคำขอบคุณแทน
 
 ### ห้องมืด: ล้างฟิล์มในกล้อง
@@ -105,7 +109,11 @@ Settings > Support M·FILM (แถวล่างสุด ใต้ About) แ�
   รูป Medium / Large ถูกรวมพิกเซลไปพร้อมกับรูปขนาดจอตอนอ่าน RAW (16 บิตต่อสี แบ่งเป็นก้อนละไม่เกิน 1 MB
   จึงไม่ต้องหาหน่วยความจำก้อนใหญ่ก้อนเดียว) แล้วทำให้เสร็จทีละ 16 แถวลง JPEG โดยตรง ด้วยค่าแสง halation และ palette
   ที่ได้จากรูปขนาดจอ ถ้าหน่วยความจำไม่พอ กล้องล้างขนาดถัดลงมาและบอกบนจอ (log: `dev: no memory for a ... print`)
-- **Date stamp** (Settings > Date stamp): วันที่ถ่ายแบบ `'26 10 22` สีส้มที่มุมขวาล่างของรูป ทั้งรูปบนจอและ JPEG
+- **Date stamp** (Settings > Date stamp): วันที่ถ่ายแบบ `'26 10 22` สีส้มที่มุมขวาล่างของรูป (สีขาวบนฟิล์มขาวดำ) ทั้งรูปบนจอและ JPEG
+  เปิดทีหลังแล้วอยากให้ม้วนที่ล้างไปแล้วมีวันที่ ใช้ **Develop again** (▶ ที่ม้วนนั้นในหน้า Darkroom)
+- **Film ISO** (Settings > Film ISO): **Free** (ค่าเริ่มต้น) ใส่ฟิล์มแล้วกล้องตั้ง ISO ตามฟิล์ม หลังจากนั้นหมุนเปลี่ยนได้
+  **Locked** ระหว่างมีม้วนในกล้อง ISO จะกลับเป็นของฟิล์มเองหลังหมุนเปลี่ยน ~1 วินาที (รวม Auto ISO) แล้วขึ้นข้อความบอก
+  ไม่มีใน 1300D (Magic Lantern ตั้ง ISO ไม่ได้)
 - ล้างด้วย CPU ของกล้องเอง (`fos_dev.c`): อ่าน CR2 ถอดรหัส lossless JPEG ทีละส่วน
   รวมพิกเซลลงภาพขนาดจอ 720×480 โดยตรง แล้วทำแบบเดียวกับ Darkrooms บนคอม:
   WB ที่กล้องบันทึกไว้ในรูป (การใส่ฟิล์มตั้งไว้ที่ 5500 K หรือ 3200 K; ถ้ารูปไม่มีค่านี้ ใช้ daylight และเขียนใน log),
@@ -145,6 +153,8 @@ Settings > Support M·FILM (แถวล่างสุด ใต้ About) แ�
   (2 MB / 4.5 MB ต่อรูป กล้องอ่านเฉพาะส่วนที่อยู่บนจอ) รูปที่ล้างแบบ Small หรือล้างก่อน 0.2 ซูมไม่ได้:
   ลบ Prints only แล้วล้างใหม่ที่ขนาดใหญ่ขึ้น
   ม้วนถือว่าล้างแล้วเมื่อมี `SHEET.BMP` ไฟล์ CR2 เดิมยังอยู่ครบ เอาไปล้างละเอียดเต็มขนาดด้วย Darkrooms บนคอมได้เหมือนเดิม
+- **Develop again** (▶ ที่ม้วนที่ล้างแล้วในหน้า Darkroom): ล้างทั้งม้วนใหม่จาก RAW ด้วยค่าที่ตั้งตอนนี้ (Date stamp, ขนาดรูป
+  INFO เปลี่ยนขนาดได้ในหน้าที่ถาม) กล้องถามก่อน แล้วลบภาพเดิมแบบ Prints only และเริ่มล้างทันที
 - **ลบม้วน** (◀ ที่หน้า Darkroom) ได้เฉพาะม้วนที่ไม่ได้อยู่ในกล้อง จะล้างแล้วหรือยังก็ได้ เลือกแล้วกล้องถามยืนยันอีกครั้งเสมอ
   - **Prints only** (SET): ลบภาพที่ล้างแล้ว คือโฟลเดอร์ JPEG ของม้วนใน DCIM และ `ML/DARKROOM/R<ม้วน>/`
     RAW กับ log ของม้วนยังอยู่ ม้วนกลับเป็น TO DEVELOP ล้างใหม่ได้ (ในกล้องหรือ Darkrooms)
@@ -285,7 +295,7 @@ make out/devtest && ./out/devtest -f portra400 IMG_0001.CR2 out.BMP out.ppm   # 
 - `films.py` ค่าของฟิล์มแต่ละตัว ตั้งด้วยสายตา ยังไม่ได้วัดเทียบกับฟิล์มจริง
 - `filmluts.py` ฟิล์ม 59 ตัวที่สีมาจาก Film-Luts, `getluts.py` ดาวน์โหลด LUT เหล่านั้นไว้ที่
   `luts/filmluts/` (ไม่ได้เก็บใน git) ตอน build กล้องจะอบเป็นตารางสีลงการ์ด
-- `spektra.py` ฟิล์ม 9 ตัวที่สีมาจาก spektrafilm: render ครั้งเดียวบนคอม (ต้องมี spektrafilm และ Python 3.13)
+- `spektra.py` ฟิล์ม 20 ตัวที่สีมาจาก spektrafilm: render ครั้งเดียวบนคอม (ต้องมี spektrafilm และ Python 3.13)
   ได้ตารางเก็บไว้ใน git ที่ `spektra/` พร้อม SHA-256 ใน `spektra.sha256` ตอน build ไม่ต้องใช้ spektrafilm
 - `lut.py` อ่านและใช้ไฟล์ `.cube` (`python lut.py info ไฟล์.cube` ดูว่าใน LUT มีอะไร)
 - CineStill 400T ใช้ LUT ส่วนตัว: วางไว้ที่ `luts/cinestill400t.slog3.cube`

@@ -75,3 +75,8 @@ out/devtest-san: $(DEV) ../*.h out/FOSFILMS.BIN Makefile
 out/graintest: graintest.c port_files.c ../fos_dev.c ../fos_print.c ../fos_looks.c ../fos_film.c ../fos_gfx.c ../fos_jpeg.c ../*.h
 	mkdir -p out
 	$(CC) $(CFLAGS) -DFOS_DEV_TEST -o $@ graintest.c port_files.c ../fos_dev.c ../fos_print.c ../fos_looks.c ../fos_film.c ../fos_gfx.c ../fos_jpeg.c -lm
+# and the same under the sanitizers: the plate's build, its reads and the road where the camera has
+# no room for it, which CI's other sanitized runs don't take
+out/graintest-san: graintest.c port_files.c ../fos_dev.c ../fos_print.c ../fos_looks.c ../fos_film.c ../fos_gfx.c ../fos_jpeg.c ../*.h Makefile
+	mkdir -p out
+	$(CC) $(CFLAGS) $(SAN) -DFOS_DEV_TEST -o $@ graintest.c port_files.c ../fos_dev.c ../fos_print.c ../fos_looks.c ../fos_film.c ../fos_gfx.c ../fos_jpeg.c -lm

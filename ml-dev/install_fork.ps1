@@ -66,6 +66,9 @@ Copy-Item (Join-Path $fork "ML\data\FOSFONT.BIN") (Join-Path $card "ML\DATA") -F
 Copy-Item (Join-Path $fork "ML\data\FOSFILMS.BIN") (Join-Path $card "ML\DATA") -Force
 $qr = Join-Path $fork "ML\data\FOSQR.BIN"
 if (Test-Path $qr) { Copy-Item $qr (Join-Path $card "ML\DATA") -Force }
+# the canister labels (without them the shelf paints its own)
+$cans = Join-Path $fork "ML\data\FOSCANS.BIN"
+if (Test-Path $cans) { Copy-Item $cans (Join-Path $card "ML\DATA") -Force }
 # the films' colour tables (the darkroom's prints stay as they are)
 New-Item -ItemType Directory -Force (Join-Path $card "ML\DARKROOM") | Out-Null
 Copy-Item (Join-Path $fork "ML\DARKROOM\LOOK*.LUT") (Join-Path $card "ML\DARKROOM") -Force

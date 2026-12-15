@@ -7,7 +7,7 @@
 **Your Canon, shot like film.**
 
 A film camera's interface for Canon cameras that run Magic Lantern.<br>
-Load a roll from a shelf of 68 film stocks, shoot without looking at the screen, then develop the roll: in the camera, or on your computer with **Darkrooms**.<br>
+Load a roll from a shelf of 79 film stocks, shoot without looking at the screen, then develop the roll: in the camera, or on your computer with **Darkrooms**.<br>
 The camera side is free and open, for everyone.
 
 [![Download](https://img.shields.io/badge/Download-eca834?style=for-the-badge)](../../releases/latest)
@@ -15,13 +15,13 @@ The camera side is free and open, for everyone.
 
 [![License GPL-2.0](https://img.shields.io/badge/license-GPL--2.0-3b352f)](LICENSE)
 [![Cameras](https://img.shields.io/badge/cameras-14%20work%20%C2%B7%201%20with%20a%20problem%20%C2%B7%203%20in%20testing-3b352f)](#cameras)
-[![Films](https://img.shields.io/badge/films-68-3b352f)](FILMS.md)
+[![Films](https://img.shields.io/badge/films-79-3b352f)](FILMS.md)
 
 [![Instagram](https://img.shields.io/badge/Instagram-%40mfilm.official-3b352f?logo=instagram&logoColor=white)](https://www.instagram.com/mfilm.official/)
 [![Threads](https://img.shields.io/badge/Threads-%40mfilm.official-3b352f?logo=threads&logoColor=white)](https://www.threads.com/@mfilm.official)
 [![X](https://img.shields.io/badge/X-%40mfilm__official-3b352f?logo=x&logoColor=white)](https://x.com/mfilm_official)
 
-**English** · [ภาษาไทย](README.th.md) · [Films](#68-films) · [Cameras](#cameras) · [Darkrooms](#develop-on-your-computer-darkrooms) · [FAQ](#faq) · [Take it further](PORTING.md)
+**English** · [ภาษาไทย](README.th.md) · [Films](#79-films) · [Cameras](#cameras) · [Darkrooms](#develop-on-your-computer-darkrooms) · [FAQ](#faq) · [Take it further](PORTING.md)
 
 <br>
 
@@ -72,6 +72,13 @@ the frame will get: with a slow film, or an adapted lens stopped down, it can be
 (Not on the 600D, 1100D and 1300D: Magic Lantern can't set it there.)
 
 ### New in 0.2
+
+**0.2.7** develops a roll again with the settings as they are now, locks the ISO to the film if you like, and
+stamps the date in white on black and white film ([what's new](CHANGELOG.md#027)).
+
+**0.2.6** brings the spektrafilm look: nine film stocks at spektrafilm's own exposure, eleven more from it (79 on
+the shelf, with Vision3 and Verita cine film), a faint glow round highlights on every film, FAVORITES on the shelf, and each canister in its
+film's own label ([what's new](CHANGELOG.md#026)).
 
 **0.2.5** draws the grain as Darkrooms does, each film stock in its own clumps, so prints won't match the ones
 0.2.4 developed. A damaged RAW stops the darkroom with a reason instead of hanging it, the EOS M2 and the 1200D
@@ -171,7 +178,7 @@ It goes off when you put your eye to the viewfinder, and LiveView brings the vie
 
 ---
 
-## 68 films
+## 79 films
 
 Colour negative, slide, black and white, and cine film, on four shelves. Each film has its own colour,
 grain and halation; rolls come in 36, 24 or 12 frames. Darkrooms also softens each film's prints by its
@@ -196,16 +203,16 @@ own amount; the camera's darkroom has no soften stage ([why](ml-dev/DEVELOPING.m
 </tr>
 </table>
 
-**[All 68 films, on the same photo →](FILMS.md)**
+**[All 79 films, on the same photo →](FILMS.md)**
 
 <!-- film-states:start -->
-**None of the 68 film stocks is measured against the real film yet.** 65 are in the style of their film and not measured yet. 2 (Kodak HIE Infrared, Rollei Infrared 400) are impressions of infrared film: a Canon with its infrared filter in place does not record what that film does. 1 (CineStill 400T) is M-Film's own and stands for no real film. A film stock counts as measured when its colour and tone come within the pass marks of a lab scan of a roll of the real film, shot beside a Canon: [how a film stock becomes measured](docs/paired-shot.md). [Every film stock's state →](FILMS.md)
+**None of the 79 film stocks is measured against the real film yet.** 76 are in the style of their film and not measured yet. 2 (Kodak HIE Infrared, Rollei Infrared 400) are impressions of infrared film: a Canon with its infrared filter in place does not record what that film does. 1 (CineStill 400T) is M-Film's own and stands for no real film. A film stock counts as measured when its colour and tone come within the pass marks of a lab scan of a roll of the real film, shot beside a Canon: [how a film stock becomes measured](docs/paired-shot.md). [Every film stock's state →](FILMS.md)
 <!-- film-states:end -->
 
 Colour for 53 of them comes from film emulation tables by [Pat David](https://patdavid.net),
 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), taken from G'MIC through the [Film-Luts](https://github.com/YahiaAngelo/Film-Luts)
 collection: looks made by eye, not measurements of the films ([THIRD_PARTY.md](THIRD_PARTY.md#the-film-colour-tables-cc-by-sa-40)).
-For 9 (Portra 160, 400 and 800, Ektar 100, Gold 200, Kodachrome 64, Pro 400H, Velvia 100, Provia 100F) it comes
+For 20 (Portra 160, 400 and 800, Portra 800 pushed one and two stops, Ektar 100, Gold 200, UltraMax 400, Kodachrome 64, Ektachrome E100, Pro 400H, C200, X-TRA 400, Velvia 100, Provia 100F, Vision3 50D, 200T, 250D and 500T, Verita 200D) it comes
 from [spektrafilm](https://github.com/andreavolpato/spektrafilm) by Andrea Volpato, CC BY-SA 4.0, which builds each film from its maker's data
 ([how they compare](docs/spektrafilm.md)). The rest come from M-Film's own film models
 ([`ml-dev/films/films.py`](ml-dev/films/films.py)).
@@ -396,6 +403,7 @@ M-Film is made by **HNGSeries**, on top of [Magic Lantern](https://www.magiclant
 
 This repository: GPL-2.0 ([LICENSE](LICENSE)), as the camera side builds on Magic Lantern.
 Darkrooms (the desktop program) is a separate, closed-source program under its own licence. The colour tables of
-53 films are adapted from Pat David's, and those of 9 derived from spektrafilm by Andrea Volpato; both are
+53 films are adapted from Pat David's, and those of 20 derived from spektrafilm by Andrea Volpato; both are
 CC BY-SA 4.0, not GPL-2.0. Those, the fonts and other
-parts: [THIRD_PARTY.md](THIRD_PARTY.md). Not affiliated with Canon, Kodak, Fujifilm or any film maker.
+parts: [THIRD_PARTY.md](THIRD_PARTY.md). Not affiliated with Canon, Kodak, Fujifilm or any film maker; their names, and the looks of their film boxes, are
+trademarks of their owners, used only to say which film a stock imitates.

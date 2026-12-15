@@ -1,4 +1,4 @@
-# home -> Settings -> Advanced -> Screen colour, a little warmer, then back
+# home -> Settings (past Film ISO) -> Advanced -> Screen colour, a little warmer, then back
 roll 2 8 36
 open home
 800 info
@@ -8,6 +8,7 @@ open home
 2300 down
 2500 down
 2700 down
+2850 down
 3000 set
 3800 down
 4000 down

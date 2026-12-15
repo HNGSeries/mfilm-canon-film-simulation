@@ -76,6 +76,9 @@ extern int fos_nfilms;
 #define FOS_FILM_FILE "FOSFILMS.BIN"
 /* blob: the file's contents, kept while the films are used; 1 when usable */
 int fos_films_load(const uint8_t *blob, int size);
+/* the canister labels drawn for every stock (tools/gencans.py), read from the
+ * card's ML/DATA as each canister is painted; without it, the painted ones */
+#define FOS_CANS_FILE "FOSCANS.BIN"
 
 extern const int fos_exposure_choices[];        /* 36, 24, 12 */
 #define FOS_NEXP 3
@@ -123,6 +126,10 @@ enum
     FS_FADE,            /* the short fade between screens (shelf, darkroom, prints); 0: every screen changes at once */
     FS_CANON_OFF,       /* Canon's own LiveView graphics kept off the viewfinder (its exposure scale drew over
                            the HUD, #67); the port answers -1 where that is always so: not shown */
+    FS_ISO_LOCK,        /* 1: the camera stays at the loaded film's ISO while the roll is in it (M-Film for Sony's
+                           Film ISO: Locked); -1 where Magic Lantern can't set the ISO: not shown */
+    FS_FAV, FS_FAV2,    /* the starred films, in the order starred: film + 1 in each byte, 0 = none; FS_FAV holds
+                           the first four (the first in the low byte), FS_FAV2 the fifth */
     FS_COUNT,
     /* read-only port queries (not settings — keep after FS_COUNT because
      * ports size their settings[FS_COUNT] arrays with FS_COUNT) */
@@ -152,6 +159,9 @@ enum
 
 /* the films loaded last (FS_RECENT), newest first */
 #define FOS_NRECENT 4
+
+/* the starred films (FS_FAV, FS_FAV2), at most this many */
+#define FOS_NFAV 5
 
 #define FOS_RECENT 5
 struct fos_roll

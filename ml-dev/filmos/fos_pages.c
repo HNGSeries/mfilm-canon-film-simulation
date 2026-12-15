@@ -364,6 +364,7 @@ struct item
 static const char *const apkey_choices[] = { "Dial in Av", "Up / Down", "Menu only" };
 static const char *const start_choices[] = { "Off", "When no film", "Always" };
 static const char *const mode_choices[] = { "Basic", "Realistic" };
+static const char *const iso_choices[] = { "Free", "Locked" };
 static const char *const flip_choices[] = { "Auto", "Normal", "Upside down", "Mirrored" };
 static const char *const size_choices[] = { "Small", "Medium", "Large" };
 
@@ -374,6 +375,7 @@ static const struct item settings_items[] =
     { "Print size", IT_CHOICE, FS_SIZE, size_choices, FOS_SIZES, "How big the darkroom develops. Bigger prints zoom in further and take longer." },
     { "Date stamp", IT_TOGGLE, FS_STAMP, 0, 0, "The day it was shot in the corner of each print, like a compact's data back." },
     { "Film mode", IT_CHOICE, FS_MODE, mode_choices, 2, "Basic: a finished roll goes straight to the darkroom. Realistic: rewind it first." },
+    { "Film ISO", IT_CHOICE, FS_ISO_LOCK, iso_choices, 2, "Locked: the ISO stays at the film's while a roll is in. Free: turn it as you like." },
     { "Manual lens", IT_PAGE, PAGE_LENS, 0, 0, "The aperture of an adapted lens, which the camera can't read." },
     { "Advanced", IT_PAGE, PAGE_ADVANCED, 0, 0, "LEDs, wind lever, start up, screen colour, the debug log." },
     { "Canon menu", IT_ACTION, FA_CANON_MENU, 0, 0, "Leave and open the camera's own menu (format card, RAW...)." },
@@ -820,6 +822,19 @@ static void preview_mode()
     preview_caption("FILM MODE");
 }
 
+static void preview_iso()
+{
+    int cx = PV_X + PV_W / 2, locked = fos_port_get(FS_ISO_LOCK) == 1;
+    char b[24];
+    if (ui_roll.loaded) snprintf(b, sizeof(b), "ISO %d", fos_films[fos_clamp(ui_roll.film, 0, fos_nfilms - 1)].box_iso);
+    else snprintf(b, sizeof(b), "ISO 400");
+    fos_text_c(cv, &fos_font_xl, cx, PV_Y + 100, b, locked ? C_ACCENT : C_TEXT, OPAQUE, 0);
+    fos_text_c(cv, &fos_font_xs, cx, PV_Y + 130, locked ? "LOCKED" : "FREE", C_TEXT3, OPAQUE, 48);
+    fos_text_cfit(cv, &fos_font_sm, cx, PV_Y + 166, locked ? "A film has one speed: turn" : "Loading a roll sets the film's ISO;", C_TEXT2, OPAQUE, 0, FOS_BIG(FOS_W, PV_W - 16));
+    fos_text_cfit(cv, &fos_font_sm, cx, PV_Y + 188, locked ? "the dial and it comes back." : "the dial changes it after that.", C_TEXT2, OPAQUE, 0, FOS_BIG(FOS_W, PV_W - 16));
+    preview_caption("FILM ISO");
+}
+
 static void preview_lens()
 {
     int cx = PV_X + PV_W / 2, cy = PV_Y + 90;
@@ -868,10 +883,13 @@ static void preview_chart()
 }
 
 /* the donation links as QR codes (ML/DATA/FOSQR.BIN, see tools/genqr.py),
- * read the first time they are shown */
+ * read the first time they are shown, and the accounts to follow after them */
 struct qr { char label[48], url[80]; int n; const uint8_t *bits; };
 static struct qr qrs[2];
 static int nqr = -1;
+#define MAX_FOLLOW 4
+static char follow_name[MAX_FOLLOW][16], follow_handle[MAX_FOLLOW][32];
+static int nfollow;
 
 static void qr_load()
 {
@@ -885,18 +903,57 @@ static void qr_load()
     fos_port_close(f);
     if (size < 8 || memcmp(blob, "FOSQ", 4)) return;
     int n = blob[4], p = 8;
-    for (int i = 0; i < n && i < 2; i++)
+    if (n > 2) return;
+    for (int i = 0; i < n; i++)
     {
-        if (p + 132 > size) break;
+        if (p + 132 > size) return;
         struct qr *q = &qrs[nqr];
         memcpy(q->label, blob + p, 48); q->label[47] = 0;
         memcpy(q->url, blob + p + 48, 80); q->url[79] = 0;
         q->n = blob[p + 128] | blob[p + 129] << 8;
         q->bits = blob + p + 132;
         p += 132 + (q->n * q->n + 7) / 8;
-        if (q->n < 21 || q->n > 61 || p > size) break;
+        if (q->n < 21 || q->n > 61 || p > size) return;
         nqr++;
     }
+    /* the accounts: "FOSF", count, then name[16] and handle[32] each */
+    if (p + 8 > size || memcmp(blob + p, "FOSF", 4)) return;
+    int nf = blob[p + 4];
+    p += 8;
+    for (int i = 0; i < nf && nfollow < MAX_FOLLOW && p + 48 <= size; i++, p += 48)
+    {
+        memcpy(follow_name[nfollow], blob + p, 16); follow_name[nfollow][15] = 0;
+        memcpy(follow_handle[nfollow], blob + p + 16, 32); follow_handle[nfollow][31] = 0;
+        if (follow_name[nfollow][0] && follow_handle[nfollow][0]) nfollow++;
+    }
+}
+
+/* the accounts, a line for each handle with every place it is on: "INSTAGRAM · THREADS  @mfilm.official";
+ * returns the lines drawn */
+static int draw_follows(int cx, int y)
+{
+    int done = 0, lines = 0;
+    for (int i = 0; i < nfollow; i++)
+    {
+        if (done >> i & 1) continue;
+        char names[64] = "";
+        for (int j = i; j < nfollow; j++)
+            if (!(done >> j & 1) && !strcmp(follow_handle[j], follow_handle[i]))
+            {
+                done |= 1 << j;
+                int len = strlen(names);
+                snprintf(names + len, sizeof(names) - len, "%s%s", len ? " " T_DOT " " : "", follow_name[j]);
+            }
+        for (char *c = names; *c; c++) if (*c >= 'a' && *c <= 'z') *c -= 32;
+        int wn = fos_text_w(&fos_font_xs, names, 8), wh = fos_text_w(&fos_font_xs, follow_handle[i], 0);
+        /* the big UI's letters leave room for the handle alone */
+        if (wn + 8 + wh > PV_W - 8) { names[0] = 0; wn = -8; }
+        int x = cx - (wn + 8 + wh) / 2;
+        fos_text(cv, &fos_font_xs, x, y + lines * FOS_BIG(18, 21), names, C_TEXT3, OPAQUE, 8);
+        fos_text(cv, &fos_font_xs, x + wn + 8, y + lines * FOS_BIG(18, 21), follow_handle[i], C_TEXT2, OPAQUE, 0);
+        lines++;
+    }
+    return lines;
 }
 
 /* a code centred on (cx, cy), its label at base */
@@ -919,18 +976,32 @@ static void preview_support()
 {
     int cx = PV_X + PV_W / 2;
     if (nqr < 0) qr_load();
+    /* the accounts to follow go under the rest, which moves up to make room for them */
+    int fy;
     if (nqr == 0)
     {
-        ui_aperture(cx, PV_Y + 80, 40, 1700, 5000);
-        fos_text_c(cv, &fos_font_lg, cx, PV_Y + 162, "Thank you", C_TEXT, OPAQUE, 0);
-        fos_text_cfit(cv, &fos_font_sm, cx, PV_Y + 186, "for shooting film with " FOS_NAME, C_TEXT2, OPAQUE, 0, FOS_BIG(FOS_W, PV_W - 16));
+        int up = nfollow ? 24 : 0;
+        ui_aperture(cx, PV_Y + 80 - up, 40, 1700, 5000);
+        fos_text_c(cv, &fos_font_lg, cx, PV_Y + 162 - up, "Thank you", C_TEXT, OPAQUE, 0);
+        fos_text_cfit(cv, &fos_font_sm, cx, PV_Y + 186 - up, "for shooting film with " FOS_NAME, C_TEXT2, OPAQUE, 0, FOS_BIG(FOS_W, PV_W - 16));
+        fy = PV_Y + 196;
     }
     else if (nqr == 1)
-        draw_qr(&qrs[0], cx, PV_Y + 116, 200 / (qrs[0].n + 4), PV_Y + 238);
+    {
+        if (nfollow) draw_qr(&qrs[0], cx, PV_Y + 98, 152 / (qrs[0].n + 4), PV_Y + 198);
+        else draw_qr(&qrs[0], cx, PV_Y + 116, 200 / (qrs[0].n + 4), PV_Y + 238);
+        fy = PV_Y + 222;
+    }
     else
+    {
         for (int i = 0; i < 2; i++)
             draw_qr(&qrs[i], cx + (i ? 62 : -62), PV_Y + 116, 112 / (qrs[i].n + 4), PV_Y + 190);
-    fos_text_cfit(cv, &fos_font_xs, cx, PV_Y + PV_H - 14, "SUPPORT", C_TEXT3, OPAQUE, 48, FOS_BIG(FOS_W, PV_W - 16));
+        fy = PV_Y + 214;
+    }
+    if (nfollow) draw_follows(cx, fy);
+    /* the big UI's letters leave no room for the caption under the accounts */
+    if (!nfollow || !FOS_BIG(0, 1))
+        fos_text_cfit(cv, &fos_font_xs, cx, PV_Y + PV_H - 14, "SUPPORT", C_TEXT3, OPAQUE, 48, FOS_BIG(FOS_W, PV_W - 16));
 }
 
 static void preview_about()
@@ -1073,6 +1144,7 @@ void page_draw()
         else if (st == FS_SIZE) preview_size();
         else if (st == FS_STAMP) preview_stamp();
         else if (st == FS_MODE) preview_mode();
+        else if (st == FS_ISO_LOCK) preview_iso();
         else if (it->setting == -3 && it->kind == IT_INFO) preview_support();
         else if (st == VS_FINDER || st == FS_EXPSIM || st == FS_LEDS || st == FS_FOCUS || st == FS_WIND || st == FS_HUD_BATT || st == FS_CANON_OFF)
             preview_finder();

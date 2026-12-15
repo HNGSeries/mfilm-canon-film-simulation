@@ -71,6 +71,17 @@ DESC = {
     "retro100": "Soft tonal B&W",
     "ortho25": "Orthochromatic: reds go dark",
     "ir400": "Infrared impression, bright leaves",
+    "portra800p1": "Portra 800 shot at 1600, pushed a stop",
+    "portra800p2": "Portra 800 at 3200, pushed two stops",
+    "ultramax400": "Warm everyday Kodak, bright colour",
+    "c200": "Fuji's cheap and cheerful daylight film",
+    "xtra400": "Fuji all-rounder, cool greens",
+    "e100": "Clean modern slide, neutral colour",
+    "vision50d": "Cine daylight, finest grain",
+    "vision200t": "Cine tungsten, night goes blue",
+    "vision250d": "Cine daylight, soft movie colour",
+    "vision500t": "Cine night film, tungsten blue",
+    "verita200d": "Kodak's new cine daylight stock",
 }
 
 
@@ -101,6 +112,10 @@ def rollei(word, num, band, sub=""):
 
 def provia(num, bg, sub):
     return L(STRIPES, bg, bg, (GREEN, 170), W, (GREEN, 190), "FUJICHROME", "PROVIA", num, sub)
+
+
+def vision3(num, accent, sub):
+    return L(STRIPES, (GRAY, 48), (GRAY, 48), accent, W, accent, "KODAK", "VISION3", num, sub)
 
 
 LABELS = {
@@ -164,4 +179,16 @@ LABELS = {
     "retro100": rollei("RETRO", "100", (AMBER, 180), "TONAL"),
     "ortho25": rollei("ORTHO", "25", (BLUE, 130), "PLUS"),
     "ir400": rollei("INFRARED", "400", (CRIMSON, 110), "IR"),
+    # from spektrafilm only (films/spektra.py)
+    "portra800p1": portra("800", "PUSH 1  EI 1600"),
+    "portra800p2": portra("800", "PUSH 2  EI 3200"),
+    "ultramax400": L(BAND, YEL, (BLUE, 110), (RED, 148), W, K, "KODAK", "ULTRAMAX", "400", "COLOR"),
+    "c200": L(BAND, (GREEN, 140), (RED, 140), W, W, W, "FUJIFILM", "FUJICOLOR", "200", "C200"),
+    "xtra400": superia("400", (RED, 140), "X-TRA", "SUPERIA"),
+    "e100": L(STRIPES, K, K, (ORANGE, 185), W, W, "KODAK PROFESSIONAL", "EKTACHROME", "100", "E100"),
+    "vision50d": vision3("50", (AMBER, 200), "5203  50D"),
+    "vision200t": vision3("200T", (BLUE, 170), "5213"),
+    "vision250d": vision3("250", (ORANGE, 185), "5207  250D"),
+    "vision500t": vision3("500T", (VIOLET, 170), "5219"),
+    "verita200d": L(STRIPES, (GRAY, 230), (GRAY, 230), (RED, 150), K, K, "KODAK", "VERITA", "200", "200D"),
 }

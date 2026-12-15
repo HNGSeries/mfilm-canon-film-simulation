@@ -15,6 +15,12 @@ void sim_fonts();             /* fonts.c */
 
 void *fos_port_alloc(int size) { return malloc(size); }
 void fos_port_free(void *p) { free(p); }
+/* no card: the canisters keep their painted labels (fos_film.c reads FOSCANS.BIN off one) */
+const char *fos_port_card() { return ""; }
+void *fos_port_open(const char *path, int write) { return NULL; }
+int fos_port_read(void *f, void *buf, int size) { return 0; }
+int fos_port_seek(void *f, int offset) { return -1; }
+void fos_port_close(void *f) { }
 
 static uint8_t ov[480 * 960];
 

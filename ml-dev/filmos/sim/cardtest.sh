@@ -71,6 +71,18 @@ expect "Another device's folder: all three RAWs" "roll 013 (portra800): 3 frames
 reject "Another device's folder: nothing missing" "roll 013 frame [0-9]+: (no RAW|shot as JPEG)"
 for f in 1 2 3; do expect "Another device's folder: frame $f developed" "roll 013 frame $f developed"; done
 
+# Develop again (RIGHT on a developed roll, 008): its prints go, then all four frames are developed anew
+# from its RAW files, and it is developed again, prints and all
+alog=out/cardtest-again.log
+FOS_CARD=out/cardp/ "$sim" scenes/darkroom_again.txt - > "$alog" 2>&1
+if grep -qF "lab: roll 008: deleted prints, 0 left" "$alog" && [ "$(grep -c 'roll 008 frame [1-4] developed' "$alog")" = 4 ] \
+   && [ -f out/cardp/ML/DARKROOM/R008/SHEET.BMP ]; then
+    echo "ok    Develop again: a developed roll's prints made anew"
+else
+    echo "FAIL  Develop again: roll 008 was not developed again"; fail=1
+fi
+rm -f "$alog"
+
 # Delete roll, on the card just developed: the files that go are exactly
 # the ones listed, and nothing else changes. (The rolls were developed at the
 # simulator's print size, medium: each print has its zoom file, Fnn.ZOM.)
@@ -312,6 +324,37 @@ else
     fail=1
 fi
 rm -f "$sroll"
+
+# The starred films (TRASH on the shelf, FOS_NFAV at most, in the order starred).  Starring two and
+# taking the second's star off again writes the pair of settings as it should; a sixth is refused and
+# writes nothing; the shelf opens on FAVORITES when the film in hand is starred, goes along them in the
+# order starred, and with the last star taken off there it is the film's own shelf, whose SET loads it.
+fav=out/cardtest-fav.log
+FOS_CARD=out/cardp/ FOS_RECENT=0x0a0603 "$sim" scenes/favorites.txt - > "$fav" 2>&1
+if [ "$(grep -oE 'favorites 0x[0-9a-f]+ 0x[0-9a-f]+' "$fav" | tr '\n' ' ')" = "favorites 0x1 0x0 favorites 0x301 0x0 favorites 0x1 0x0 " ]; then
+    echo "ok    Favorites: a star put on and taken off, in the order starred"
+else
+    echo "FAIL  Favorites: the stars were not kept as starred"; cat "$fav" | grep favorites; fail=1
+fi
+FOS_CARD=out/cardp/ FOS_FAV=0x05040302 FOS_FAV2=0x06 "$sim" scenes/favorites_full.txt - > "$fav" 2>&1
+if ! grep -qF "favorites" "$fav"; then
+    echo "ok    Favorites: a sixth star is refused"
+else
+    echo "FAIL  Favorites: a sixth star was written"; fail=1
+fi
+FOS_CARD=out/cardp/ FOS_RECENT=0 FOS_FAV=0x0203 "$sim" scenes/favorites_load.txt - > "$fav" 2>&1
+if grep -qF "action 0 (1, " "$fav"; then
+    echo "ok    Favorites: the shelf opens there, in the order starred"
+else
+    echo "FAIL  Favorites: the shelf did not open on the starred films"; fail=1
+fi
+FOS_CARD=out/cardp/ FOS_RECENT=0 FOS_FAV=0x0201 "$sim" scenes/favorites_shelf.txt - > "$fav" 2>&1
+if grep -qF "favorites 0x0 0x0" "$fav" && grep -qF "action 0 (1, " "$fav"; then
+    echo "ok    Favorites: the last star taken off there leaves the film's own shelf"
+else
+    echo "FAIL  Favorites: the last star taken off left the shelf wrong"; fail=1
+fi
+rm -f "$fav"
 
 # Canon's snprintf doesn't know a precision on %s ("%.8s", "%.*s"): on the camera it prints the
 # format itself, and the darkroom's panel said ".*s" where a missing RAW's name should be (#244).
