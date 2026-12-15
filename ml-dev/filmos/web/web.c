@@ -31,7 +31,7 @@ IMPORT("log")     void web_log(const char *msg);
 IMPORT("clock")   void web_clock(char *buf, int size, int with_date);
 IMPORT("event")   void web_event(int what, int a, int b);  /* the page's own reactions */
 
-enum { EV_LOADED, EV_SHOT, EV_FINISHED, EV_REWOUND, EV_DEVELOPING, EV_WIND, EV_LV, EV_SCREEN };
+enum { EV_LOADED, EV_SHOT, EV_FINISHED, EV_REWOUND, EV_DEVELOPING, EV_WIND, EV_LV, EV_SCREEN, EV_CANON_MENU };
 
 void sim_fonts();
 void sim_films();
@@ -374,7 +374,10 @@ static void open_ui(int open)
 static void lv_key(int k)
 {
     if (k & FK_RELEASE) return;
-    if (k == FK_HOME || k == FK_MENU) { open_req = FOS_OPEN_HOME; return; }
+    if (k == FK_HOME) { open_req = FOS_OPEN_HOME; return; }
+    /* MENU is Canon's on the camera (filmroll.c leaves it alone while shooting), so it doesn't open
+     * M-Film here either: the page says which button does */
+    if (k == FK_MENU) { web_event(EV_CANON_MENU, 0, 0); return; }
     if (k == FK_PLAY) { open_req = FOS_OPEN_PRINTS; return; }
     if (!roll.loaded)
     {

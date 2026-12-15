@@ -13,7 +13,7 @@ export const KEY = {
   SET: 7, MENU: 8, INFO: 9, PLAY: 10, HOME: 11, RELEASE: 0x100,
 };
 export const OPEN = { SHELF: 0, HOME: 1, BOOT: 2, BOOT_LV: 3, PRINTS: 4, END: 5, DARKROOM: 6 };
-export const EVENT = ['loaded', 'shot', 'finished', 'rewound', 'developing', 'wind', 'lv', 'screen'];
+export const EVENT = ['loaded', 'shot', 'finished', 'rewound', 'developing', 'wind', 'lv', 'screen', 'canonmenu'];
 
 // site/fos/, which pages.yml builds (bash ml-dev/filmos/web/build.sh site/fos): two folders up from assets/sim/
 const BASE = new URL('../../fos/', import.meta.url);
