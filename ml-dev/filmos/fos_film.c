@@ -716,6 +716,11 @@ void fos_can_free(struct fos_can *c)
     fos_port_free(c);
 }
 
+int fos_can_exposures(const struct fos_can *c)
+{
+    return c ? c->exposures : 0;
+}
+
 void fos_can_set_exposures(struct fos_can *c, int exposures)
 {
     if (!c || c->exposures == exposures) return;
