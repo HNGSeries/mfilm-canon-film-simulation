@@ -26,21 +26,21 @@
  * table, not here (#115). */
 static const struct fos_film builtin[] =
 {
-    { "portra400", "KODAK", "Portra 400", "C-41", "Soft warm skin, gentle highlights",
+    { "portra400", "KODAK", "Portra 400", "C-41", "肤色柔暖 高光柔和",
       400, 400, PS_STANDARD, -1, -1, 1, 2, 5500, 0, 0,     2, 2, 2, 4, "Portra400", FOS_GROUP_COLOUR, 0 },
-    { "cinestill800t", "CINESTILL", "800T", "C-41", "Tungsten cine film, night goes blue",
+    { "cinestill800t", "CINESTILL", "800T", "C-41", "灯光电影卷 夜景偏蓝",
       800, 800, PS_STANDARD, 1, 1, -1, 2, 3200, 0, 0,      4, 3, 3, 1, "CineStill800T", FOS_GROUP_CINE, 0 },
-    { "ektar100", "KODAK", "Ektar 100", "C-41", "Punchy colour, ultra fine grain",
+    { "ektar100", "KODAK", "Ektar 100", "C-41", "色彩鲜明 颗粒细腻",
       100, 100, PS_LANDSCAPE, 1, 2, 0, 3, 5500, 0, 0,      1, 4, 5, 3, "Ektar100", FOS_GROUP_COLOUR, 0 },
-    { "gold200", "KODAK", "Gold 200", "C-41", "Golden hour, all day long",
+    { "gold200", "KODAK", "Gold 200", "C-41", "温暖如落日",
       200, 200, PS_STANDARD, 1, 1, 2, 2, 5500, 0, 0,       3, 3, 4, 5, "Gold200", FOS_GROUP_COLOUR, 0 },
-    { "superia400", "FUJIFILM", "Superia 400", "C-41", "Green shadows, everyday snaps",
+    { "superia400", "FUJIFILM", "Superia 400", "C-41", "暗部偏绿 适合日常",
       400, 400, PS_STANDARD, 1, 1, 0, 2, 5500, 0, 0,       3, 3, 3, 2, "Superia400", FOS_GROUP_COLOUR, 0 },
-    { "velvia50", "FUJIFILM", "Velvia 50", "E-6", "Vivid slide film, hard contrast",
+    { "velvia50", "FUJIFILM", "Velvia 50", "E-6", "鲜艳高反差反转片",
       50, 100, PS_LANDSCAPE, 3, 4, 0, 3, 5500, 0, 0,       1, 5, 5, 3, "Velvia50", FOS_GROUP_SLIDE, 0 },
-    { "hp5", "ILFORD", "HP5 Plus", "B&W", "Classic B&W, forgiving latitude",
+    { "hp5", "ILFORD", "HP5 Plus", "B&W", "经典黑白 宽容度高",
       400, 400, PS_MONO, 1, 0, 0, 2, 5500, 0, 0,           4, 2, 0, 0, "HP5", FOS_GROUP_BW, 0 },
-    { "trix400", "KODAK", "Tri-X 400", "B&W", "Gritty contrast, street classic",
+    { "trix400", "KODAK", "Tri-X 400", "B&W", "颗粒鲜明 经典街拍",
       400, 400, PS_MONO, 3, 0, 0, 2, 5500, 0, 0,           5, 4, 0, 0, "TriX400", FOS_GROUP_BW, 0 },
 };
 #define NBUILTIN ((int) (sizeof(builtin) / sizeof(builtin[0])))
@@ -48,7 +48,7 @@ static const struct fos_film builtin[] =
 const struct fos_film *fos_films = builtin;
 int fos_nfilms = NBUILTIN;
 
-const char *const fos_group_names[FOS_NGROUPS] = { "COLOUR", "SLIDE", "B&W", "CINE" };
+const char *const fos_group_names[FOS_NGROUPS] = { "彩色负片", "反转片", "黑白", "电影卷" };
 
 const struct fos_look *fos_more_looks;
 int fos_nmore_looks;
@@ -369,7 +369,7 @@ static void tex_barcode(struct fos_can *c, int u, int v, int h, const char *seed
 
 /* the parts every canister shares: the felt lip, and the back with the
  * DX code, the barcode and the small print. Going round from the lip:
- * DX code and exposures, barcode, then "PROCESS" reading upwards, all
+ * DX code and exposures, barcode, then "工艺" reading upwards, all
  * clear of the front panel (about U_FRONT +- 65). */
 static void paint_common(struct fos_can *c, int body, int text, const char *process)
 {
@@ -714,11 +714,6 @@ void fos_can_free(struct fos_can *c)
     if (!c) return;
     fos_port_free(c->tex);
     fos_port_free(c);
-}
-
-int fos_can_exposures(const struct fos_can *c)
-{
-    return c ? c->exposures : 0;
 }
 
 void fos_can_set_exposures(struct fos_can *c, int exposures)

@@ -99,6 +99,9 @@ enum
     FK_HOME,                                /* what used to open the ML menu */
     FK_DIAL_L, FK_DIAL_R,                   /* the top dial of a camera that has two: the shelves on the film shelf,
                                                the same as turning the rear one anywhere else (#17) */
+#ifdef CONFIG_6D2
+    FK_TAP = 0x20, FK_HOLD, FK_TWO, FK_SWIPE_L, FK_SWIPE_R, FK_SWIPE_U, FK_SWIPE_D,
+#endif
     FK_RELEASE = 0x100,                     /* or-ed in: a press above ended */
 };
 
@@ -285,7 +288,6 @@ struct fos_can;
 struct fos_can *fos_can_new(int film, int exposures);
 void fos_can_free(struct fos_can *c);
 void fos_can_set_exposures(struct fos_can *c, int exposures);
-int  fos_can_exposures(const struct fos_can *c);
 
 /* draw a canister standing on floor_y, centred on cx (1/256 px);
  * scale 256 = full size, rot = turn (0..65535, 0 = label to the front),
