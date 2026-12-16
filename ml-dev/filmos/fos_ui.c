@@ -755,7 +755,9 @@ static void frame_stats(int draw_ms, int paint_ms, int present_ms)
 }
 
 /* while animating: rest what is left of a frame (about 35 a second), but
- * always a little, so the camera's own tasks get to run */
+ * always a little, so the camera's own tasks get to run. 1 is the least: the
+ * frame is late already, and the camera spares it that rest most times
+ * (fos_port_sleep in filmroll.c) */
 #define FRAME_PERIOD 28
 static int frame_rest(int frame_start)
 {

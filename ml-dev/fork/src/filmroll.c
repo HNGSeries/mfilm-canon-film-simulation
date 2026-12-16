@@ -886,9 +886,24 @@ int fos_port_ms()
 
 static void ui_overdrawn_check(int at_once);
 
+/* A frame that is late already is not held back by a rest every time. The film OS asks for the least
+ * there is then (1 ms), and the least msleep has is one of the camera's 10 ms ticks: on a moving shelf
+ * that was 11 ms of every 74 (an EOS M's log: 48 drawing, 12 on the screen, 11 resting, 13 frames a
+ * second). The tasks below ours wait for us to rest, so they still get their tick every REST_EVERY
+ * ms; the ones above take the processor when they want it, rest or no rest. While a roll develops
+ * every rest is kept: that goes on for minutes, and nothing is on the screen to stutter. */
+#define REST_EVERY 200
+static int rest_due(int ms, int now)
+{
+    static int rested_at = 0;
+    if (ms <= 1 && !dev_busy && now - rested_at < REST_EVERY) return 0;
+    rested_at = now;
+    return 1;
+}
+
 void fos_port_sleep(int ms)
 {
-    msleep(ms);
+    if (rest_due(ms, get_ms_clock())) msleep(ms);
     int now = get_ms_clock();
 
     /* the Canon dialog under us times out unless poked (CONFIG_MENU_TIMEOUT_FIX) */
@@ -969,9 +984,19 @@ static uint16_t shown_sum[FOS_H];        /* 16 bits a row: 1 KB less at boot, an
 
 static uint16_t row_sum(const uint8_t *row)
 {
-    const uint32_t *w = (const uint32_t *) row;
+    const uint32_t *w = (const uint32_t *) row, *end = w + FOS_W / 4;
     uint32_t a = 0, b = 0;
-    for (int x = 0; x < FOS_W / 4; x += 2) { a += w[x]; b += a; }   /* every other 4 pixels */
+    /* every other 4 pixels, four of them a turn: the same sum as one a turn, and a third fewer
+     * instructions (the loop's own count and branch were as much as its work), on every row put on
+     * the screen and on half the rows every 50 ms */
+    for (; w + 8 <= end; w += 8)
+    {
+        a += w[0]; b += a;
+        a += w[2]; b += a;
+        a += w[4]; b += a;
+        a += w[6]; b += a;
+    }
+    for (; w < end; w += 2) { a += w[0]; b += a; }
     uint32_t h = a ^ (b << 1);
     return (uint16_t) (h ^ (h >> 16));
 }
