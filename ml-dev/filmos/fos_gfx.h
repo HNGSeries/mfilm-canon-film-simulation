@@ -103,7 +103,13 @@ int fos_fonts_ready();
 #define FOS_KEY_TRASH "AV"
 #else
 #define FOS_KEY_INFO  "INFO"
-#define FOS_KEY_TRASH "TRASH"
+#ifdef CONFIG_6D2
+/* 用内部标识选择机身图标，不依赖字体里是否有垃圾桶字形。 */
+#define FOS_KEY_TRASH "\001"
+#define FOS_TRASH_ICON
+#else
+#define FOS_KEY_TRASH "删除键"
+#endif
 #endif
 
 /* xs, sm and mdb as they are drawn without the big UI: for what is a picture
