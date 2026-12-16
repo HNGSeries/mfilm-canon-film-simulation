@@ -99,6 +99,9 @@ enum
     FK_HOME,                                /* what used to open the ML menu */
     FK_DIAL_L, FK_DIAL_R,                   /* the top dial of a camera that has two: the shelves on the film shelf,
                                                the same as turning the rear one anywhere else (#17) */
+#ifdef CONFIG_6D2
+    FK_TAP = 0x20, FK_HOLD, FK_TWO, FK_SWIPE_L, FK_SWIPE_R, FK_SWIPE_U, FK_SWIPE_D,
+#endif
     FK_RELEASE = 0x100,                     /* or-ed in: a press above ended */
 };
 

@@ -13,8 +13,8 @@
 #define C_PANEL_HI  FC(RAMP_GRAY, 32)
 #define C_LINE      FC(RAMP_GRAY, 40)
 #define C_TEXT      FC(RAMP_GRAY, 240)
-#define C_TEXT2     FC(RAMP_GRAY, 170)
-#define C_TEXT3     FC(RAMP_GRAY, 112)
+#define C_TEXT2     FC(RAMP_GRAY, 198)
+#define C_TEXT3     FC(RAMP_GRAY, 155)
 #define C_ACCENT    FC(RAMP_AMBER, 186)
 #define C_ACCENT2   FC(RAMP_AMBER, 120)
 #define C_RED       FC(RAMP_RED, 150)
@@ -155,7 +155,6 @@ void prints_draw();
 struct fos_can *ui_can(int film);
 void ui_cans_free();
 extern int ui_cans_ms;              /* time spent drawing canisters, for the frame stats */
-extern int ui_paint_ms;             /* time spent painting labels (the card is read for each): not the frame's own */
 void ui_cans_exposures(int exposures);
 
 /* the starred films (FS_FAV, FS_FAV2), fos_shelf.c: the list, in the order starred, and a star put on

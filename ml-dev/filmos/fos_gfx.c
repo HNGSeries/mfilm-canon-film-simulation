@@ -930,15 +930,67 @@ static void draw_glyph(struct fos_canvas *cv, const struct fos_font *f, const st
     }
 }
 
+#include "fos_zh.h"
+/* 只识别字表中的三字节汉字，保留原程序使用的单字节符号。 */
+static int zh_index(const char *str)
+{
+    const uint8_t *p = (const uint8_t *)str;
+    if (p[0]<0xe4 || p[0]>0xe9 || (p[1]&192)!=128 || (p[2]&192)!=128) return -1;
+    int code=((p[0]&15)<<12)|((p[1]&63)<<6)|(p[2]&63);
+    int lo=0, hi=(int)(sizeof(zh_code)/sizeof(zh_code[0]))-1;
+    while (lo<=hi) {
+        int mid=(lo+hi)/2;
+        if (zh_code[mid]==code) return mid;
+        if (zh_code[mid]<code) lo=mid+1; else hi=mid-1;
+    }
+    return -1;
+}
+static int zh_size(const struct fos_font *f)
+{
+    return f->ascent<=16 ? 16 : f->ascent<=20 ? 20 : f->ascent<=27 ? 24 : 36;
+}
+/* 菜单和取景器共用同一套字形，所有写入均按目标画布裁剪。 */
+static void zh_draw(struct fos_canvas *cv,int zi,int x,int y,int size,int ramp,int lv,int solid,int alpha,
+                    uint8_t *buf,int pitch,int w,int h,const uint8_t *map)
+{
+    int side=size==16 ? 16 : 20;
+    const uint8_t *bits=side==16 ? zh_bits16[zi] : zh_bits20[zi];
+    y -= size - size/8;
+    for (int j=0;j<size;j++) {
+        int yy=y+j, row=(size==side ? j : (j*20+10)/size)*side;
+        for (int i=0;i<size;i++) {
+            int xx=x+i, k=row+(size==side ? i : (i*20+10)/size);
+            int v=(bits[k/4]>>((k%4)*2))&3;
+            if (!v) continue;
+            if (cv) {
+                if (xx<cv->cx0 || xx>=cv->cx1 || yy<cv->cy0 || yy>=cv->cy1) continue;
+                uint8_t *q=&PX(cv,xx,yy);
+                int a=v*alpha/3;
+                *q=a>=OPAQUE ? solid : fos_mix(*q,ramp,lv,a);
+            } else if (xx>=0 && xx<w && yy>=0 && yy<h && map[v*5]) buf[yy*pitch+xx]=map[v*5];
+        }
+    }
+}
+
 int fos_text_w(const struct fos_font *f, const char *s, int track)
 {
     int pen = 0, prev = 0;
     for (; *s; s++)
     {
-        int ch = (uint8_t) *s;
+        int zi = zh_index(s);
+        if (zi >= 0) {
+            int size = zh_size(f);
+            if (prev) pen += track;
+            
+            pen += (size + 1) * 16;
+            prev = 256;
+            s += 2;
+            continue;
+        }
+        int ch = (uint8_t)*s;
         const struct fos_glyph *g = glyph_of(f, ch);
         if (!g) continue;
-        if (prev) pen += kern_of(f, prev, ch) + track;
+        if (prev) pen += (prev == 256 ? 0 : kern_of(f, prev, ch)) + track;
         pen += g->adv;
         prev = ch;
     }
@@ -953,10 +1005,20 @@ int fos_text(struct fos_canvas *cv, const struct fos_font *f, int x, int y, cons
     int pen = x * 16, prev = 0;
     for (; *s; s++)
     {
-        int ch = (uint8_t) *s;
+        int zi = zh_index(s);
+        if (zi >= 0) {
+            int size = zh_size(f);
+            if (prev) pen += track;
+            zh_draw(cv, zi, (pen+8)>>4, y, size, ramp, lv, solid, alpha, 0, 0, 0, 0, 0);
+            pen += (size + 1) * 16;
+            prev = 256;
+            s += 2;
+            continue;
+        }
+        int ch = (uint8_t)*s;
         const struct fos_glyph *g = glyph_of(f, ch);
         if (!g) continue;
-        if (prev) pen += kern_of(f, prev, ch) + track;
+        if (prev) pen += (prev == 256 ? 0 : kern_of(f, prev, ch)) + track;
         draw_glyph(cv, f, g, (pen + 8) >> 4, y, ramp, lv, solid, alpha);
         pen += g->adv;
         prev = ch;
@@ -974,6 +1036,9 @@ int fos_text_fit(struct fos_canvas *cv, const struct fos_font *f, int x, int y, 
     int ell = fos_text_w(f, T_ELLIPSIS, track);
     while (n > 0)
     {
+        if (n >= 2 && zh_index(s+n-2) >= 0) n -= 2;
+        else if (zh_index(s+n-1) >= 0) n--;
+        if (n <= 0) { n = 0; break; }
         memcpy(b, s, (size_t) n);
         b[n] = 0;
         if (fos_text_w(f, b, track) + ell <= maxw) break;
@@ -982,8 +1047,9 @@ int fos_text_fit(struct fos_canvas *cv, const struct fos_font *f, int x, int y, 
     int cut = n;
     while (cut > n * 2 / 3 && s[cut] != ' ') cut--;
     if (s[cut] == ' ') n = cut;
-    while (n > 0 && (s[n - 1] == ' ' || (uint8_t) s[n - 1] == 0x80)) n--;    /* no space or middle dot before it */
-    memcpy(b, s, (size_t) n);
+    while (n > 0 && (s[n - 1] == ' ' || ((uint8_t) s[n - 1] == 0x80 && !(n >= 3 && zh_index(s+n-3) >= 0)))) n--;    /* no space or middle dot before it */
+    if ((unsigned)n > sizeof(b)-2) n = 0;
+    if (n > 0) memcpy(b, s, (size_t) n);
     memcpy(b + n, T_ELLIPSIS, 2);
     return fos_text(cv, f, x, y, b, c, alpha, track);
 }
@@ -1015,10 +1081,20 @@ int fos_text_map(uint8_t *px, int pitch, int w, int h, const struct fos_font *f,
     int pen = x * 16, prev = 0;
     for (; *s; s++)
     {
-        int ch = (uint8_t) *s;
+        int zi = zh_index(s);
+        if (zi >= 0) {
+            int size = zh_size(f);
+            if (prev) pen += track;
+            zh_draw(0, zi, (pen+8)>>4, y, size, 0, 0, 0, 0, px, pitch, w, h, map);
+            pen += (size + 1) * 16;
+            prev = 256;
+            s += 2;
+            continue;
+        }
+        int ch = (uint8_t)*s;
         const struct fos_glyph *g = glyph_of(f, ch);
         if (!g) continue;
-        if (prev) pen += kern_of(f, prev, ch) + track;
+        if (prev) pen += (prev == 256 ? 0 : kern_of(f, prev, ch)) + track;
         int gx = ((pen + 8) >> 4) + g->ox, gy = y + g->oy;
         const uint8_t *p = f->bits + g->off, *end = (const uint8_t *) f->glyphs;
         int col = 0, row = gy < h && gy + g->h > 0 ? 0 : g->h;    /* none of it in px: skip it (the HUD draws in bands) */

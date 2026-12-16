@@ -22,6 +22,7 @@
 #include "fos_dev.h"
 #include <string.h>
 
+static const char *zh_desc(const struct fos_film *f) { static const struct { const char *key, *desc; } names[]={{"cinestill400t","电影色调 暗部偏冷"},{"portra160","细颗粒 自然肤色"},{"portra800","弱光人像 暖调颗粒"},{"portra160nc","自然色彩 低反差"},{"portra160vc","色彩鲜活的人像卷"},{"portra400nc","肤色中性 色彩淡雅"},{"portra400vc","色彩浓郁 肤色自然"},{"portra400uc","鲜明浓烈的日常色彩"},{"elite200","明亮的日常色彩"},{"elite400","日常高感光度彩卷"},{"pro160c","清透冷调 色彩鲜明"},{"pro400h","淡彩通透 四层感色"},{"pro800z","夜景人像 色彩柔和"},{"reala100","自然色彩 细颗粒"},{"superia100","清透日光色彩"},{"superia200","富士绿 适合日常"},{"superia800","适合室内的富士色彩"},{"superia1600","夜景随拍 颗粒鲜明"},{"xtra800","高速通用卷 暗部偏冷"},{"vista200","暖红色调 假日氛围"},{"ultra100","饱和鲜明的爱克发色彩"},{"redscale100","反装拍摄 红橙色调"},{"velvia100","色彩浓郁 比50更柔和"},{"provia100f","中性反转片 色彩均衡"},{"provia400f","高速反转片 色彩干净"},{"provia400x","高速反转片 颗粒更细"},{"astia100f","柔和反转片 适合人像"},{"sensia100","明亮的日常反转片"},{"kodachrome25","细腻颗粒 深红色调"},{"kodachrome64","七十年代杂志色彩"},{"kodachrome200","高速柯达克罗姆 暖调颗粒"},{"e100gx","温暖柔和的反转片"},{"e100vs","高饱和度反转片"},{"elitechrome200","日常柯达反转片"},{"elitechrome400","高速柯达反转片 颗粒明显"},{"extracolor100","高饱和度柯达反转片"},{"precisa100","清冷锐利的爱克发反转片"},{"elite100xpro","反转负冲 强烈反差"},{"superia200xpro","交叉冲洗 高光偏黄"},{"xproslide200","交叉冲洗 蓝黄色调"},{"tmax100","极细颗粒 层次平滑"},{"tmax400","锐利的现代黑白"},{"tmax3200","适合迫冲 夜景颗粒明显"},{"bw400cn","染料黑白 颗粒柔和"},{"hie","模拟红外 树叶泛白"},{"delta100","细腻锐利的现代黑白"},{"delta400","400感光度 颗粒柔和"},{"delta3200","暗光迫冲"},{"fp4","经典中速黑白"},{"panf50","低速 超细颗粒"},{"hps800","经典高速伊尔福"},{"xp2","彩冲黑白 层次柔和"},{"acros100","细颗粒 黑色深沉"},{"neopan1600","高速高反差黑白"},{"apx25","爱克发低速黑白 颗粒极细"},{"apx100","经典爱克发黑白"},{"retro80s","扩展感红 天空深沉"},{"retro100","柔和黑白层次"},{"ortho25","正色黑白 红色变暗"},{"ir400","模拟红外 树叶明亮"},{"portra800p1","按1600拍摄 迫冲一档"},{"portra800p2","按3200拍摄 迫冲两档"},{"ultramax400","柯达暖调日常卷 色彩明亮"},{"c200","富士日光卷 轻快明亮"},{"xtra400","富士通用卷 绿色偏冷"},{"e100","清透现代反转片 色彩中性"},{"vision50d","日光电影卷 颗粒极细"},{"vision200t","灯光电影卷 夜景偏蓝"},{"vision250d","日光电影卷 色彩柔和"},{"vision500t","夜景电影卷 蓝色灯光调"},{"verita200d","柯达日光电影卷"}}; for (unsigned i=0;i<sizeof(names)/sizeof(names[0]);i++) if (!strcmp(f->key,names[i].key)) return names[i].desc; return f->desc; }
 #define FLOOR_Y     262
 #define DOTS_Y      290
 #define BRAND_Y     320
@@ -74,6 +75,9 @@ static int sheet_drawn;             /* the last frame had the sheet on it */
 
 static char baked_clock[16];
 static void bake();
+#ifdef CONFIG_6D2
+static int shelf_pending;
+#endif
 
 /* the sample, full screen; changing what is shown goes through black, as
  * the prints do (fos_dark.c) */
@@ -105,27 +109,6 @@ static void sample_path(char *buf, int size, int film)
 
 /* ---------------------------------------------------------------- canisters */
 
-/* what the labels say of the roll's length (ui_cans_exposures); 0 until the shelf has said */
-static int cans_exposures;
-
-/* a label painted: the card is read for it, so its time is kept out of the frame's (ui_paint_ms) */
-static struct fos_can *can_painted(struct fos_can *c, int film)
-{
-    int t0 = fos_port_ms();
-    if (c) fos_can_set_exposures(c, cans_exposures);
-    else c = fos_can_new(film, cans_exposures ? cans_exposures : fos_exposure_choices[exp_sel]);
-    ui_paint_ms += fos_port_ms() - t0;
-    return c;
-}
-
-/* where the film's canister is kept, painted for the roll's length or not; -1 if it isn't kept */
-static int can_kept(int film)
-{
-    for (int i = 0; i < MAX_CANS; i++)
-        if (cans[i].c && cans[i].film == film) return i;
-    return -1;
-}
-
 /* a film's canister: kept painted for the last few asked for */
 struct fos_can *ui_can(int film)
 {
@@ -136,15 +119,12 @@ struct fos_can *ui_can(int film)
         if (cans[i].c && cans[i].film == film)
         {
             cans[i].used = ++can_clock;
-            /* the roll's length changed since it was painted: its label says the new one from here */
-            if (cans_exposures && fos_can_exposures(cans[i].c) != cans_exposures)
-                can_painted(cans[i].c, film);
             return cans[i].c;
         }
         if (!cans[i].c || (cans[slot].c && cans[i].used < cans[slot].used)) slot = i;
     }
     fos_can_free(cans[slot].c);
-    cans[slot].c = can_painted(0, film);
+    cans[slot].c = fos_can_new(film, fos_exposure_choices[exp_sel]);
     cans[slot].film = film;
     cans[slot].used = ++can_clock;
     return cans[slot].c;
@@ -162,11 +142,10 @@ void ui_cans_free()
     }
 }
 
-/* the roll's length on every label: each is painted again when it is next shown, not all of them
- * now (INFO on the shelf painted up to ten labels before its next frame) */
 void ui_cans_exposures(int exposures)
 {
-    cans_exposures = exposures;
+    for (int i = 0; i < MAX_CANS; i++)
+        if (cans[i].c) fos_can_set_exposures(cans[i].c, exposures);
 }
 
 /* ---------------------------------------------------------------- favourites */
@@ -262,40 +241,15 @@ static int shelf_list(int g, int film)
 /* the labels the shelf will show first, painted now rather than mid-glide */
 static void paint_around(int at)
 {
+#ifdef CONFIG_6D2
+    for (int d = 0; d <= 1; d++)
+#else
     for (int d = 0; d <= 3; d++)
+#endif
     {
         if (at + d < nlist) ui_can(list[at + d]);
         if (d && at - d >= 0) ui_can(list[at - d]);
     }
-}
-
-/* While the shelf rests, the labels the next turns of the dial bring in are painted, one each time
- * round the loop: those of the films three and four places either side of the middle (the ones up
- * to two away are on show, so painted). A turn of the dial then finds its new canister painted,
- * and the glide's frames don't wait for the card. The nine from four before to four after are
- * marked as used first, so the one given up for a new label is none of them (MAX_CANS is ten) */
-static void paint_ahead()
-{
-    static int failed_film = -1;
-    int want = -1;
-    for (int d = 1; d <= 4 && want < 0; d++)
-        for (int sg = 1; sg >= -1 && want < 0; sg -= 2)
-        {
-            int i = target + sg * d;
-            if (i < 0 || i >= nlist) continue;
-            int k = can_kept(list[i]);
-            if (k < 0 || (cans_exposures && fos_can_exposures(cans[k].c) != cans_exposures)) want = list[i];
-        }
-    /* no memory for it a moment ago: not asked for again each time round */
-    if (want < 0 || want == failed_film) return;
-    for (int d = 4; d >= 0; d--)
-        for (int sg = -1; sg <= 1; sg += 2)
-        {
-            int i = target + sg * d, k;
-            if (i < 0 || i >= nlist || (k = can_kept(list[i])) < 0) continue;
-            cans[k].used = ++can_clock;
-        }
-    failed_film = ui_can(want) ? -1 : want;
 }
 
 /* ---------------------------------------------------------------- the stage */
@@ -338,11 +292,8 @@ static int stage_lv(int x, int y)
 
 /* the stage: a backdrop lit from above, a floor, a pool of light in the
  * middle. The light changes slowly, so it is worked out every 8 px and
- * stepped in between; rows y0..y1-1 only. Kept apart from stage_bg, as
- * label_run is from draw_body, so the loop has the registers to itself:
- * inlined there it took a fifth more instructions */
-__attribute__((noinline))
-static void stage_work(int y0, int y1)
+ * stepped in between; rows y0..y1-1 only */
+static void stage_bg(int y0, int y1)
 {
     const int mul = fos_ramp_mul[RAMP_GRAY];
     const int base = fos_ramp_base[RAMP_GRAY], last = fos_ramp_last[RAMP_GRAY];
@@ -363,26 +314,6 @@ static void stage_work(int y0, int y1)
             }
         }
     }
-}
-
-/* The stage as it was last worked out, kept while the shelf is up: it is the same on every shelf,
- * and working it out again (a shelf changed, a roll loaded, a film starred, a new minute) took as
- * long as two frames of the glide. Without the room for it, it is worked out each time, as before */
-static uint8_t *stage_kept;
-static int stage_no_room;           /* asked for and not given: not asked for again until the shelf is left */
-
-static void stage_bg(int y0, int y1)
-{
-    if (stage_kept)
-    {
-        memcpy(&ui_bg[y0 * FOS_W], &stage_kept[y0 * FOS_W], (y1 - y0) * FOS_W);
-        return;
-    }
-    stage_work(y0, y1);
-    if (y0 != 0 || y1 != FOS_H || stage_no_room) return;
-    stage_kept = fos_port_alloc(FOS_W * FOS_H);
-    if (stage_kept) memcpy(stage_kept, ui_bg, FOS_W * FOS_H);
-    else stage_no_room = 1;
 }
 
 /* where film i stands for carousel offset d (films from the middle) */
@@ -437,6 +368,9 @@ static void contact_shadow(int cx, int y, int rx, int ry, int strength)
 
 void shelf_enter(int arg)
 {
+#ifdef CONFIG_6D2
+    shelf_pending=0;
+#endif
     exp_sel = fos_clamp(fos_port_get(FS_EXP), 0, FOS_NEXP - 1);
     exp_prev = exp_sel;
     exp_roll.x = 1; exp_roll.v = 0;
@@ -478,10 +412,6 @@ void shelf_enter(int arg)
 
 void shelf_leave()
 {
-    /* the stage's memory is for the shelf only: the darkroom wants all there is */
-    fos_port_free(stage_kept);
-    stage_kept = 0;
-    stage_no_room = 0;
     if (sm_have) fos_print_free(&sm_print);
     sm_have = 0;
     if (sm_state != SM_OFF) fos_port_palette();
@@ -588,6 +518,14 @@ static int sample_update(int dt)
     switch (sm_state)
     {
         case SM_WAIT:
+#ifdef CONFIG_6D2
+            sm_load();
+            sm_palette(256);
+            sm_state = SM_SHOW;
+            sm_t = 0;
+            ui_damage_all();
+            return 1;
+#else
             /* once the screen is black in the film OS's colours, the picture */
             if (!sm_black) return 1;
             sm_load();
@@ -595,11 +533,23 @@ static int sample_update(int dt)
             sm_state = SM_IN;
             sm_t = 0;
             return 1;
+#endif
         case SM_IN:
             sm_palette(fos_clamp(sm_t * 256 / SM_FADE_MS, 0, 256));
             if (sm_t >= SM_FADE_MS) sm_state = SM_SHOW;
             return 1;
         case SM_OUT:
+#ifdef CONFIG_6D2
+            /* 连拨看样片时保留上一张，等下张像素和调色板都准备好再一起提交。 */
+            if (sm_next == SM_NEXT_LOAD)
+            {
+                sm_load();
+                sm_palette(256);
+                sm_state = SM_SHOW;
+                sm_t = 0;
+                return 1;
+            }
+#else
             sm_palette(fos_clamp(256 - sm_t * 256 / SM_FADE_MS, 0, 256));
             if (sm_t < SM_FADE_MS) return 1;
             if (sm_next == SM_NEXT_LOAD)
@@ -609,12 +559,14 @@ static int sample_update(int dt)
                 sm_t = 0;
                 return 1;
             }
-            /* back to the shelf's colours, on black, at the film shown last */
+#endif
             sm_state = SM_OFF;
             if (sm_have) fos_print_free(&sm_print);
             sm_have = 0;
+#ifndef CONFIG_6D2
             memset(cv->px, fos_ix(FC(RAMP_GRAY, 0)), FOS_W * FOS_H);
             fos_port_present(cv->px, FOS_W, 0, FOS_H);
+#endif
             fos_port_palette();
             pos.x = target; pos.v = 0;
             paint_around(target);
@@ -649,7 +601,7 @@ static void sample_draw()
     else
     {
         memset(cv->px, PX_BLACK, FOS_W * FOS_H);
-        ui_photo_text(&fos_font_md, 360, 244, "No sample for this film", 0, 1);
+        ui_photo_text(&fos_font_md, 360, 244, "此卷暂无样片", 0, 1);
     }
     if (sm_info)
     {
@@ -657,10 +609,10 @@ static void sample_draw()
         int y = FOS_H - SM_INFO_H;
         memset(&cv->px[y * cv->pitch], PX_PANEL, FOS_W * SM_INFO_H);
         memset(&cv->px[y * cv->pitch], PX_LINE, FOS_W);
-        int x = 20 + ui_photo_text(&fos_font_xs, 20, y + 28, "SAMPLE", 1, 0);
+        int x = 20 + ui_photo_text(&fos_font_xs, 20, y + 28, "样片", 1, 0);
         snprintf(b, sizeof(b), "%s %s " T_DOT " ISO %d " T_DOT " %s", f->brand, f->name, f->box_iso, f->process);
         ui_photo_text(&fos_font_sm, x + 14, y + 28, b, 0, 0);
-        ui_photo_text(&fos_font_xs, FOS_W - 20, y + 28, "SET LOAD   PLAY BACK", 0, 2);
+        ui_photo_text(&fos_font_xs, FOS_W - 20, y + 28, "SET 装卷   PLAY 返回", 0, 2);
     }
     ui_damage_all();
 }
@@ -675,11 +627,11 @@ static void star_key()
     char b[80];
     nfavs = fos_fav_list(favs);
     if (r < 0)
-        snprintf(b, sizeof(b), "Favorites are full (%d): unstar one first", FOS_NFAV);
+        snprintf(b, sizeof(b), "收藏已满(%d) 请先取消一个", FOS_NFAV);
     else if (r)
-        snprintf(b, sizeof(b), "%s starred (%d of %d)", fos_films[film].name, nfavs, FOS_NFAV);
+        snprintf(b, sizeof(b), "已收藏%s (%d/%d)", fos_films[film].name, nfavs, FOS_NFAV);
     else
-        snprintf(b, sizeof(b), "%s unstarred", fos_films[film].name);
+        snprintf(b, sizeof(b), "已取消收藏%s", fos_films[film].name);
     ui_toast(b);
     if (r < 0) return;
     if (group == G_FAV)
@@ -747,10 +699,13 @@ void shelf_key(int k)
             pos.x = target; pos.v = 0;
             drop.x = 1; drop.v = 0;
             drop_dir = dir;
-            /* no label is painted here: the canisters drop in out of the dark, the middle one
-             * first, and each is painted in the frame that first shows it (draw_canisters).
-             * Painting the seven of them before the first frame held the shelf's change back */
+#ifdef CONFIG_6D2
+            /* 同一批连续拨轮都计入选择，只画最终这一组的背景和胶卷。 */
+            shelf_pending=1;
+#else
+            paint_around(target);
             bake();
+#endif
             ui_clobbered = 1;
             break;
         }
@@ -789,6 +744,14 @@ void shelf_key(int k)
 
 int shelf_update(int dt)
 {
+#ifdef CONFIG_6D2
+    if (shelf_pending)
+    {
+        shelf_pending=0;
+        if (sm_state==SM_OFF) paint_around(target);
+        bake();
+    }
+#endif
     if (sm_state != SM_OFF) return sample_update(dt);
     int moving = 0;
     char clock[16];
@@ -798,18 +761,32 @@ int shelf_update(int dt)
         /* a new minute: only the status bar changes */
         stage_bg(0, STATUS_H);
         ui_to_bg(1);
-        ui_status_bar("FILM");
+        ui_status_bar("胶卷");
         ui_to_bg(0);
         memcpy(baked_clock, clock, sizeof(baked_clock));
         ui_damage(0, STATUS_H);
         ui_clobbered = 1;
     }
     float goal = target + (nudge ? nudge * 0.18f : 0);
+#ifdef CONFIG_6D2
+    /* 尾段低于一像素时仍要交付一次精确的停靠帧。 */
+    int glide = pos.x != goal || pos.v != 0;
+    spring_step(&pos, goal, dt, 3.15f, 0.90f);
+    if (absf(pos.x-goal)<0.004f && absf(pos.v)<0.22f) { pos.x=goal; pos.v=0; }
+    moving |= glide;
+#else
     moving |= spring_step(&pos, goal, dt, 2.1f, 0.86f);
+#endif
     if (nudge && absf(pos.x - goal) < 0.05f) nudge = 0;
     moving |= spring_step(&exp_roll, 1, dt, 3.2f, 0.9f);
     moving |= spring_step(&sheet, asking ? 1 : 0, dt, 3.0f, 0.95f);
+#ifdef CONFIG_6D2
+    int falling = drop.x != 0 || drop.v != 0;
+    spring_step(&drop, 0, dt, 3.5f, 0.91f);
+    moving |= falling;
+#else
     moving |= spring_step(&drop, 0, dt, 2.6f, 0.9f);
+#endif
     if (loading)
     {
         load_t += dt;
@@ -818,8 +795,6 @@ int shelf_update(int dt)
     }
     if (moving)
         shelf_damage();
-    else if (!loading && !asking && ui_settled())
-        paint_ahead();
     return moving;
 }
 
@@ -849,7 +824,7 @@ static void draw_star(int cx8, int cy8, int r8, fcol c, int alpha)
 
 static void draw_canisters(float lift_mid, float spread, float fade_sides, int leader_mid)
 {
-    int t0 = fos_port_ms(), paint0 = ui_paint_ms;
+    int t0 = fos_port_ms();
     struct { int i; float d; } order[8];
     int n = 0;
     for (int i = 0; i < nlist && n < 8; i++)
@@ -880,12 +855,23 @@ static void draw_canisters(float lift_mid, float spread, float fade_sides, int l
         {
             /* a new shelf: its canisters drop in from above (or rise from below), the far ones a little later */
             float t = clampf(drop.x * (1 + absf(d) * 0.25f), 0, 1);
+#ifdef CONFIG_6D2
+            /* 分类换卷时保留主体亮度和位置，只做轻微滑入。 */
+            t *= 0.16f;
+#endif
             p.floor_y -= (int) (t * DROP_REACH * drop_dir);
             p.light = (int) (p.light * (1 - t));
             p.reflect = (int) (p.reflect * (1 - t));
         }
         if (mid && leader_mid) p.leader = leader_mid;
         if (p.light <= 4) continue;
+#ifdef CONFIG_6D2
+        if (absf(pos.v)>0.4f || drop.x>0.01f)
+        {
+            p.fast=1;
+            p.reflect=0;
+        }
+#endif
         struct fos_can *c = ui_can(i);
         int w = fos_can_width(p.scale);
         contact_shadow(p.cx8 >> 8, p.floor_y, w * 6 / 10, 7 * p.scale / 256 + 2, 150 * p.light / 256);
@@ -893,25 +879,26 @@ static void draw_canisters(float lift_mid, float spread, float fade_sides, int l
 
         /* the film that is in the camera wears a tag */
         int cx = p.cx8 >> 8, top = p.floor_y - fos_can_height(p.scale) - 14;
-        if (roll_in_progress() && i == ui_roll.film && !loading)
+        if (roll_in_progress() && i == ui_roll.film && !loading && top+36 >= TABS_Y+12)
         {
             int a = (int) (p.light * 1.0f);
-            const char *t = "IN CAMERA";
+            const char *t = "机内";
             int tw = fos_text_w(&fos_font_xs, t, 24);
-            fos_rrect(cv, cx - tw / 2 - 10, top - 13, tw + 20, 20, 10, FC(RAMP_AMBER, 186 * a / 256), OPAQUE);
-            fos_text_c(cv, &fos_font_xs, cx, top + 2, t, FC(RAMP_GRAY, 14), OPAQUE, 24);
+            int tag_x = cx - w/2 - tw/2 - 20;
+            fos_rrect(cv, tag_x - tw / 2 - 10, top + 36, tw + 20, 22, 11, FC(RAMP_AMBER, 186 * a / 256), OPAQUE);
+            fos_text_c(cv, &fos_font_xs, tag_x, top + 53, t, FC(RAMP_GRAY, 14), OPAQUE, 24);
         }
         /* a starred one a star, beside its top */
         if (is_fav(i) && !loading)
             draw_star(p.cx8 + w * 128 + 8 * p.scale, (top + 36) * 256 + 0 * p.scale, 9 * p.scale, C_ACCENT,
                       p.light >= 250 ? OPAQUE : p.light);
     }
-    ui_cans_ms += fos_port_ms() - t0 - (ui_paint_ms - paint0);
+    ui_cans_ms += fos_port_ms() - t0;
 }
 
 /* chips under the name: fixed sizes, so only the values change */
 #define CHIP_H 26
-static const char *chip_labels[3] = { "ISO", "PROCESS", "EXP" };
+static const char *chip_labels[3] = { "ISO", "工艺", "张数" };
 static const char *chip_widest[3] = { "800", "C-41", "36" };
 static int chip_x[3], chip_w[3], chip_vx[3];
 
@@ -936,7 +923,7 @@ static void chips_layout()
 
 static const char *shelf_name(int g)
 {
-    return g == G_FAV ? "FAVORITES" : g == G_RECENT ? "RECENT" : fos_group_names[g];
+    return g == G_FAV ? "收藏" : g == G_RECENT ? "最近" : fos_group_names[g];
 }
 
 static int shelf_shown(int g, int recent)
@@ -944,13 +931,46 @@ static int shelf_shown(int g, int recent)
     return g == G_FAV ? nfavs > 0 : g == G_RECENT ? recent : 1;
 }
 
+#ifdef CONFIG_6D2
+/* 复用实际排版的标签范围，收藏和最近出现时也跟随移动。 */
+static int touch_lo[NSHELVES], touch_hi[NSHELVES];
+void shelf_touch(int k, int x, int y)
+{
+    if (loading || asking || (sm_state != SM_OFF && sm_state != SM_SHOW)) return;
+    if (k == FK_TWO) { shelf_key(sm_state == SM_SHOW ? FK_PLAY : FK_DIAL_R); return; }
+    if (k == FK_HOLD || k == FK_SWIPE_R) { shelf_key(FK_WHEEL_L); return; }
+    if (k == FK_SWIPE_L) { shelf_key(FK_WHEEL_R); return; }
+    if (k == FK_SWIPE_U || k == FK_SWIPE_D)
+    {
+        if (sm_state == SM_OFF) shelf_key(k == FK_SWIPE_U ? FK_DIAL_R : FK_DIAL_L);
+        return;
+    }
+    if (k != FK_TAP) return;
+    if (!x || !y) { shelf_key(FK_WHEEL_R); return; }
+    if (sm_state == SM_OFF && y >= TABS_Y-24 && y <= TABS_Y+17)
+    {
+        for (int i=0; i<NSHELVES; i++)
+            if (x >= touch_lo[i] && x < touch_hi[i])
+            {
+                for (int n=0; n<NSHELVES && group != shelf_order[i]; n++) shelf_key(FK_DIAL_R);
+                return;
+            }
+        return;
+    }
+    if (sm_state == SM_OFF && (y < 76 || y > 424)) return;
+    if (x < 262) shelf_key(FK_WHEEL_L);
+    else if (x >= 458) shelf_key(FK_WHEEL_R);
+    else if (has_samples) shelf_key(FK_PLAY);
+}
+#endif
+
 static void draw_static(int alpha)
 {
     /* seven don't fit the row: with the samples, MENU's Back goes (MENU goes back on every screen) */
-    struct hint h[] = { { "<>", "Film" }, { "^v", "Shelf" }, { FOS_KEY_INFO, "Exposures" },
-                        { "SET", roll_in_progress() ? (ui_realistic() ? "Rewind & load" : "Finish & load") : "Load" },
-                        { FOS_KEY_TRASH, "Star" }, { "MENU", "Back" } };
-    if (has_samples) h[5] = (struct hint) { "PLAY", "Sample" };
+    struct hint h[] = { { "<>", "胶卷" }, { "^v", "胶卷库" }, { FOS_KEY_INFO, "张数" },
+                        { "SET", roll_in_progress() ? (ui_realistic() ? "倒卷并换卷" : "结束并换卷") : "装卷" },
+                        { FOS_KEY_TRASH, "收藏" }, { "MENU", "返回" } };
+    if (has_samples) h[5] = (struct hint) { "PLAY", "样片" };
     if (alpha >= OPAQUE) ui_hints(h, 6);
     /* the shelves, this one lit; the starred films' and the last loaded only once there are some */
     int tw = -30, recent = fos_port_get(FS_RECENT) != 0;
@@ -960,10 +980,17 @@ static void draw_static(int alpha)
     for (int k = 0; k < NSHELVES; k++)
     {
         int g = shelf_order[k];
+#ifdef CONFIG_6D2
+        touch_lo[k] = touch_hi[k] = 0;
+#endif
         if (!shelf_shown(g, recent)) continue;
         int w = fos_text_w(&fos_font_xs, shelf_name(g), 64);
         fos_text(cv, &fos_font_xs, tx, TABS_Y, shelf_name(g), g == group ? C_ACCENT : C_TEXT3, alpha, 64);
         if (g == group) fos_rrect(cv, tx + w / 2 - 8, TABS_Y + 6, 16, 3, 1, C_ACCENT, alpha);
+#ifdef CONFIG_6D2
+        touch_lo[k] = tx - 12;
+        touch_hi[k] = tx + w + 12;
+#endif
         tx += w + 30;
     }
     for (int i = 0; i < 3; i++)
@@ -984,7 +1011,7 @@ static void bake()
 {
     stage_bg(0, FOS_H);
     ui_to_bg(1);
-    ui_status_bar("FILM");
+    ui_status_bar("胶卷");
     chips_layout();
     if (!loading) draw_static(OPAQUE);
     ui_to_bg(0);
@@ -1013,7 +1040,7 @@ static void info_build(int film)
     {
         { &fos_font_xs, BRAND_Y, f->brand, 64 },
         { &fos_font_xl, NAME_Y, f->name, 0 },
-        { &fos_font_sm, DESC_Y, f->desc, 0 },
+        { &fos_font_sm, DESC_Y, zh_desc(f), 0 },
     };
     memset(info_mask, 0, FOS_W * INFO_H);
     info_x0 = FOS_W; info_x1 = 0;
@@ -1084,7 +1111,11 @@ static void draw_info()
     place = fos_clamp(place, 0, nlist - 1);
     int ni = list[place];
     float frac = pos.x - place;
+#ifdef CONFIG_6D2
+    float a = clampf(1 - absf(frac) * 2.2f, 0, 1) * (1 - 0.16f*drop.x);
+#else
     float a = clampf(1 - absf(frac) * 2.2f, 0, 1) * (1 - drop.x);
+#endif
     a = a * a * (3 - 2 * a);
     int alpha = (int) (a * 256);
     int xo = (int) (-frac * 70);
@@ -1102,7 +1133,7 @@ static void draw_info()
         {
             fos_text_c(cv, &fos_font_xs, 360 + xo, BRAND_Y, f->brand, C_ACCENT, alpha, 64);
             fos_text_c(cv, &fos_font_xl, 360 + xo, NAME_Y, f->name, C_TEXT, alpha, 0);
-            fos_text_c(cv, &fos_font_sm, 360 + xo, DESC_Y, f->desc, C_TEXT2, alpha, 0);
+            fos_text_c(cv, &fos_font_sm, 360 + xo, DESC_Y, zh_desc(f), C_TEXT2, alpha, 0);
         }
         /* a starred film: a star before its brand */
         if (is_fav(ni))
@@ -1130,10 +1161,10 @@ static void draw_info()
 static void draw_sheet()
 {
     char t[48], b[96];
-    snprintf(t, sizeof(t), ui_realistic() ? "Rewind roll %03d?" : "Finish roll %03d?", ui_roll.number);
-    snprintf(b, sizeof(b), "%d of %d frames on %s are still unexposed. They will be lost.",
+    snprintf(t, sizeof(t), ui_realistic() ? "倒回第%03d卷?" : "结束第%03d卷?", ui_roll.number);
+    snprintf(b, sizeof(b), "剩%d张未拍 共%d张 换卷后%s剩余张数作废",
              ui_roll.exposures - ui_roll.shot, ui_roll.exposures, fos_films[ui_roll.film].name);
-    ui_sheet(sheet.x, t, b, ui_realistic() ? "Rewind and load" : "Finish and load", "Keep shooting");
+    ui_sheet(sheet.x, t, b, ui_realistic() ? "倒卷并换卷" : "结束并换卷", "继续拍摄");
 }
 
 /* SET: the leader is drawn out of the canister across the stage, the
@@ -1155,10 +1186,10 @@ static void draw_loading()
     {
         int a = (int) (ta * 256);
         char b[48];
-        snprintf(b, sizeof(b), "ROLL %03d", ui_roll.number);
+        snprintf(b, sizeof(b), "第%03d卷", ui_roll.number);
         fos_text_c(cv, &fos_font_xs, 360, BRAND_Y + 8, b, C_ACCENT, a, 64);
-        fos_text_c(cv, &fos_font_xl, 360, NAME_Y + 8 - (int) ((1 - ta) * 12), "Loaded", C_TEXT, a, 0);
-        snprintf(b, sizeof(b), "%s  " T_DOT "  %d exposures", fos_films[list[target]].name, fos_exposure_choices[exp_sel]);
+        fos_text_c(cv, &fos_font_xl, 360, NAME_Y + 8 - (int) ((1 - ta) * 12), "已装卷", C_TEXT, a, 0);
+        snprintf(b, sizeof(b), "%s  " T_DOT "  %d张", fos_films[list[target]].name, fos_exposure_choices[exp_sel]);
         fos_text_c(cv, &fos_font_sm, 360, DESC_Y + 8, b, C_TEXT2, a, 0);
     }
 }
