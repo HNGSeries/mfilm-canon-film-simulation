@@ -1,6 +1,6 @@
 # M-Film 0.2.7 中文实验版 R4.4 · Canon EOS 6D Mark II 1.1.1
 
-这是针对 Canon EOS 6D Mark II、Canon 原厂固件 1.1.1 的 M-Film 中文实验版 R4.4，用于在现有 6D2 魔灯实验卡上复测。
+这是针对 Canon EOS 6D Mark II、Canon 原厂固件 1.1.1 的 M-Film 0.2.7 中文实验版 R4.4，用于在现有 6D2 魔灯实验卡上复测。源码基准是带垃圾桶 SVG 图标的版本（`ml-dev/filmos/fos_trash.h`）。
 
 ## 本轮目标
 - 解决样片和成片之间的黑闪。
@@ -26,7 +26,10 @@
 - 14 组回放合计 1,593 帧；6 组场景抽取 809 帧验证锁前旧画面不变、取得锁时暂存画面完整、合成时新画面完整。
 - 34 个界面场景和 100 项卡测试通过 ASan / UBSan。
 - 100 次拨轮、22 组触摸事件和 13 组导航通过模拟验证。
-- 真机视频见 PR 附带的消音片段。
+- 真机视频由本分支内的消音片段提供：
+  - `verification/6D2-R4.4-real-device-muted.mp4`：中文胶卷库真机画面；原始音轨已移除。
+  - `verification/6D2-R4.4-settings-muted.mp4`：设置 / 暗房真机画面；原始音轨已移除。
+  - `verification/验证记录.md` 记录 R4.4 的离线和模拟验证；真机画面以上方两段消音视频为准。
 
 ## 使用边界
 - 只适用于 Canon EOS 6D Mark II，且 Canon 原厂固件必须为 1.1.1。

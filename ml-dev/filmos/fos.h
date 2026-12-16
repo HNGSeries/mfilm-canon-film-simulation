@@ -288,6 +288,7 @@ struct fos_can;
 struct fos_can *fos_can_new(int film, int exposures);
 void fos_can_free(struct fos_can *c);
 void fos_can_set_exposures(struct fos_can *c, int exposures);
+int  fos_can_exposures(const struct fos_can *c);
 
 /* draw a canister standing on floor_y, centred on cx (1/256 px);
  * scale 256 = full size, rot = turn (0..65535, 0 = label to the front),
