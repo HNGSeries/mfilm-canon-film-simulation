@@ -8,6 +8,10 @@
 
 /* the sensor's colours, XYZ -> camera, from LibRaw's colordata.cpp (the Adobe
  * matrices), once for each group of bodies that shares one */
+static const float XYZ_6D2[3][3] = {
+    { 0.6875f, -0.0970f, -0.0932f },
+    { -0.4691f, 1.2459f, 0.2501f },
+    { -0.0874f, 0.1953f, 0.5809f } };
 static const float XYZ_6D[3][3] = {
     { 0.7034f, -0.0804f, -0.1014f },
     { -0.4420f, 1.2564f, 0.2058f },
@@ -58,7 +62,10 @@ static const float XYZ_EOSM[3][3] = {
     { -0.0975f, 0.2039f, 0.6148f } };
 /* the body the fork is built for: its scale, and the colours above it takes.
  * A frame whose body is not one of these is left on the last arm. */
-#if defined(CONFIG_6D)
+#if defined(CONFIG_6D2)
+#define WHITE_LEVEL 14558
+#define XYZ_CAM XYZ_6D2
+#elif defined(CONFIG_6D)
 #define WHITE_LEVEL 15490
 #define XYZ_CAM XYZ_6D
 #elif defined(CONFIG_70D)
@@ -150,6 +157,7 @@ static const struct { const char *name; int white; const float (*xyz)[3]; } BODI
     { "Canon EOS 50D",                 15763, XYZ_50D },
     { "Canon EOS 5D Mark II",          15600, XYZ_5D2 },
     { "Canon EOS 7D",                  13584, XYZ_7D },
+    { "Canon EOS 6D Mark II",          14558, XYZ_6D2 },
 };
 
 #endif
