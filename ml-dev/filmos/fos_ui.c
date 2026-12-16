@@ -18,6 +18,7 @@ struct fos_roll ui_roll;
 int ui_clobbered = 1;
 int ui_cans_ms;
 int ui_paint_ms, ui_paints;
+int ui_coarse;
 
 static struct fos_canvas canvas;
 static uint8_t *buf_cv, *buf_bg, *buf_snap;
@@ -737,6 +738,7 @@ static void frame_stats(int draw_ms, int paint_ms, int present_ms)
     stat.frames++;
     stat.cans_ms += ui_cans_ms;
     ui_cans_ms = 0;
+    stat.coarse += ui_coarse;
     stat.draw_ms += draw_ms;
     stat.paint_ms += paint_ms;
     stat.present_ms += present_ms;

@@ -156,6 +156,7 @@ struct fos_can *ui_can(int film);
 void ui_cans_free();
 extern int ui_cans_ms;              /* time spent drawing canisters, for the frame stats */
 extern int ui_paint_ms, ui_paints;             /* time spent painting labels (the card is read for each): not the frame's own */
+extern int ui_coarse;               /* the shelf's canisters, as drawn last, are coarse (fos_can_pose) */
 void ui_cans_exposures(int exposures);
 
 /* the starred films (FS_FAV, FS_FAV2), fos_shelf.c: the list, in the order starred, and a star put on

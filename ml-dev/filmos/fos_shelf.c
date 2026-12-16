@@ -394,6 +394,7 @@ static void stage_bg(int y0, int y1)
 }
 
 /* where film i stands for carousel offset d (films from the middle) */
+#define COARSE_V 0.3f       /* films a second */
 static void pose_of(float d, struct fos_can_pose *p, float lift, float spread)
 {
     float ad = absf(d);
@@ -410,6 +411,11 @@ static void pose_of(float d, struct fos_can_pose *p, float lift, float spread)
     p->light = (int) (clampf(light, 0, 1) * 256);
     p->leader = 256;
     p->fast = absf(pos.v) > 1.2f;      /* films a second: too quick to see the fine print */
+    /* A camera that can't keep up (the canisters at their simplest, fos_can_quality 0) draws them
+     * coarse while the shelf moves: every other column, shown twice. An EOS M's shelf was 13 frames
+     * a second, 43% of each frame the canisters, and giving up the reflections had spared 4% of it.
+     * Not as it comes to rest: the last frames of a glide are slower than this, and drawn whole */
+    p->coarse = fos_can_quality == 0 && absf(pos.v) > COARSE_V;
     /* the middle one is mirrored in the floor, fading as it leaves */
     p->reflect = (int) (64 * clampf(1.25f - absf(d), 0, 1));
 }
@@ -465,6 +471,7 @@ void shelf_enter(int arg)
     group_at[group] = target;
     drop.x = 0; drop.v = 0;
     pos.x = target; pos.v = 0;
+    ui_coarse = 0;
     /* arriving from elsewhere: the shelf glides in from one film over */
     if (arg == 0) pos.x = target - 0.6f;
     nudge = 0;
@@ -497,6 +504,7 @@ void shelf_leave()
     sm_have = 0;
     if (sm_state != SM_OFF) fos_port_palette();
     sm_state = SM_OFF;
+    ui_coarse = 0;
 }
 
 static int roll_in_progress()
@@ -646,6 +654,7 @@ static void sample_draw()
     if (sm_state == SM_WAIT)
     {
         memset(cv->px, fos_ix(FC(RAMP_GRAY, 0)), FOS_W * FOS_H);
+        ui_coarse = 0;              /* no canister is left on it */
         ui_clobbered = 0;
         ui_damage_all();
         sm_black = 1;
@@ -827,6 +836,12 @@ int shelf_update(int dt)
         moving = 1;
         if (load_t > 1900) ui_leave();
     }
+    if (!moving && ui_coarse)
+    {
+        /* put at rest with the coarse canisters still on screen (gliding to rest it never is: its
+         * last frames are slower than COARSE_V). Drawn once more, whole */
+        moving = 1;
+    }
     if (moving)
         shelf_damage();
     else if (!loading && !asking && ui_settled())
@@ -879,6 +894,7 @@ static void draw_canisters(float lift_mid, float spread, float fade_sides, int l
                 order[b].i = ti; order[b].d = td;
             }
 
+    ui_coarse = 0;
     for (int k = 0; k < n; k++)
     {
         int i = list[order[k].i];
@@ -901,6 +917,7 @@ static void draw_canisters(float lift_mid, float spread, float fade_sides, int l
         int w = fos_can_width(p.scale);
         contact_shadow(p.cx8 >> 8, p.floor_y, w * 6 / 10, 7 * p.scale / 256 + 2, 150 * p.light / 256);
         fos_can_draw(cv, c, &p);
+        ui_coarse |= p.coarse;
 
         /* the film that is in the camera wears a tag */
         int cx = p.cx8 >> 8, top = p.floor_y - fos_can_height(p.scale) - 14;

@@ -804,6 +804,21 @@ static void leader_run(uint8_t *px, int pitch, int n, int v, int dv, int lv_alon
     }
 }
 
+/* n rows of a column shown again in the column after it: a coarse canister's columns that weren't
+ * drawn (fos_can_pose). On its own, four rows a turn: it is every other pixel of such a canister */
+__attribute__((noinline))
+static void column_again(uint8_t *px, int n, int pitch)
+{
+    for (; n >= 4; n -= 4)
+    {
+        px[1] = px[0]; px += pitch;
+        px[1] = px[0]; px += pitch;
+        px[1] = px[0]; px += pitch;
+        px[1] = px[0]; px += pitch;
+    }
+    for (; n > 0; n--, px += pitch) px[1] = px[0];
+}
+
 /* the film leader coming out of the lip: full width at first, then the
  * cut-down tongue, perforated along its edges. It leaves the lip heading
  * away from us, so it tapers a little and rises with distance. */
@@ -830,8 +845,16 @@ static void draw_leader(struct fos_canvas *cv, const struct fos_can *c, const st
     if (!ix_tab_ready) build_ix_tab();
     int xa = fos_clamp(x0, cv->cx0, cv->cx1), xb = fos_clamp(x0 + len, cv->cx0, cv->cx1);
 
+    int ca = 0, cb = 0;                                     /* the rows of the column before */
     for (int x = xa; x < xb; x++)
     {
+        if (p->coarse && ((x - x0) & 1) && x > xa)
+        {
+            /* coarse: every other column is the one before it again */
+            column_again(&cv->px[ca * cv->pitch + x - 1], cb - ca, cv->pitch);
+            continue;
+        }
+        ca = cb = 0;
         int t = x - x0;
         int depth = (t * inv_len) >> 8;                     /* 0 at the lip, 256 at the tip */
         int hw8 = (fw8 / 2) * (256 - depth * 40 / 256) >> 8;
@@ -860,6 +883,7 @@ static void draw_leader(struct fos_canvas *cv, const struct fos_can *c, const st
         int lv_along = lit(c->leader_lv, along * 256 / 4096);
         int sheen_k = (LV_MAX - lv_along) * 60;
         int ya = fos_clamp(top8 >> 8, cv->cy0, cv->cy1), yb = fos_clamp((bot8 >> 8) + 1, cv->cy0, cv->cy1);
+        ca = ya; cb = yb;
         /* position across the film, 0..4096 from its top edge, stepped per row */
         int dv = 4096 * 256 / (2 * hw8 > 0 ? 2 * hw8 : 1);
         int v = ((ya * 256 + 128 - (cy8 - hw8)) * dv) >> 8;
@@ -900,7 +924,14 @@ struct can_geo
     int yc8;                /* cap ellipse centre */
     int xl, xr;             /* the canister's columns */
     int x0, x1;             /* ... those inside the clip */
+    int coarse;             /* every other column only (SKIPPED), each shown twice */
 };
+
+/* A coarse canister's columns that are not worked out or drawn: every other one, counted from the
+ * canister's own left edge, so that the label's columns stay the same ones as it moves along; the
+ * first inside the clip is always drawn, having no column before it to show again. cols[] holds
+ * nothing for a skipped column: ask this before reading it */
+#define SKIPPED(g, x) ((g)->coarse && (((x) - (g)->xl) & 1) && (x) > (g)->x0)
 
 static int prepare(const struct fos_canvas *cv, const struct fos_can *c, const struct fos_can_pose *p,
                    struct can_geo *g)
@@ -919,6 +950,7 @@ static int prepare(const struct fos_canvas *cv, const struct fos_can *c, const s
     if (g->xr - g->xl > MAX_COLS) return 0;
     g->x0 = fos_clamp(g->xl, cv->cx0, cv->cx1);
     g->x1 = fos_clamp(g->xr, cv->cx0, cv->cx1);
+    g->coarse = p->coarse != 0;
 
     /* reciprocals instead of divisions in the loop */
     int inv_pb = (NPROF << 16) / (2 * g->r8), inv_pc = (NPROF << 16) / (2 * g->rc8);
@@ -927,6 +959,7 @@ static int prepare(const struct fos_canvas *cv, const struct fos_can *c, const s
     int fade = p->light;
     for (int x = g->x0; x < g->x1; x++)
     {
+        if (SKIPPED(g, x)) continue;
         struct can_col *k = &cols[x - g->xl];
         int dx8 = x * 256 + 128 - g->cx8;
         int adx = dx8 < 0 ? -dx8 : dx8;
@@ -1002,6 +1035,7 @@ static void draw_cap(struct fos_canvas *cv, const struct fos_can *c, const struc
     int cs = fos_cos(rot * 2), sn = fos_sin(rot * 2);
     for (int x = g->x0; x < g->x1; x++)
     {
+        if (SKIPPED(g, x)) continue;
         const struct can_col *k = &cols[x - g->xl];
         if (k->cov <= 0) continue;
         /* ... and going across: the edge's anti-aliasing follows the steeper */
@@ -1140,6 +1174,7 @@ static void draw_body(struct fos_canvas *cv, const struct fos_can *c, const stru
 
     for (int x = g->x0; x < g->x1; x++)
     {
+        if (SKIPPED(g, x)) continue;
         const struct can_col *k = &cols[x - g->xl];
         if (k->cov <= 0) continue;
         int ya = fos_clamp(row_at(k->top8, 0), cv->cy0, cv->cy1);
@@ -1258,6 +1293,21 @@ static void draw_reflection(struct fos_canvas *cv, const struct fos_can_pose *p,
     }
 }
 
+/* a coarse canister's drawn columns, each shown again in the column after it: from the highest its
+ * cap reaches down to the bottom band's lower edge */
+static void double_columns(struct fos_canvas *cv, const struct can_geo *g)
+{
+    int reach = g->tb8 + g->hb8 + g->bb8, pitch = cv->pitch;
+    for (int x = g->x0; x + 1 < g->x1; x++)
+    {
+        if (SKIPPED(g, x) || !SKIPPED(g, x + 1)) continue;
+        const struct can_col *k = &cols[x - g->xl];
+        if (k->cov <= 0) continue;
+        int ya = fos_clamp(k->cap8 >> 8, cv->cy0, cv->cy1), yb = fos_clamp(row_at(k->top8, reach), ya, cv->cy1);
+        column_again(&cv->px[ya * pitch + x], yb - ya, pitch);
+    }
+}
+
 void fos_can_draw(struct fos_canvas *cv, struct fos_can *c, const struct fos_can_pose *p)
 {
     struct can_geo g;
@@ -1267,6 +1317,9 @@ void fos_can_draw(struct fos_canvas *cv, struct fos_can *c, const struct fos_can
         draw_leader(cv, c, p, (g.yc8 + g.tb8) >> 8, g.s);
     draw_cap(cv, c, &g, p->rot, p->light);
     draw_body(cv, c, &g, p->light, p->fast);
-    if (p->reflect && fos_can_quality > 0)
+    if (g.coarse)
+        double_columns(cv, &g);
+    /* the mirror image reads every column's edge, which a coarse canister doesn't have */
+    else if (p->reflect && fos_can_quality > 0)
         draw_reflection(cv, p, &g);
 }

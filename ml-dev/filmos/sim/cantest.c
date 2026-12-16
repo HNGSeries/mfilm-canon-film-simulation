@@ -29,7 +29,7 @@ int main(int argc, char **argv)
     {
         int film = (page * 4 + i) % fos_nfilms;
         struct fos_can *c = fos_can_new(film, 36);
-        struct fos_can_pose p = { (100 + i * 175) * 256, 300, 256, rot, 256, 256, 70, 0 };
+        struct fos_can_pose p = { (100 + i * 175) * 256, 300, 256, rot, 256, 256, 70, 0, 0 };
         fos_can_draw(&cv, c, &p);
         fos_text_c(&cv, &fos_font_sm, 100 + i * 175, 380, fos_films[film].name, FC(RAMP_GRAY, 200), OPAQUE, 0);
         fos_can_free(c);

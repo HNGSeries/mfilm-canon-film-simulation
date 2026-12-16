@@ -28,6 +28,7 @@ void sim_films();             /* films.c */
 static int now_ms;
 static int frame_no;
 static int frame_dirty;
+static int coarse_shown;      /* the frame on the screen has coarse canisters */
 static int last_dump = -1000;
 static const char *outdir;
 static uint8_t screen[FOS_W * FOS_H];
@@ -109,8 +110,19 @@ static void overdraw_step()
     fos_ui_overdrawn(y0, y0 + 30);
 }
 
+/* FOS_QUALITY=0: the canisters as a camera that can't keep up draws them (fos_can_quality: 0 is no
+ * reflection, no filtering, and coarse while the shelf moves). The simulator's frames take no time
+ * to draw, so the film OS would have them at their best again: held here, before every frame */
+static void hold_quality()
+{
+    static int q = -2;
+    if (q == -2) q = getenv("FOS_QUALITY") ? atoi(getenv("FOS_QUALITY")) : -1;
+    if (q >= 0) fos_can_quality = q;
+}
+
 void fos_port_sleep(int ms)
 {
+    hold_quality();
     /* FOS_FULL=1: every frame redrawn whole, to check the partial redraws */
     static int full = -1;
     if (full < 0) full = getenv("FOS_FULL") != 0;
@@ -149,6 +161,7 @@ void fos_port_present(const uint8_t *rows, int pitch, int y0, int y1)
         overdrawn_row[y] = 0;
     }
     frame_dirty = 1;
+    coarse_shown = ui_coarse;
 }
 
 /* the palette as the camera would show it: through the screen colour
@@ -237,7 +250,9 @@ const char *fos_port_version() { return MFILM_VERSION; }
 /* the labels painted, said as the simulator ends: its clock stands still while one is painted, so
  * how many is all it can say of them (cardtest.sh: the shelf entered again) */
 static int labels_painted;
-void fos_port_stat(const struct fos_stat *s) { labels_painted += s->labels; }
+/* and the frames whose canisters were coarse (cardtest.sh: the shelf coarse while it moves) */
+static int coarse_frames;
+void fos_port_stat(const struct fos_stat *s) { labels_painted += s->labels; coarse_frames += s->coarse; }
 
 static int key_of(const char *s)
 {
@@ -327,10 +342,12 @@ int main(int argc, char **argv)
     sim_fonts();
     sim_films();
     fos_port_palette();
+    hold_quality();
     fos_ui_run(open);
     if (frame_dirty) dump();
     fprintf(stderr, "%d frames, %d ms\n", frame_no, now_ms);
     if (labels_painted) fprintf(stderr, "labels: %d painted\n", labels_painted);
+    if (coarse_frames) fprintf(stderr, "coarse: %d frames, the last one shown %s\n", coarse_frames, coarse_shown ? "coarse" : "whole");
     if (overdraw_n) fprintf(stderr, "overdraw: %d scribbles, %d not painted again, %d frames showed one\n", overdraw_n, overdraw_missed, overdraw_shown);
     return 0;
 }
