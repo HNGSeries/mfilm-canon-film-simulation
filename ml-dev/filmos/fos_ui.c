@@ -17,7 +17,7 @@ int ui_now;
 struct fos_roll ui_roll;
 int ui_clobbered = 1;
 int ui_cans_ms;
-int ui_paint_ms;
+int ui_paint_ms, ui_paints;
 
 static struct fos_canvas canvas;
 static uint8_t *buf_cv, *buf_bg, *buf_snap;
@@ -717,15 +717,30 @@ void fos_ui_init()
 static struct fos_stat stat;
 static int stat_since, frame_end;
 
-static void frame_stats(int draw_ms, int present_ms)
+/* the labels painted since this was last asked (ui_paint_ms, ui_paints), counted; the time they took */
+static int labels_counted()
+{
+    int ms = ui_paint_ms;
+    stat.labels += ui_paints;
+    stat.labels_ms += ms;
+    ui_paints = ui_paint_ms = 0;
+    return ms;
+}
+
+/* A frame's times. draw_ms is the drawing without the labels painted in it, and paint_ms those
+ * labels and the ones painted for the frame before its drawing began (a shelf entered): the card is
+ * read for a label, and simpler canisters wouldn't have spared it, so it is kept out of the average
+ * that asks for them. It is the frame's time all the same: the worst frame and the log have it */
+static void frame_stats(int draw_ms, int paint_ms, int present_ms)
 {
     static int slow, quick;
     stat.frames++;
     stat.cans_ms += ui_cans_ms;
     ui_cans_ms = 0;
     stat.draw_ms += draw_ms;
+    stat.paint_ms += paint_ms;
     stat.present_ms += present_ms;
-    if (draw_ms + present_ms > stat.worst_ms) stat.worst_ms = draw_ms + present_ms;
+    if (draw_ms + paint_ms + present_ms > stat.worst_ms) stat.worst_ms = draw_ms + paint_ms + present_ms;
     frame_end = fos_port_ms();
     if (ui_now - stat_since < 1000) return;
     fos_port_stat(&stat);
@@ -794,6 +809,7 @@ void fos_ui_run(int open)
     int opened = 0;
     memset(&stat, 0, sizeof(stat));
     stat_since = frame_end = 0;
+    labels_counted();           /* those painted for the first screen: open_ms has their time */
     while (!quit)
     {
         int now = fos_port_ms();
@@ -850,7 +866,7 @@ void fos_ui_run(int open)
 
         int in_tr = tr_len && tr_t < tr_len;
         int t_draw = fos_port_ms();
-        ui_paint_ms = 0;            /* labels painted before this are not this frame's */
+        int painted_first = ui_paint_ms;    /* labels painted before the drawing: the screen entered */
         if (enter_t < ENTER_LEN || leaving)
         {
             /* the shutter: closes over LiveView, opens on us (and the
@@ -926,13 +942,14 @@ void fos_ui_run(int open)
             dmg_y0 = FOS_H; dmg_y1 = 0;
             go_shown = 1;
         }
-        /* a label painted in the frame is not the drawing's time: simpler canisters wouldn't
-         * have spared it, so it doesn't count towards asking for them */
+        /* the labels painted this time round are counted whether the frame is or not (the shelf
+         * paints the next ones while it rests) */
+        int painted_drawing = ui_paint_ms - painted_first, painted = labels_counted();
         if (moving || in_tr)
-            frame_stats(t_present - t_draw - ui_paint_ms, fos_port_ms() - t_present);
+            frame_stats(t_present - t_draw - painted_drawing, painted, fos_port_ms() - t_present);
         fos_port_sleep(moving || in_tr ? frame_rest(now) : 40);
     }
-    if (stat.frames || stat.open_ms) fos_port_stat(&stat);     /* the last part second */
+    if (stat.frames || stat.open_ms || stat.labels) fos_port_stat(&stat);     /* the last part second */
     if (screen == SCR_SHELF) shelf_leave();
     if (screen == SCR_DEVELOP) develop_leave();
     if (screen == SCR_PRINTS) prints_leave();

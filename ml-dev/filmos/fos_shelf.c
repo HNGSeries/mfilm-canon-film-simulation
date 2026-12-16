@@ -108,6 +108,10 @@ static void sample_path(char *buf, int size, int film)
 /* what the labels say of the roll's length (ui_cans_exposures); 0 until the shelf has said */
 static int cans_exposures;
 
+/* the film paint_ahead found no memory for, -1 if none: forgotten when the shelf is entered and
+ * when the labels are given up, which is when there may be room again */
+static int ahead_failed = -1;
+
 /* a label painted: the card is read for it, so its time is kept out of the frame's (ui_paint_ms) */
 static struct fos_can *can_painted(struct fos_can *c, int film)
 {
@@ -115,6 +119,7 @@ static struct fos_can *can_painted(struct fos_can *c, int film)
     if (c) fos_can_set_exposures(c, cans_exposures);
     else c = fos_can_new(film, cans_exposures ? cans_exposures : fos_exposure_choices[exp_sel]);
     ui_paint_ms += fos_port_ms() - t0;
+    ui_paints++;
     return c;
 }
 
@@ -155,6 +160,7 @@ void ui_cans_free()
     fos_port_free(info_mask);
     info_mask = 0;
     info_film = -1;
+    ahead_failed = -1;
     for (int i = 0; i < MAX_CANS; i++)
     {
         fos_can_free(cans[i].c);
@@ -273,12 +279,14 @@ static void paint_around(int at)
  * round the loop: those of the films three and four places either side of the middle (the ones up
  * to two away are on show, so painted). A turn of the dial then finds its new canister painted,
  * and the glide's frames don't wait for the card. The nine from four before to four after are
- * marked as used first, so the one given up for a new label is none of them (MAX_CANS is ten) */
+ * marked as used first, so the one given up for a new label is none of them: the canisters kept
+ * must be at least those nine (the new one is among them) */
+#define AHEAD 4
+typedef char cans_hold_the_ones_ahead[MAX_CANS >= 2 * AHEAD + 1 ? 1 : -1];
 static void paint_ahead()
 {
-    static int failed_film = -1;
     int want = -1;
-    for (int d = 1; d <= 4 && want < 0; d++)
+    for (int d = 1; d <= AHEAD && want < 0; d++)
         for (int sg = 1; sg >= -1 && want < 0; sg -= 2)
         {
             int i = target + sg * d;
@@ -287,15 +295,15 @@ static void paint_ahead()
             if (k < 0 || (cans_exposures && fos_can_exposures(cans[k].c) != cans_exposures)) want = list[i];
         }
     /* no memory for it a moment ago: not asked for again each time round */
-    if (want < 0 || want == failed_film) return;
-    for (int d = 4; d >= 0; d--)
+    if (want < 0 || want == ahead_failed) return;
+    for (int d = AHEAD; d >= 0; d--)
         for (int sg = -1; sg <= 1; sg += 2)
         {
             int i = target + sg * d, k;
             if (i < 0 || i >= nlist || (k = can_kept(list[i])) < 0) continue;
             cans[k].used = ++can_clock;
         }
-    failed_film = ui_can(want) ? -1 : want;
+    ahead_failed = ui_can(want) ? -1 : want;
 }
 
 /* ---------------------------------------------------------------- the stage */
@@ -471,8 +479,11 @@ void shelf_enter(int arg)
     void *f = fos_port_open(path, 0);
     has_samples = f != 0;
     if (f) fos_port_close(f);
-    paint_around(target);
+    /* the roll's length first: a label painted before it is said would be painted for the length
+     * the shelf was left with (INFO, and no film loaded), and again in the first frame */
     ui_cans_exposures(fos_exposure_choices[exp_sel]);
+    ahead_failed = -1;
+    paint_around(target);
     bake();
 }
 

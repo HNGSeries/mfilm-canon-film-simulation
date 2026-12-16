@@ -832,11 +832,17 @@ static void ui_task(int open)
     if (stat_all.frames)
     {
         struct fos_stat *s = &stat_all;
-        int n = s->frames, total = s->draw_ms + s->present_ms + s->rest_ms;
-        dbg("film os: %d frames in %d ms = %d/s; per frame %d ms draw (%d canisters) + %d present + %d rest, worst %d, open %d ms, quality %d",
-            n, total, total ? n * 1000 / total : 0, s->draw_ms / n, s->cans_ms / n, s->present_ms / n, s->rest_ms / n,
-            s->worst_ms, s->open_ms, fos_can_quality);
+        /* the labels painted in the frames are their time too: a frame that read the card for one
+         * is the one that stutters, so it is in the total, the rate and the worst */
+        int n = s->frames, total = s->draw_ms + s->paint_ms + s->present_ms + s->rest_ms;
+        dbg("film os: %d frames in %d ms = %d/s; per frame %d ms draw (%d canisters) + %d label paint + %d present + %d rest, worst %d, open %d ms, quality %d",
+            n, total, total ? n * 1000 / total : 0, s->draw_ms / n, s->cans_ms / n, s->paint_ms / n, s->present_ms / n,
+            s->rest_ms / n, s->worst_ms, s->open_ms, fos_can_quality);
     }
+    /* every label painted, the ones painted while the shelf rested too: what one costs on this camera */
+    if (stat_all.labels)
+        dbg("film os: %d labels painted in %d ms (%d ms of it in the frames)",
+            stat_all.labels, stat_all.labels_ms, stat_all.paint_ms);
 
     if (ui_after & AFTER_APPLY)
     {
@@ -1549,6 +1555,9 @@ void fos_port_stat(const struct fos_stat *s)
     stat_all.present_ms += s->present_ms;
     stat_all.rest_ms += s->rest_ms;
     stat_all.cans_ms += s->cans_ms;
+    stat_all.paint_ms += s->paint_ms;
+    stat_all.labels += s->labels;
+    stat_all.labels_ms += s->labels_ms;
     if (s->worst_ms > stat_all.worst_ms) stat_all.worst_ms = s->worst_ms;
     if (s->open_ms) stat_all.open_ms = s->open_ms;
 }

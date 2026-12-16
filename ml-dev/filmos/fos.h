@@ -230,7 +230,10 @@ int  fos_port_dev_cap();
 
 /* frame times, summed over about a second of animation; open_ms is how
  * long the film OS took to show its first frame (first report only) */
-struct fos_stat { int frames, draw_ms, present_ms, rest_ms, worst_ms, open_ms, cans_ms; };   /* cans_ms: part of draw_ms */
+/* cans_ms: part of draw_ms. paint_ms: the labels painted in those frames (the card is read for each),
+ * not part of draw_ms; worst_ms has it. labels, labels_ms: every label painted and the time they
+ * took, those painted while the shelf rests among them */
+struct fos_stat { int frames, draw_ms, present_ms, rest_ms, worst_ms, open_ms, cans_ms, paint_ms, labels, labels_ms; };
 void fos_port_stat(const struct fos_stat *s);   /* keep it, don't log while animating */
 
 /* ---------------------------------------------------------------- the viewfinder HUD */

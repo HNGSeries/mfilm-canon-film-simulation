@@ -234,7 +234,10 @@ const char *fos_port_lens_name() { return "Manual lens"; }
 #define MFILM_VERSION "dev"
 #endif
 const char *fos_port_version() { return MFILM_VERSION; }
-void fos_port_stat(const struct fos_stat *s) { }
+/* the labels painted, said as the simulator ends: its clock stands still while one is painted, so
+ * how many is all it can say of them (cardtest.sh: the shelf entered again) */
+static int labels_painted;
+void fos_port_stat(const struct fos_stat *s) { labels_painted += s->labels; }
 
 static int key_of(const char *s)
 {
@@ -327,6 +330,7 @@ int main(int argc, char **argv)
     fos_ui_run(open);
     if (frame_dirty) dump();
     fprintf(stderr, "%d frames, %d ms\n", frame_no, now_ms);
+    if (labels_painted) fprintf(stderr, "labels: %d painted\n", labels_painted);
     if (overdraw_n) fprintf(stderr, "overdraw: %d scribbles, %d not painted again, %d frames showed one\n", overdraw_n, overdraw_missed, overdraw_shown);
     return 0;
 }

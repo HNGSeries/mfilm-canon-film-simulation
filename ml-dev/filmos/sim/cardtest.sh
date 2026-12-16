@@ -325,6 +325,23 @@ else
 fi
 rm -f "$sroll"
 
+# The shelf entered again paints each label once.  INFO on the shelf says another length of roll and
+# MENU leaves without loading it; the darkroom gives the labels up, so the shelf has them to paint
+# when it is entered again, for the length it shows.  Painted before that length was said, they were
+# painted for the one the shelf was left with and again in the first frame: the card read twice for
+# each.  Three films loaded last make the whole shelf: 3 as it opens, 3 again for INFO, Home's own
+# canister, and the 3 when the shelf is entered again (Home's is one of them, painted again for the
+# shelf's length) are 10; painted twice, they were 12.
+sagain=out/cardtest-shelf-again.log
+FOS_CARD=out/cardp/ FOS_RECENT=0x030201 "$sim" scenes/shelf_again.txt - > "$sagain" 2>&1
+if grep -qx "labels: 10 painted" "$sagain"; then
+    echo "ok    The shelf: entered again, each label is painted once"
+else
+    echo "FAIL  The shelf: entered again, $(grep '^labels:' "$sagain" || echo 'no label was painted'), 10 expected"
+    fail=1
+fi
+rm -f "$sagain"
+
 # The starred films (TRASH on the shelf, FOS_NFAV at most, in the order starred).  Starring two and
 # taking the second's star off again writes the pair of settings as it should; a sixth is refused and
 # writes nothing; the shelf opens on FAVORITES when the film in hand is starred, goes along them in the
