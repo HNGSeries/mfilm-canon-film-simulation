@@ -6,7 +6,7 @@
 window.MF_CONFIG = {
   site: {
     base: '',                         // '' = the folder this page is in (relative paths)
-    domain: null,                     // TODO(คุณเฮง): the domain, once chosen (canonical links, og:url)
+    domain: 'mfilm.app',              // GitHub Pages custom domain (repo Settings > Pages; DNS at Cloudflare)
     instagram: 'https://www.instagram.com/mfilm.official/',
     threads: 'https://www.threads.com/@mfilm.official',
     x: 'https://x.com/mfilm_official',
