@@ -2,7 +2,8 @@ name: mfilm.app
 
 # The website (site/) on GitHub Pages, with the film OS built for the browser:
 # the same screens as the camera, compiled to WebAssembly (ml-dev/filmos/web).
-# Settings > Pages > Source must be "GitHub Actions"; the domain is site/CNAME.
+# Settings > Pages > Source must be "GitHub Actions"; the domain (mfilm.app) is set under Settings > Pages
+# (site/CNAME only records it: an Actions deploy reads the domain from Settings).
 on:
   push:
     branches: ["main"]

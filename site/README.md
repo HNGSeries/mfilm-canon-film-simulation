@@ -8,8 +8,11 @@ shutter writes a CR2 from what LiveView shows (`sim/tools/mkcr2.c`), and the
 darkroom develops it.
 
 Published by `.github/workflows/pages.yml` on a push to `main`
-(Settings → Pages → Source: **GitHub Actions**) at
-https://hngseries.github.io/mfilm-canon-film-simulation/. The workflow builds
+(Settings → Pages → Source: **GitHub Actions**) at https://mfilm.app/
+(custom domain set in Settings → Pages; DNS at Cloudflare, A records to GitHub
+Pages, "DNS only"; the old hngseries.github.io address redirects there).
+`site/CNAME` only records the domain: with an Actions deploy, GitHub reads it
+from Settings, not from the file. The workflow builds
 the film OS into `site/fos/` and puts the newest release's zips in `site/dl/`
 (with `dl/index.json`, `ml-dev/filmos/web/dl.py`); both are built, not kept in git.
 
