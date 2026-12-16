@@ -256,6 +256,65 @@ cat "$ilog" >> "$log"
 reject_cut "Battery out: once whole, nothing developed again" "roll (007|008|013) frame [0-9]+ developed"
 rm -f "$ilog"
 
+# Stopped while a frame's big print was being written (#270): with MENU and SET, or the darkroom left as the
+# camera turns off on a flat battery. Its JPEG and zoom file were only begun: they go, rather than a JPEG
+# ended with FF D9 all the same, which looked whole (v0.2.7 left one: IMG_8677), and the frame is
+# developed again
+for how in stop off; do
+    CARD=$icard ./mkcard.sh --problems >/dev/null
+    FOS_CARD=$icard/ "$sim" scenes/develop_${how}_big.txt - > "$ilog" 2>&1
+    j13=$(sed -n 's/.*darkroom: JPEGs in //p' "$ilog" | head -1)
+    cut_expect "Stopped enlarging ($how): said" "dev: frame 1 stopped while enlarging: its JPEG and zoom file removed"
+    [ -n "$j13" ] && [ ! -e "$j13/_MG_0509.JPG" ] && [ ! -e "$r13/F01.ZOM" ] && [ ! -e "$r13/F01.BMP" ] \
+        && echo "ok    Stopped enlarging ($how): no JPEG, zoom file or print of the frame" \
+        || { echo "FAIL  Stopped enlarging ($how): $(ls "$j13" "$r13" 2>&1 | tr '\n' ' ')"; fail=1; }
+    FOS_CARD=$icard/ "$sim" scenes/darkroom_problems.txt - >> "$ilog" 2>&1
+    cat "$ilog" >> "$log"
+    reject_cut "Stopped enlarging ($how): nothing goes wrong" "$san_report"
+    cut_expect "Stopped enlarging ($how): the frame developed again" "roll 013 frame 1 developed"
+    bad=$(whole "$j13/_MG_0509.JPG" "$r13/F01.ZOM" "$r13/F01.BMP" "$r13/SHEET.BMP") \
+        && echo "ok    Stopped enlarging ($how): its files whole" || { echo "FAIL  Stopped enlarging ($how): not whole: $bad"; fail=1; }
+done
+
+# A card v0.2.7 was stopped on in the middle of a big print, as #270's: its JPEG cut short and ended with
+# FF D9, its zoom file cut short, no print (frame 1 of roll 008, and of 007) or the print whole (frame 2 of
+# 008), and the rolls have no contact sheet. The Prints open on roll 008's first print, not a black page,
+# and the wheel to roll 007 does the same; the darkroom finds those frames by their zoom files and,
+# developing small prints (no zoom files), still makes their JPEGs again; nothing else is developed
+CARD=$icard ./mkcard.sh --problems >/dev/null
+FOS_CARD=$icard/ "$sim" scenes/darkroom_problems.txt - >> "$log" 2>&1
+j7=$(tagged 007) j8=$(tagged 008)
+half() { head -c $(( $(stat -c %s "$1") / 8 )) "$1" > "$1.t" && printf '\377\331' >> "$1.t" && mv "$1.t" "$1"; }
+half "$j8/IMG_9998.JPG"; truncate -s 3000 "$r8/F01.ZOM"; rm "$r8/F01.BMP"
+half "$j8/IMG_9999.JPG"; truncate -s 3000 "$r8/F02.ZOM"
+half "$j7/_MG_0505.JPG"; truncate -s 3000 "$r7/F01.ZOM"; rm "$r7/F01.BMP"
+rm "$r8/SHEET.BMP" "$r7/SHEET.BMP"
+halves=$(echo $(stat -c %s "$j8/IMG_9998.JPG" "$j8/IMG_9999.JPG" "$j7/_MG_0505.JPG"))
+rc=0; FOS_CARD=$icard/ "$sim" scenes/prints_sheetless.txt - > "$ilog" 2>&1 || rc=$?
+[ $rc = 0 ] && echo "ok    v0.2.7's cut JPEG: the Prints open" || { echo "FAIL  v0.2.7's cut JPEG: the Prints stopped the simulator (exit $rc)"; fail=1; }
+cut_expect "v0.2.7's cut JPEG: the Prints open on roll 008's first print" "prints: roll 008 has no contact sheet: its prints, from frame 2"
+cut_expect "v0.2.7's cut JPEG: the wheel to roll 007, on its first print" "prints: roll 007 has no contact sheet: its prints, from frame 3"
+reject_cut "v0.2.7's cut JPEG: no print looked for that isn't there" "can't load .*/(R008/F01|R007/)"
+FOS_CARD=$icard/ FOS_SIZE=0 "$sim" scenes/darkroom_problems.txt - >> "$ilog" 2>&1
+cat "$ilog" >> "$log"
+reject_cut "v0.2.7's cut JPEG: nothing goes wrong" "$san_report"
+for rf in "008 frame 1" "008 frame 2" "007 frame 1"; do
+    cut_expect "v0.2.7's cut JPEG: roll $rf's zoom file cut short, said" "darkroom: roll $rf: its zoom file was cut short"
+    cut_expect "v0.2.7's cut JPEG: roll $rf developed again" "roll $rf developed"
+done
+reject_cut "v0.2.7's cut JPEG: the whole frames not developed again" "roll (008 frame [34]|007 frame [34]|013 frame [0-9]+) developed"
+reject_cut "v0.2.7's cut JPEG: no whole file taken as cut short" "roll (008 frame [34]|007 frame [34]|013 frame [0-9]+).*cut short"
+if bad=$(whole "$j8"/IMG_999[89].JPG "$j7/_MG_0505.JPG" "$r8"/F0[12].BMP "$r7/F01.BMP" "$r8/SHEET.BMP" "$r7/SHEET.BMP"); then
+    echo "ok    v0.2.7's cut JPEG: its JPEGs, prints and contact sheets whole"
+else echo "FAIL  v0.2.7's cut JPEG: not whole: $bad"; fail=1; fi
+kept=
+for f in "$j8/IMG_9998.JPG" "$j8/IMG_9999.JPG" "$j7/_MG_0505.JPG"; do
+    set -- $halves; halves=${halves#* }
+    [ "$(stat -c %s "$f")" -gt $(( $1 * 2 )) ] || kept="$kept $f"
+done
+[ -z "$kept" ] && echo "ok    v0.2.7's cut JPEG: made again, not kept" || { echo "FAIL  v0.2.7's cut JPEG: kept:$kept"; fail=1; }
+rm -f "$ilog"
+
 # A roll shot on a film that has since left the shelf (the cinema print films,
 # #126): it is listed by the name in its log and not developed as some other
 # film; its RAWs stay; the roll beside it develops
