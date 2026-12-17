@@ -196,3 +196,60 @@
   .simcam .ctl.shutter::before, .mode-note.work .dot-sim { animation: none; }
   .sim-frame.swap { animation: none; }
 }
+
+/* ---------- M-Film Sony (assets/sim/sony/embed.js): the app's own screens on a photo of the
+   camera's back. The photo has a clear hole where the LCD is, so it sits over the screen; the
+   buttons are the photo's own, with pressable spots over them that light up when used. */
+.sonycam {
+  position: relative; width: 100%; margin: 0 auto;
+  user-select: none; -webkit-user-select: none; touch-action: manipulation;
+  filter: drop-shadow(0 30px 40px rgba(0, 0, 0, .55));
+}
+.sonycam .body { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
+.sonycam .sscreen { position: absolute; overflow: hidden; background: #000; }
+.sonycam .sscreen canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sonycam .sscreen.rest canvas { opacity: 0; transition: opacity .3s; }
+.sonycam .blackout { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; }
+.sonycam .blackout.on { animation: sim-blackout .18s ease-out; }
+.sonycam .loading {
+  position: absolute; inset: 0; display: grid; place-items: center; padding: 8%; text-align: center;
+  color: var(--muted); font-size: 14px; background: #050505; transition: opacity .4s;
+}
+.sonycam .loading.gone { opacity: 0; pointer-events: none; }
+.sonycam .sk {
+  position: absolute; z-index: 2; padding: 0; border: 0; border-radius: 50%; background: transparent;
+  cursor: pointer; -webkit-tap-highlight-color: transparent; transition: box-shadow .12s, background .12s;
+}
+.sonycam .sk.pill { border-radius: 999px; }
+.sonycam .sk:hover, .sonycam .sk:focus-visible { outline: none; box-shadow: 0 0 0 2px rgba(236, 168, 52, .8); }
+.sonycam .sk.down, .sonycam .sk:active { background: rgba(236, 168, 52, .28); }
+.sonycam .sk.shutter { border-radius: 40% 40% 12% 12%; }
+.sonycam .swheel { position: absolute; z-index: 2; border-radius: 50%; touch-action: none; }
+.sonycam .swheel .sk.ring { inset: 0; width: 100%; height: 100%; cursor: grab; }
+.sonycam .swheel .sk.ring:active { background: transparent; cursor: grabbing; }
+.sonycam .swheel .sk.center {
+  left: 50%; top: 50%; width: var(--c); height: var(--c); translate: -50% -50%; z-index: 3;
+}
+/* the edge pressed: a lit arc on that side of the wheel */
+.sonycam .swheel::after {
+  content: ""; position: absolute; inset: 0; border-radius: 50%; pointer-events: none; opacity: 0; z-index: 4;
+  background: conic-gradient(from calc(var(--a, 0deg) - 40deg), rgba(236, 168, 52, .55) 0 80deg, transparent 80deg);
+  -webkit-mask: radial-gradient(circle, transparent 52%, #000 54% 70%, transparent 72%);
+          mask: radial-gradient(circle, transparent 52%, #000 54% 70%, transparent 72%);
+  transition: opacity .14s;
+}
+.sonycam .swheel[data-press]::after { opacity: 1; }
+.sonycam .swheel[data-press="up"]::after { --a: 0deg; }
+.sonycam .swheel[data-press="right"]::after { --a: 90deg; }
+.sonycam .swheel[data-press="down"]::after { --a: 180deg; }
+.sonycam .swheel[data-press="left"]::after { --a: 270deg; }
+.sonycam .swheel.turning::after { opacity: .7; --a: var(--grip, 0deg); }
+@media (prefers-reduced-motion: reduce) { .sonycam .swheel::after { transition: none; } }
+/* on a phone the camera's buttons are small: the same buttons in a row under it, and bigger spots */
+.sim-tools .sony-pad { display: none; }
+@media (pointer: coarse) {
+  .sim-tools:has(.sony-pad) { flex-wrap: wrap; }
+  .sim-tools .sony-pad { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; }
+  .sim-tools .sony-pad .mini { min-width: 44px; padding: 0 8px; }
+  .sonycam .sk:not(.ring):not(.center)::before { content: ""; position: absolute; inset: -40%; border-radius: 50%; }
+}
