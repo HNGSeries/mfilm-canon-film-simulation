@@ -35,7 +35,7 @@ static void card_canister(int t_ms)
 {
     if (!ui_roll.loaded) return;
     struct fos_can *c = ui_can(ui_roll.film);
-    struct fos_can_pose p = { (CARD_X + CARD_W / 2) * 256, CAN_FLOOR, CAN_SCALE, 0, 256, 256, 70, 0 };
+    struct fos_can_pose p = { (CARD_X + CARD_W / 2) * 256, CAN_FLOOR, CAN_SCALE, 0, 256, 256, 70, 0, 0 };
     p.rot = (int) ((int64_t) t_ms * 65536 / 24000);
     fos_can_draw(cv, c, &p);
 }

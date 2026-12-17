@@ -211,10 +211,15 @@ Brightness (โทนกลาง) และ Conversion (Canon / Rec.709 แบ�
 ค่าของ ML ที่ไม่มีใน Film OS จะเป็นค่าเริ่มต้นของ ML เสมอ
 (ถ้าจำเป็นต้องใช้เมนู ML จริงๆ ให้คืน ML ทางการด้วย `restore_official.ps1`)
 
-ถ้าเปิด Debug log ไว้ ตอนปิด Film OS จะเขียนสรุปความเร็วลง `ML/FILMROLL.LOG` บรรทัดเดียว
-(`film os: N frames in N ms = N/s; per frame N ms draw (N canisters) + N present + N rest, worst N, open N ms`)
+ถ้าเปิด Debug log ไว้ ตอนปิด Film OS จะเขียนสรุปความเร็วลง `ML/FILMROLL.LOG`
+(`film os: N frames in N ms = N/s; per frame N ms draw (N canisters) + N label paint + N present + N rest, worst N, open N ms, quality N, N coarse`)
+`label paint` คือเวลาวาดฉลากกลัก (อ่านจากการ์ด) ที่ตกอยู่ในเฟรม นับรวมในความเร็วและใน `worst` แล้ว
+และอีกบรรทัดบอกว่าวาดฉลากไปกี่อัน ใช้เวลาเท่าไร รวมที่วาดล่วงหน้าตอนชั้นหยุดนิ่ง
+(`film os: N labels painted in N ms (N ms of it in the frames)`)
 ไม่เขียนการ์ดระหว่าง animation
-และถ้ากล้องวาดไม่ทัน Film OS จะลดรายละเอียดกลักฟิล์มเองอัตโนมัติ
+และถ้ากล้องวาดไม่ทัน Film OS จะลดรายละเอียดกลักฟิล์มเองอัตโนมัติ (`quality` 2 คือเต็ม 0 คือต่ำสุด)
+ที่ `quality 0` กลักจะวาดหยาบลง (วาดคอลัมน์เว้นคอลัมน์) เฉพาะตอนชั้นกำลังหมุน หยุดแล้วกลับมาคมเท่าเดิม
+`coarse` คือจำนวนเฟรมที่วาดแบบนั้น
 ถ้ามีปัญหาให้คืน ML ทางการด้วย `restore_official.ps1`
 
 ความเร็ว: ทุกหน้าจอวัดจากโค้ดที่ compile สำหรับ ARMv5 (ชิปเดียวกับกล้อง) ด้วย qemu

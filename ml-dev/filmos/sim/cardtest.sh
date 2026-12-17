@@ -325,6 +325,39 @@ else
 fi
 rm -f "$sroll"
 
+# The shelf entered again paints each label once.  INFO on the shelf says another length of roll and
+# MENU leaves without loading it; the darkroom gives the labels up, so the shelf has them to paint
+# when it is entered again, for the length it shows.  Painted before that length was said, they were
+# painted for the one the shelf was left with and again in the first frame: the card read twice for
+# each.  Three films loaded last make the whole shelf: 3 as it opens, 3 again for INFO, Home's own
+# canister, and the 3 when the shelf is entered again (Home's is one of them, painted again for the
+# shelf's length) are 10; painted twice, they were 12.
+sagain=out/cardtest-shelf-again.log
+FOS_CARD=out/cardp/ FOS_RECENT=0x030201 "$sim" scenes/shelf_again.txt - > "$sagain" 2>&1
+if grep -qx "labels: 10 painted" "$sagain"; then
+    echo "ok    The shelf: entered again, each label is painted once"
+else
+    echo "FAIL  The shelf: entered again, $(grep '^labels:' "$sagain" || echo 'no label was painted'), 10 expected"
+    fail=1
+fi
+rm -f "$sagain"
+
+# The shelf on a camera that can't keep up. FOS_QUALITY=0 holds the canisters at their simplest, where
+# an EOS M's were in every shelf session of its log; while the shelf moves they are then drawn coarse,
+# every other column shown twice, and the frame it comes to rest on is whole. One film along and back
+# (scenes/shelf_coarse.txt): frames were coarse, the one left on the screen is not; and on a camera
+# that keeps up, none is.
+scoarse=out/cardtest-shelf-coarse.log
+FOS_CARD=out/cardp/ FOS_QUALITY=0 "$sim" scenes/shelf_coarse.txt - > "$scoarse" 2>&1
+FOS_CARD=out/cardp/ "$sim" scenes/shelf_coarse.txt - > "$scoarse.best" 2>&1
+if grep -qE "^coarse: [1-9][0-9]* frames, the last one shown whole$" "$scoarse" && ! grep -q "^coarse:" "$scoarse.best"; then
+    echo "ok    The shelf: coarse canisters only while it moves, on a camera that can't keep up"
+else
+    echo "FAIL  The shelf: at its simplest, $(grep '^coarse:' "$scoarse" || echo 'no frame was coarse'); at its best, $(grep '^coarse:' "$scoarse.best" || echo 'no frame was coarse')"
+    fail=1
+fi
+rm -f "$scoarse" "$scoarse.best"
+
 # The starred films (TRASH on the shelf, FOS_NFAV at most, in the order starred).  Starring two and
 # taking the second's star off again writes the pair of settings as it should; a sixth is refused and
 # writes nothing; the shelf opens on FAVORITES when the film in hand is starred, goes along them in the
