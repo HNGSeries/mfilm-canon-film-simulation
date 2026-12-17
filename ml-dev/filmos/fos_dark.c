@@ -695,6 +695,10 @@ static void next_job()
                 snprintf(msg, sizeof(msg), "darkroom: roll %03d frame %d: its zoom file was cut short", cur_roll, f->no);
                 fos_port_log(msg);
                 fos_port_remove(zoom);
+                /* the JPEG was written alongside it, and cut short with it: v0.2.7 ended
+                 * one stopped part way with FF D9 all the same, so it looks whole (#270).
+                 * Gone now, the frame stays due even if this developing stops first */
+                if (jpeg[0] && !f->missing && !cur_gone) fos_port_remove(jpeg);
             }
             int print_ok = fos_print_whole(path), jpeg_ok = !jpeg[0] || f->missing || fos_jpeg_whole(jpeg);
             if (print_ok && jpeg_ok && !(zoom_bad && dv_size > FOS_SIZE_S)) continue;
@@ -1365,6 +1369,35 @@ static void pv_palette(int k)
     else fos_port_photo(black, 1, k);
 }
 
+/* the roll's first frame with a whole print */
+static int first_print(const struct fos_lab_roll *r)
+{
+    char path[64];
+    for (int n = 1; n <= r->shot; n++)
+    {
+        fos_lab_print_path(path, sizeof(path), r->number, n);
+        if (fos_print_whole(path)) return n;
+    }
+    return 1;
+}
+
+static void pv_open_roll(int i)
+{
+    pv_roll = i;
+    /* a roll whose sheet isn't there (developing stopped, or the battery ran out, #266, #270):
+     * its prints, from the first there is, rather than a black page */
+    pv_mode = i >= 0 && !rolls[i].sheet;
+    pv_cur = pv_mode ? first_print(&rolls[i]) : 1;
+    pv_frames = i >= 0 ? rolls[i].shot : 0;
+    if (i >= 0) fos_lab_frames(rolls[i].number, pv_meta, FOS_MAX_FRAMES);
+    if (pv_mode)
+    {
+        char msg[80];
+        snprintf(msg, sizeof(msg), "prints: roll %03d has no contact sheet: its prints, from frame %d", rolls[i].number, pv_cur);
+        fos_port_log(msg);
+    }
+}
+
 void prints_enter(int arg)
 {
     pv_alone = (arg & PRINTS_ALONE) != 0;
@@ -1374,12 +1407,7 @@ void prints_enter(int arg)
     rescan();
     int i = arg ? roll_index(arg) : -1;
     if (i < 0 || !has_prints(&rolls[i])) i = prints_roll_at(0, 1);
-    pv_roll = i;
-    /* a roll whose sheet isn't there (developing stopped, or the battery ran out, #266): its prints first */
-    pv_mode = i >= 0 && !rolls[i].sheet;
-    pv_cur = 1;
-    pv_frames = i >= 0 ? rolls[i].shot : 0;
-    if (i >= 0) fos_lab_frames(rolls[i].number, pv_meta, FOS_MAX_FRAMES);
+    pv_open_roll(i);
     pv_have = 0;
     pv_state = i >= 0 ? PV_WAIT : PV_NONE;
     pv_t = 0;
@@ -1492,10 +1520,7 @@ void prints_key(int k)
                 int to = prints_roll_at(pv_roll + (k == FK_WHEEL_L ? -1 : 1), k == FK_WHEEL_L ? -1 : 1);
                 if (to >= 0)
                 {
-                    pv_roll = to;
-                    pv_frames = rolls[to].shot;
-                    pv_cur = 1;
-                    fos_lab_frames(rolls[to].number, pv_meta, FOS_MAX_FRAMES);
+                    pv_open_roll(to);
                     pv_go(NEXT_LOAD);
                 }
             }
