@@ -144,7 +144,7 @@ jobs:
           cp sony/apk/mfilm-sony-*.apk pub/
           (cd pub && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt)
           ls -l pub art
-      - name: Pre-release (never "latest": the Canon EOS v* releases keep that)
+      - name: Pre-release, never latest (the Canon EOS v* releases keep that)
         run: |
           apk=$(basename sony/apk/mfilm-sony-*.apk)
           notes=$(printf '%s\n' \
