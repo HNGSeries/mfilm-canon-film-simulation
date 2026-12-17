@@ -59,7 +59,7 @@ jobs:
 
       - name: The APK
         run: |
-          n=$(ls sony/apk/mfilm-sony-*.apk | wc -l)
+          n=$(ls sony/apk/mfilm-sony-*.apk | wc -l | tr -d ' ')   # macOS wc pads with spaces
           [ "$n" = 1 ] || { echo "Put exactly one mfilm-sony-*.apk in sony/apk/ (found $n)"; exit 1; }
           mkdir -p sony/installer/apk
           cp sony/apk/mfilm-sony-*.apk sony/installer/apk/
