@@ -520,6 +520,26 @@ else
 fi
 rm -f "$fav"
 
+# Manual lens: SET steps the f-stop up and goes round past f/22, the Aperture to the Widest aperture,
+# the Widest aperture to f/0.95, as a choice's SET goes round; it stopped at f/22, and on a camera
+# with SET alone there was no way back (#269). A Widest past the Aperture takes it along, and Left and
+# Right stay at the ends. Each line is "aperture widest" as indexes into fos_fstops (0 f/0.95,
+# 6 f/1.6, 10 f/2.8, 28 f/22): Aperture 10 to 28 and round to 6; Widest 7 to 28 with the Aperture
+# along, round to 0; then Right at f/22, Left, SET to f/22 and round to 0, Left at 0.
+lens=out/cardtest-lens.log
+FOS_CARD=out/cardp/ "$sim" scenes/lens_wrap.txt - > "$lens" 2>&1
+want=
+for a in $(seq 11 28) 6; do want+="$a 6,"; done
+for w in $(seq 7 28); do want+="$((w - 1)) $w,$w $w,"; done
+want+="28 0,28 0,27 0,28 0,0 0,0 0,"
+got=$(grep -oE 'lens: aperture -?[0-9]+ widest -?[0-9]+' "$lens" | sed 's/lens: aperture //; s/ widest / /' | tr '\n' ',' || :)
+if [ "$got" = "$want" ]; then
+    echo "ok    Manual lens: SET goes round past f/22, Left and Right stop at the ends"
+else
+    echo "FAIL  Manual lens: the aperture went"; echo "  got:  $got"; echo "  want: $want"; fail=1
+fi
+rm -f "$lens"
+
 # Canon's snprintf doesn't know a precision on %s ("%.8s", "%.*s"): on the camera it prints the
 # format itself, and the darkroom's panel said ".*s" where a missing RAW's name should be (#244).
 # The simulator's snprintf knows it, so only the sources can tell: none in what the camera builds

@@ -629,6 +629,11 @@ void page_key(int k)
             if (it->kind == IT_TOGGLE) change(it, 0);
             else if (it->kind == IT_CHOICE)
                 pg_set(it->setting, (pg_get(it->setting) + 1) % it->n);
+            /* SET goes round, as on a choice: past f/22 back to the widest the lens opens
+             * (the Aperture) or to f/0.95 (the Widest aperture), so SET alone reaches every stop
+             * (it stopped at f/22, #269); Left and Right still stop at the ends */
+            else if (it->kind == IT_FSTOP && pg_get(it->setting) >= fos_nfstops - 1)
+                fos_port_set(it->setting, it->setting == FS_FSTOP ? fos_port_get(FS_LENS_WIDE) : 0);
             else if (it->kind == IT_FSTOP) change(it, 1);
             else if (it->kind == IT_PAGE) ui_go(SCR_PAGE, it->setting, GO_PUSH);
             else if (it->kind == IT_ACTION && it->setting == ACT_SCR_RESET)
