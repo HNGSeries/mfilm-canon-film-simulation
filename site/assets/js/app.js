@@ -610,6 +610,7 @@ function whatsNew() {
   const untried = `<span class="st alpha"><i></i>${T('Not tried on a camera yet', 'ยังไม่ได้ลองบนกล้องจริง')}</span>`;
   const items = [
     [T('A faster film shelf', 'ชั้นฟิล์มเร็วขึ้น'), 'v0.2.8', T('A new shelf and a roll’s loading start sooner. A camera that can’t keep up spins the shelf with simpler canisters, sharp again when it stops. The frame rate on a camera has not been measured yet.', 'เปลี่ยนชั้นและใส่ฟิล์มเริ่มเร็วขึ้น กล้องที่ช้าจะหมุนชั้นด้วยกลักแบบวาดเร็ว หยุดแล้วกลับมาคมเท่าเดิม ยังไม่ได้วัดความเร็วบนกล้องจริง'), ''],
+    [T('An interrupted develop recovers', 'ล้างฟิล์มที่ค้างต่อได้'), 'v0.2.8', T('A develop cut off by a flat battery is found and finished, and a frame stopped halfway leaves no half picture behind.', 'ถ้าแบตหมดตอนกำลังล้าง Darkroom จะหาเฟรมที่ไม่ครบแล้วล้างใหม่ และเฟรมที่หยุดกลางคันจะไม่ทิ้งรูปครึ่งเดียวไว้'), ''],
     [T('79 films, four shelves', 'ฟิล์ม 79 แบบ ใน 4 ชั้น'), 'v0.2.6', T('COLOUR 30 · SLIDE 20 · B&W 22 · CINE 7, plus RECENT and FAVORITES tabs.', 'สี 30 · สไลด์ 20 · ขาวดำ 22 · ภาพยนตร์ 7 และแท็บ RECENT กับ FAVORITES'), ''],
     [T('Real canister art', 'ภาพกลักฟิล์มจริง'), 'v0.2.6', T('Each film shows its own canister on the shelf (FOSCANS.BIN).', 'ทุกฟิล์มมีภาพกลักของตัวเองบนชั้น (FOSCANS.BIN)'), untried],
     [T('FAVORITES', 'ฟิล์มโปรด (FAVORITES)'), 'v0.2.6', T('Star up to 5 films with TRASH (AV on the 1100D, two fingers on touch screens); they get their own tab.', 'กด TRASH เพื่อติดดาวได้ถึง 5 ฟิล์ม (1100D ใช้ AV จอสัมผัสใช้สองนิ้ว) แล้วขึ้นในแท็บของตัวเอง'), untried],
