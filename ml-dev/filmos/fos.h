@@ -200,6 +200,9 @@ void fos_port_close(void *f);
 const char *fos_port_card();                                /* the card's root, ending in '/' */
 /* every entry of a directory, until fn returns 0; < 0 if it can't be read */
 int  fos_port_list(const char *dir, int (*fn)(void *ctx, const char *name, int is_dir), void *ctx);
+/* in fn, before it lists anything else: the size in bytes of the entry it was called for */
+int  fos_port_listed_size();
+int  fos_port_size(const char *path);                       /* a file's size in bytes, < 0 if there is none */
 int  fos_port_mkdir(const char *path);                      /* 0 on success or if it exists */
 /* a file, or an empty folder (never called on one with anything in it);
  * 0 once it isn't there, removed or never there */

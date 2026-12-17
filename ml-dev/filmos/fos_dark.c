@@ -682,8 +682,28 @@ static void next_job()
                 char name[9];
                 snprintf(jpeg, sizeof(jpeg), "%s/%s.JPG", dcim_dir, cut_copy(name, sizeof(name), base ? base + 1 : f->cr2, 8));
             }
-            /* developed before (and, by this version, written to DCIM too) */
-            if (file_exists(path) && (!jpeg[0] || f->missing || file_exists(jpeg))) continue;
+            /* developed before (and, by this version, written to DCIM too). A
+             * file the battery ran out on (#266) is there but not whole: the
+             * frame is developed again, and writes it anew */
+            char zoom[64];
+            fos_lab_zoom_path(zoom, sizeof(zoom), cur_roll, f->no);
+            int zoom_bad = file_exists(zoom) && !fos_zoom_whole(zoom);
+            if (zoom_bad)
+            {
+                /* the Prints page would find nothing in it: gone, made again if this size makes one */
+                char msg[120];
+                snprintf(msg, sizeof(msg), "darkroom: roll %03d frame %d: its zoom file was cut short", cur_roll, f->no);
+                fos_port_log(msg);
+                fos_port_remove(zoom);
+            }
+            int print_ok = fos_print_whole(path), jpeg_ok = !jpeg[0] || f->missing || fos_jpeg_whole(jpeg);
+            if (print_ok && jpeg_ok && !(zoom_bad && dv_size > FOS_SIZE_S)) continue;
+            if ((!print_ok && file_exists(path)) || (!jpeg_ok && file_exists(jpeg)))
+            {
+                char msg[120];
+                snprintf(msg, sizeof(msg), "darkroom: roll %03d frame %d: developed again, a file of it was cut short", cur_roll, f->no);
+                fos_port_log(msg);
+            }
             if (cur_gone)
             {
                 /* shot on a film that has left the shelf: not developed as some other film. The RAWs stay. */
@@ -730,13 +750,13 @@ static void next_job()
                 continue;
             }
             cur_frame = f->no;
+            /* more to make again than the count said (a zoom file cut short): the bar and the time left keep up */
+            if (done_frames >= total_frames) total_frames = done_frames + 1;
             dev = fos_dev_start(f->cr2, path, cur_film, f->no, f->when, f->fstop);
             if (dev && jpeg[0]) fos_dev_jpeg(dev, jpeg);
             if (dev && dv_size > FOS_SIZE_S)
             {
                 /* the bigger print: the JPEG at that size, and a file to zoom into beside the print */
-                char zoom[64];
-                fos_lab_zoom_path(zoom, sizeof(zoom), cur_roll, f->no);
                 fos_dev_big(dev, dv_size, zoom);
             }
             if (dev && fos_port_get(FS_STAMP)) fos_dev_stamp(dev, 1);
@@ -856,7 +876,7 @@ void develop_enter(int arg)
     for (int i = 0; i < nqueue; i++)
     {
         int ri = roll_index(queue[i]);
-        if (ri >= 0) total_frames += rolls[ri].shot - rolls[ri].developed;
+        if (ri >= 0) total_frames += rolls[ri].shot - (rolls[ri].jpegs < rolls[ri].developed ? rolls[ri].jpegs : rolls[ri].developed);
     }
     qi = 0; roll_ready = 0; dev = 0;
     last_error[0] = 0;
@@ -1355,7 +1375,8 @@ void prints_enter(int arg)
     int i = arg ? roll_index(arg) : -1;
     if (i < 0 || !has_prints(&rolls[i])) i = prints_roll_at(0, 1);
     pv_roll = i;
-    pv_mode = 0;
+    /* a roll whose sheet isn't there (developing stopped, or the battery ran out, #266): its prints first */
+    pv_mode = i >= 0 && !rolls[i].sheet;
     pv_cur = 1;
     pv_frames = i >= 0 ? rolls[i].shot : 0;
     if (i >= 0) fos_lab_frames(rolls[i].number, pv_meta, FOS_MAX_FRAMES);
@@ -1554,9 +1575,12 @@ int prints_update(int dt)
     return 0;
 }
 
+/* the sheet holds 36 frames (FOS_SHEET_MAX); a log that names more is
+ * damaged, and the cell of one past them isn't drawn: it would be off the
+ * screen's memory */
 static void sheet_cell(int i, int *x, int *y)
 {
-    int rows = (pv_frames + 5) / 6;
+    int rows = (fos_clamp(pv_frames, 0, FOS_SHEET_MAX) + 5) / 6;
     int y0 = (FOS_PRINT_H - rows * FOS_THUMB_H) / 2;
     *x = (i % 6) * FOS_THUMB_W + FOS_SHEET_FX;
     *y = y0 + (i / 6) * FOS_THUMB_H + FOS_SHEET_FY;
@@ -1632,6 +1656,7 @@ void prints_draw()
         char b[64];
         snprintf(b, sizeof(b), pv_mode ? "Frame %d was not developed" : "No contact sheet", pv_cur);
         ui_photo_text(&fos_font_md, 360, 244, b, 0, 1);
+        if (!pv_mode) ui_photo_text(&fos_font_sm, 360, 274, "Develop the roll again to make it", 0, 1);
         /* and why, when the darkroom couldn't */
         const struct fos_lab_frame *m = pv_mode && pv_cur >= 1 && pv_cur <= FOS_MAX_FRAMES ? &pv_meta[pv_cur - 1] : 0;
         if (m && m->missing)
@@ -1646,7 +1671,7 @@ void prints_draw()
         }
     }
     const struct fos_lab_roll *r = &rolls[pv_roll];
-    if (!pv_mode)
+    if (!pv_mode && pv_cur >= 1 && pv_cur <= FOS_SHEET_MAX)
     {
         int x, y;
         sheet_cell(pv_cur - 1, &x, &y);

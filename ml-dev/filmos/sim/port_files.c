@@ -35,6 +35,8 @@ const char *fos_port_card()
     return c ? c : "out/card/";
 }
 
+static int listed_size;
+
 int fos_port_list(const char *dir, int (*fn)(void *ctx, const char *name, int is_dir), void *ctx)
 {
     DIR *d = opendir(dir);
@@ -47,12 +49,23 @@ int fos_port_list(const char *dir, int (*fn)(void *ctx, const char *name, int is
         char path[512];
         struct stat st;
         snprintf(path, sizeof(path), "%s/%s", dir, e->d_name);
-        int is_dir = !stat(path, &st) && S_ISDIR(st.st_mode);
+        int found = !stat(path, &st);
+        int is_dir = found && S_ISDIR(st.st_mode);
+        listed_size = found && !is_dir ? (int) st.st_size : 0;
         n++;
         if (!fn(ctx, e->d_name, is_dir)) break;
     }
     closedir(d);
     return n;
+}
+
+int fos_port_listed_size() { return listed_size; }
+
+int fos_port_size(const char *path)
+{
+    struct stat st;
+    if (stat(path, &st) || S_ISDIR(st.st_mode)) return -1;
+    return (int) st.st_size;
 }
 
 int fos_port_mkdir(const char *path)

@@ -3486,6 +3486,7 @@ int fos_dev_sheet(const char *sheet, int film, const char *const *prints, int fr
     if (!d->rgb || !thumb) { fos_port_free(thumb); fos_dev_free(d); return 0; }
     /* strips of six frames on black, each frame inset by its rebate */
     memset(d->rgb, 0, W * H * 3);
+    if (frames > FOS_SHEET_MAX) frames = FOS_SHEET_MAX;     /* no more fit: past them, out of d->rgb */
     int rows = (frames + 5) / 6;
     int y0 = (H - rows * FOS_THUMB_H) / 2;
     for (int i = 0; i < frames; i++)

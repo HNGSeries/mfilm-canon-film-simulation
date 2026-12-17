@@ -127,6 +127,14 @@ static int make_tagged(const char *dir, int roll, int film)
     return 1;
 }
 
+/* one of the day's names, made but empty: the power went between making the
+ * folder and writing its tag (#266). Nobody else's (a camera's own folder
+ * is 100CANON), so the roll takes it rather than leave it behind */
+static int empty_dir(const char *dir)
+{
+    return fos_port_list(dir, first_only, 0) == 0;
+}
+
 /* The day's names for the folder, in the order they are tried: k 0..8 are
  * "Sep0906 Portra400", "Sep0906 Portra400 2" .. " 9" (another roll that
  * day), k 9.. are SEP0906, SEP0906B .. SEP0906Z where the card takes no
@@ -174,7 +182,7 @@ int fos_lab_dcim_dir(char *buf, int size, int roll, int film, const char *when)
     for (int k = 0; k < DAY_NAMES; k++)
     {
         day_dir(buf, size, card, k, m, d, film_name);
-        if (dir_exists(buf)) continue;
+        if (dir_exists(buf) && !empty_dir(buf)) continue;
         if (k >= DAY_LONG) return make_tagged(buf, roll, film) ? 0 : -1;
         if (make_tagged(buf, roll, film) && dir_exists(buf)) return 0;
         k = DAY_LONG - 1;               /* no long names on this card */
@@ -347,6 +355,8 @@ static void scan_header(void *ctx, const char *k, const char *v)
 static void scan_frame(void *ctx, int no, const char *file, const char *when, const char *fstop)
 {
     struct fos_lab_roll *r = ((struct scan *) ctx)->cur;
+    /* a frame number past any roll is a damaged log, not a frame (frames_frame skips it too) */
+    if (no < 1 || no > FOS_MAX_FRAMES) return;
     if (no > r->shot) r->shot = no;
     if (strcmp(when, r->last) > 0) snprintf(r->last, sizeof(r->last), "%s", when);
 }
@@ -373,12 +383,24 @@ static void scan_log(void *ctx, const char *card, const char *folder, const char
     read_log(path, &rd);
 }
 
+/* a roll's prints: only whole ones count. One the battery ran out on (#266)
+ * is empty or short, and its frame is developed again; the listing gives
+ * each print's size, and the sheet's headers are read too */
+struct prints { struct fos_lab_roll *r; const char *dir; };
+
 static int print_entry(void *ctx, const char *name, int is_dir)
 {
-    struct fos_lab_roll *r = ctx;
+    struct prints *p = ctx;
+    struct fos_lab_roll *r = p->r;
     if (is_dir) return 1;
-    if (!strcmp(name, "SHEET.BMP")) r->sheet = 1;
-    else if (name[0] == 'F' && strlen(name) == 7 && !strcmp(name + 3, ".BMP"))
+    int whole = fos_port_listed_size() == FOS_BMP_SIZE;
+    if (!strcmp(name, "SHEET.BMP"))
+    {
+        char path[96];
+        snprintf(path, sizeof(path), "%s/%s", p->dir, name);
+        r->sheet = whole && fos_print_whole(path);
+    }
+    else if (whole && name[0] == 'F' && strlen(name) == 7 && !strcmp(name + 3, ".BMP"))
     {
         int no = atoi(name + 1);
         if (no >= 1 && no <= r->shot) r->developed++;
@@ -400,7 +422,8 @@ static int jpeg_file(void *ctx, const char *name, int is_dir)
     int len = (int) strlen(name);
     if (is_dir) return 1;
     if (len == 11 && !strncmp(name, "ROLL", 4) && !strcmp(name + 7, ".TXT")) s->roll = atoi(name + 4);
-    else if (len > 4 && !strcmp(name + len - 4, ".JPG")) s->count++;
+    /* (one left empty by a power cut, #266, isn't counted: its frame is developed again) */
+    else if (len > 4 && !strcmp(name + len - 4, ".JPG") && fos_port_listed_size() >= 4) s->count++;
     return 1;
 }
 
@@ -432,7 +455,8 @@ int fos_lab_scan(struct fos_lab_roll *rolls, int max)
         const char *card = roll_card(r->number);
         char dir[64];
         snprintf(dir, sizeof(dir), "%sML/DARKROOM/R%03d", card, r->number);
-        fos_port_list(dir, print_entry, r);
+        struct prints p = { r, dir };
+        fos_port_list(dir, print_entry, &p);
 
         /* Check alternate card if no prints were found on roll_card */
         if (!r->developed && !r->sheet)
@@ -441,7 +465,7 @@ int fos_lab_scan(struct fos_lab_roll *rolls, int max)
             if (alt)
             {
                 snprintf(dir, sizeof(dir), "%sML/DARKROOM/R%03d", alt, r->number);
-                fos_port_list(dir, print_entry, r);
+                fos_port_list(dir, print_entry, &p);
             }
         }
         r->in_camera = cam.loaded && cam.number == r->number;
