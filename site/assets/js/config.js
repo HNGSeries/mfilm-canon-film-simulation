@@ -53,29 +53,38 @@ window.MF_CONFIG = {
   },
 
   /* Sony (PlayMemories Camera Apps). Data from Sonny, 2026-12-15 (MFilm-Sony/web-data-sony-0.1.3-beta.md).
-     To open the download: set public: true and download: '<url of the public release>'. */
+     Public since 2026-12-17: one fixed pre-release in this repo (made by .github/workflows/sony.yml from sony/),
+     so its files are linked by name. The app's source stays private. */
   sony: {
     version: '0.1.3 Beta',
-    public: false,
-    download: null,
-    repo: 'HNGSeries/mfilm-sony-film-simulation',   // private for now: not linked while public is false
+    public: true,
+    release: 'HNGSeries/mfilm-canon-film-simulation',   // where the files are published
+    tag: 'sony-v0.1.3-beta',
+    files: {
+      win: 'MFilm-Sony-Installer-Windows.zip',
+      macArm: 'MFilm-Sony-Installer-Mac-Apple-Silicon.zip',
+      macIntel: 'MFilm-Sony-Installer-Mac-Intel.zip',
+      apk: 'mfilm-sony-0.1.3-beta.apk',
+      sums: 'SHA256SUMS.txt',
+    },
+    pmca: 'https://github.com/ma1co/Sony-PMCA-RE/releases/latest',   // pmca-console, for installing by hand
     films: 'all',                     // the same 79 films as the EOS shelf ('all'), or a list of keys
     models: [
       { id: 'ILCE-5000', n: 'Sony a5000 (ILCE-5000)', st: 'beta',
-        note: ['Beta: 0.1.0 beta ran on a real a5000 (firmware 1.10); 0.1.1 to 0.1.3 Beta not yet run on the camera.',
-               'Beta: 0.1.0 beta รันบน a5000 จริงแล้ว (เฟิร์มแวร์ 1.10) ส่วน 0.1.1 ถึง 0.1.3 Beta ยังไม่ได้รันบนกล้องจริง'] },
-      { id: 'ILCE-5100', n: 'Sony a5100 (ILCE-5100)', st: 'dev',
-        note: ['In development: the build supports it and passes the tests on a PC; never run on the camera yet.',
-               'กำลังพัฒนา: build รองรับและผ่านเทสต์บนคอมแล้ว ยังไม่เคยรันบนกล้องจริง'] },
-      { id: 'ILCE-6000', n: 'Sony a6000 (ILCE-6000)', st: 'dev',
-        note: ['In development: the build supports it and passes the tests on a PC; never run on the camera yet.',
-               'กำลังพัฒนา: build รองรับและผ่านเทสต์บนคอมแล้ว ยังไม่เคยรันบนกล้องจริง'] },
-      { id: 'ILCE-6300', n: 'Sony a6300 (ILCE-6300)', st: 'dev',
-        note: ['In development: the build supports it and passes the tests on a PC; never run on the camera yet.',
-               'กำลังพัฒนา: build รองรับและผ่านเทสต์บนคอมแล้ว ยังไม่เคยรันบนกล้องจริง'] },
-      { id: 'ILCE-6500', n: 'Sony a6500 (ILCE-6500)', st: 'dev',
-        note: ['In development: the build supports it and passes the tests on a PC; never run on the camera yet.',
-               'กำลังพัฒนา: build รองรับและผ่านเทสต์บนคอมแล้ว ยังไม่เคยรันบนกล้องจริง'] },
+        note: ['Beta: runs on a real a5000 (firmware 1.10); the one-click installer was checked on it.',
+               'Beta: รันบน a5000 จริงแล้ว (เฟิร์มแวร์ 1.10) และลองโปรแกรมติดตั้งคลิกเดียวกับกล้องจริงแล้ว'] },
+      { id: 'ILCE-5100', n: 'Sony a5100 (ILCE-5100)', st: 'testing',
+        note: ['Supported by this build and tested on a PC with its RAW files; not yet run on a real camera. Please tell us how it goes.',
+               'build นี้รองรับ และทดสอบกับไฟล์ RAW ของรุ่นนี้บนคอมแล้ว แต่ยังไม่เคยรันบนกล้องจริง ลองแล้วช่วยบอกผลด้วย'] },
+      { id: 'ILCE-6000', n: 'Sony a6000 (ILCE-6000)', st: 'testing',
+        note: ['Supported by this build and tested on a PC with its RAW files; not yet run on a real camera. Please tell us how it goes.',
+               'build นี้รองรับ และทดสอบกับไฟล์ RAW ของรุ่นนี้บนคอมแล้ว แต่ยังไม่เคยรันบนกล้องจริง ลองแล้วช่วยบอกผลด้วย'] },
+      { id: 'ILCE-6300', n: 'Sony a6300 (ILCE-6300)', st: 'testing',
+        note: ['Supported by this build and tested on a PC with its RAW files; not yet run on a real camera. Please tell us how it goes.',
+               'build นี้รองรับ และทดสอบกับไฟล์ RAW ของรุ่นนี้บนคอมแล้ว แต่ยังไม่เคยรันบนกล้องจริง ลองแล้วช่วยบอกผลด้วย'] },
+      { id: 'ILCE-6500', n: 'Sony a6500 (ILCE-6500)', st: 'testing',
+        note: ['Supported by this build and tested on a PC with its RAW files; not yet run on a real camera. Please tell us how it goes.',
+               'build นี้รองรับ และทดสอบกับไฟล์ RAW ของรุ่นนี้บนคอมแล้ว แต่ยังไม่เคยรันบนกล้องจริง ลองแล้วช่วยบอกผลด้วย'] },
     ],
     limits: ['Develops compressed RAW (ARW 2) only.', 'ล้างได้เฉพาะ RAW แบบ compressed (ARW 2)'],
   },
