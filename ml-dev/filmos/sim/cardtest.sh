@@ -184,6 +184,137 @@ grep -qF "darkroom: JPEGs in out/cardg/DCIM/Oct1002 Ektar100 2" out/cardtest-gap
 grep -qE "roll 007 frame [0-9]+ developed" out/cardtest-gap.log \
     && { echo "FAIL  A gap in the day's names: frames developed again"; fail=1; } || echo "ok    A gap in the day's names: nothing developed again"
 
+# The battery ran out while developing (#266): what it was writing is there but not whole, 0 bytes
+# (the size goes in the folder when a file is closed) or cut short. The darkroom opens, and so do the
+# Prints; the roll is waiting again, so Develop all takes it; the frames with a file cut short are
+# developed again and only those, and the contact sheet is made whole.
+#   roll 008: F01.BMP 0 bytes, F02.BMP and SHEET.BMP cut short, frame 3's JPEG 0 bytes, frame 4's cut short
+#   roll 007: no SHEET.BMP, F03.ZOM cut short (a print's zoom file is written before the print: a
+#             belt-and-braces case, as only a print cut short leaves the roll waiting)
+#   roll 013: its JPEG folder made but empty, its tag not yet written: that folder is the roll's, not a
+#             "2" beside it
+icard=out/cardi ilog=out/cardtest-cut.log
+CARD=$icard ./mkcard.sh --problems >/dev/null
+FOS_CARD=$icard/ "$sim" scenes/darkroom_problems.txt - >> "$log" 2>&1
+tagged() { dirname "$(ls "$icard"/DCIM/*/"ROLL$1.TXT")"; }
+r7=$icard/ML/DARKROOM/R007 r8=$icard/ML/DARKROOM/R008 r13=$icard/ML/DARKROOM/R013
+j7=$(tagged 007) j8=$(tagged 008) j13=$(tagged 013)
+: > "$r8/F01.BMP"
+truncate -s 10000 "$r8/F02.BMP"
+truncate -s 5000 "$r8/SHEET.BMP"
+: > "$j8/IMG_0001.JPG"
+truncate -s $(( $(stat -c %s "$j8/IMG_0002.JPG") / 2 )) "$j8/IMG_0002.JPG"
+rm "$r7/SHEET.BMP"
+truncate -s 3000 "$r7/F03.ZOM"
+rm -r "$j13" && mkdir "$j13"
+cut_expect() {
+    if grep -qF -- "$2" "$ilog"; then echo "ok    $1"
+    else echo "FAIL  $1: no \"$2\""; fail=1; fi
+}
+reject_cut() { if grep -qE -- "$2" "$ilog"; then echo "FAIL  $1: \"$(grep -m1 -E -- "$2" "$ilog")\""; fail=1; else echo "ok    $1"; fi; }
+# whole <file>...: a print or contact sheet, a zoom file or a JPEG as the darkroom writes it, all of it
+whole() {
+    python3 - "$@" <<'EOF'
+import struct, sys
+bad = []
+for p in sys.argv[1:]:
+    try: d = open(p, 'rb').read()
+    except OSError: bad.append(p + ' (none)'); continue
+    if p.endswith('.BMP'): ok = d[:2] == b'BM' and struct.unpack('<I', d[2:6])[0] == len(d) == 54 + 1024 + 64 + 720 * 480 + 120 * 80 * 3 and b'FOP2' in d[:1200]
+    elif p.endswith('.ZOM'): w, h = struct.unpack('<HH', d[4:8]); ok = d[:4] == b'FOZ1' and len(d) == 16 + w * h
+    else: ok = len(d) >= 4 and d[:2] == b'\xff\xd8' and d[-2:] == b'\xff\xd9'
+    if not ok: bad.append(p + ' (%d bytes)' % len(d))
+print(' '.join(bad)); sys.exit(1 if bad else 0)
+EOF
+}
+rc=0; FOS_CARD=$icard/ "$sim" scenes/prints_cut.txt - > "$ilog" 2>&1 || rc=$?
+[ $rc = 0 ] && echo "ok    Battery out: the Prints open on a sheet cut short" || { echo "FAIL  Battery out: the Prints stopped the simulator (exit $rc)"; fail=1; }
+FOS_CARD=$icard/ "$sim" scenes/darkroom_problems.txt - >> "$ilog" 2>&1
+cat "$ilog" >> "$log"
+reject_cut "Battery out: nothing goes wrong opening it" "$san_report"
+cut_expect "Battery out: roll 008 is waiting again" "darkroom: roll 008 (gold200): 4 frames, 4 RAW files"
+for f in 1 2 3 4; do
+    cut_expect "Battery out: roll 008 frame $f, a file cut short, said" "darkroom: roll 008 frame $f: developed again, a file of it was cut short"
+    cut_expect "Battery out: roll 008 frame $f developed again" "roll 008 frame $f developed"
+done
+cut_expect "Battery out: roll 007's zoom file cut short, said" "darkroom: roll 007 frame 3: its zoom file was cut short"
+cut_expect "Battery out: roll 007 frame 3 developed again" "roll 007 frame 3 developed"
+reject_cut "Battery out: roll 007's whole frames not developed again" "roll 007 frame [14] developed"
+cut_expect "Battery out: roll 013 is waiting again" "darkroom: roll 013 (portra800): 3 frames, 3 RAW files"
+cut_expect "Battery out: roll 013 in its own empty folder" "darkroom: JPEGs in $j13"
+[ ! -e "$j13 2" ] && echo "ok    Battery out: no second folder for roll 013" || { echo "FAIL  Battery out: a second folder for roll 013"; fail=1; }
+n=$(grep -cE "roll 013 frame [123] developed" "$ilog" || true)
+[ "$n" = 3 ] && echo "ok    Battery out: roll 013's JPEGs made again" || { echo "FAIL  Battery out: $n of roll 013's 3 frames developed again"; fail=1; }
+[ -f "$j13/ROLL013.TXT" ] && echo "ok    Battery out: roll 013's folder tagged" || { echo "FAIL  Battery out: roll 013's folder has no tag"; fail=1; }
+if bad=$(whole "$r8"/F0[1-4].BMP "$r8"/F0[1-4].ZOM "$r8/SHEET.BMP" "$j8"/IMG_*.JPG "$r7"/F0[134].ZOM "$r7/SHEET.BMP" \
+         "$r13"/F0[1-3].BMP "$r13/SHEET.BMP" "$j13"/_MG_05{09,10,11}.JPG); then
+    echo "ok    Battery out: every print, zoom file, JPEG and contact sheet whole again"
+else echo "FAIL  Battery out: not whole: $bad"; fail=1; fi
+# and once whole, developing again leaves them be
+FOS_CARD=$icard/ "$sim" scenes/darkroom_problems.txt - > "$ilog" 2>&1
+cat "$ilog" >> "$log"
+reject_cut "Battery out: once whole, nothing developed again" "roll (007|008|013) frame [0-9]+ developed"
+rm -f "$ilog"
+
+# Stopped while a frame's big print was being written (#270): with MENU and SET, or the darkroom left as the
+# camera turns off on a flat battery. Its JPEG and zoom file were only begun: they go, rather than a JPEG
+# ended with FF D9 all the same, which looked whole (v0.2.7 left one: IMG_8677), and the frame is
+# developed again
+for how in stop off; do
+    CARD=$icard ./mkcard.sh --problems >/dev/null
+    FOS_CARD=$icard/ "$sim" scenes/develop_${how}_big.txt - > "$ilog" 2>&1
+    j13=$(sed -n 's/.*darkroom: JPEGs in //p' "$ilog" | head -1)
+    cut_expect "Stopped enlarging ($how): said" "dev: frame 1 stopped while enlarging: its JPEG and zoom file removed"
+    [ -n "$j13" ] && [ ! -e "$j13/_MG_0509.JPG" ] && [ ! -e "$r13/F01.ZOM" ] && [ ! -e "$r13/F01.BMP" ] \
+        && echo "ok    Stopped enlarging ($how): no JPEG, zoom file or print of the frame" \
+        || { echo "FAIL  Stopped enlarging ($how): $(ls "$j13" "$r13" 2>&1 | tr '\n' ' ')"; fail=1; }
+    FOS_CARD=$icard/ "$sim" scenes/darkroom_problems.txt - >> "$ilog" 2>&1
+    cat "$ilog" >> "$log"
+    reject_cut "Stopped enlarging ($how): nothing goes wrong" "$san_report"
+    cut_expect "Stopped enlarging ($how): the frame developed again" "roll 013 frame 1 developed"
+    bad=$(whole "$j13/_MG_0509.JPG" "$r13/F01.ZOM" "$r13/F01.BMP" "$r13/SHEET.BMP") \
+        && echo "ok    Stopped enlarging ($how): its files whole" || { echo "FAIL  Stopped enlarging ($how): not whole: $bad"; fail=1; }
+done
+
+# A card v0.2.7 was stopped on in the middle of a big print, as #270's: its JPEG cut short and ended with
+# FF D9, its zoom file cut short, no print (frame 1 of roll 008, and of 007) or the print whole (frame 2 of
+# 008), and the rolls have no contact sheet. The Prints open on roll 008's first print, not a black page,
+# and the wheel to roll 007 does the same; the darkroom finds those frames by their zoom files and,
+# developing small prints (no zoom files), still makes their JPEGs again; nothing else is developed
+CARD=$icard ./mkcard.sh --problems >/dev/null
+FOS_CARD=$icard/ "$sim" scenes/darkroom_problems.txt - >> "$log" 2>&1
+j7=$(tagged 007) j8=$(tagged 008)
+half() { head -c $(( $(stat -c %s "$1") / 8 )) "$1" > "$1.t" && printf '\377\331' >> "$1.t" && mv "$1.t" "$1"; }
+half "$j8/IMG_9998.JPG"; truncate -s 3000 "$r8/F01.ZOM"; rm "$r8/F01.BMP"
+half "$j8/IMG_9999.JPG"; truncate -s 3000 "$r8/F02.ZOM"
+half "$j7/_MG_0505.JPG"; truncate -s 3000 "$r7/F01.ZOM"; rm "$r7/F01.BMP"
+rm "$r8/SHEET.BMP" "$r7/SHEET.BMP"
+halves=$(echo $(stat -c %s "$j8/IMG_9998.JPG" "$j8/IMG_9999.JPG" "$j7/_MG_0505.JPG"))
+rc=0; FOS_CARD=$icard/ "$sim" scenes/prints_sheetless.txt - > "$ilog" 2>&1 || rc=$?
+[ $rc = 0 ] && echo "ok    v0.2.7's cut JPEG: the Prints open" || { echo "FAIL  v0.2.7's cut JPEG: the Prints stopped the simulator (exit $rc)"; fail=1; }
+cut_expect "v0.2.7's cut JPEG: the Prints open on roll 008's first print" "prints: roll 008 has no contact sheet: its prints, from frame 2"
+cut_expect "v0.2.7's cut JPEG: the wheel to roll 007, on its first print" "prints: roll 007 has no contact sheet: its prints, from frame 3"
+reject_cut "v0.2.7's cut JPEG: no print looked for that isn't there" "can't load .*/(R008/F01|R007/)"
+FOS_CARD=$icard/ FOS_SIZE=0 "$sim" scenes/darkroom_problems.txt - >> "$ilog" 2>&1
+cat "$ilog" >> "$log"
+reject_cut "v0.2.7's cut JPEG: nothing goes wrong" "$san_report"
+for rf in "008 frame 1" "008 frame 2" "007 frame 1"; do
+    cut_expect "v0.2.7's cut JPEG: roll $rf's zoom file cut short, said" "darkroom: roll $rf: its zoom file was cut short"
+    cut_expect "v0.2.7's cut JPEG: roll $rf developed again" "roll $rf developed"
+done
+reject_cut "v0.2.7's cut JPEG: the whole frames not developed again" "roll (008 frame [34]|007 frame [34]|013 frame [0-9]+) developed"
+reject_cut "v0.2.7's cut JPEG: no whole file taken as cut short" "roll (008 frame [34]|007 frame [34]|013 frame [0-9]+).*cut short"
+if bad=$(whole "$j8"/IMG_999[89].JPG "$j7/_MG_0505.JPG" "$r8"/F0[12].BMP "$r7/F01.BMP" "$r8/SHEET.BMP" "$r7/SHEET.BMP"); then
+    echo "ok    v0.2.7's cut JPEG: its JPEGs, prints and contact sheets whole"
+else echo "FAIL  v0.2.7's cut JPEG: not whole: $bad"; fail=1; fi
+kept=
+for f in "$j8/IMG_9998.JPG" "$j8/IMG_9999.JPG" "$j7/_MG_0505.JPG"; do
+    set -- $halves; halves=${halves#* }
+    [ "$(stat -c %s "$f")" -gt $(( $1 * 2 )) ] || kept="$kept $f"
+done
+[ -z "$kept" ] && echo "ok    v0.2.7's cut JPEG: made again, not kept" || { echo "FAIL  v0.2.7's cut JPEG: kept:$kept"; fail=1; }
+rm -f "$ilog"
+
 # A roll shot on a film that has since left the shelf (the cinema print films,
 # #126): it is listed by the name in its log and not developed as some other
 # film; its RAWs stay; the roll beside it develops
@@ -388,6 +519,26 @@ else
     echo "FAIL  Favorites: the last star taken off left the shelf wrong"; fail=1
 fi
 rm -f "$fav"
+
+# Manual lens: SET steps the f-stop up and goes round past f/22, the Aperture to the Widest aperture,
+# the Widest aperture to f/0.95, as a choice's SET goes round; it stopped at f/22, and on a camera
+# with SET alone there was no way back (#269). A Widest past the Aperture takes it along, and Left and
+# Right stay at the ends. Each line is "aperture widest" as indexes into fos_fstops (0 f/0.95,
+# 6 f/1.6, 10 f/2.8, 28 f/22): Aperture 10 to 28 and round to 6; Widest 7 to 28 with the Aperture
+# along, round to 0; then Right at f/22, Left, SET to f/22 and round to 0, Left at 0.
+lens=out/cardtest-lens.log
+FOS_CARD=out/cardp/ "$sim" scenes/lens_wrap.txt - > "$lens" 2>&1
+want=
+for a in $(seq 11 28) 6; do want+="$a 6,"; done
+for w in $(seq 7 28); do want+="$((w - 1)) $w,$w $w,"; done
+want+="28 0,28 0,27 0,28 0,0 0,0 0,"
+got=$(grep -oE 'lens: aperture -?[0-9]+ widest -?[0-9]+' "$lens" | sed 's/lens: aperture //; s/ widest / /' | tr '\n' ',' || :)
+if [ "$got" = "$want" ]; then
+    echo "ok    Manual lens: SET goes round past f/22, Left and Right stop at the ends"
+else
+    echo "FAIL  Manual lens: the aperture went"; echo "  got:  $got"; echo "  want: $want"; fail=1
+fi
+rm -f "$lens"
 
 # Canon's snprintf doesn't know a precision on %s ("%.8s", "%.*s"): on the camera it prints the
 # format itself, and the darkroom's panel said ".*s" where a missing RAW's name should be (#244).

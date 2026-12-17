@@ -2039,9 +2039,16 @@ void fos_dev_free(struct fos_dev *d)
     fos_port_free(d->rowob); fos_port_free(d->colob); fos_port_free(d->ne_r); fos_port_free(d->ne_c);
     fos_port_free(d->sums); fos_port_free(d->glow); fos_port_free(d->rgb); fos_port_free(d->whist);
     fos_port_free(d->hist); fos_port_free(d->inv); fos_port_free(d->err_rows); fos_port_free(d->idx);
-    /* stopped in the middle of the big print: what there is of its files is closed */
+    /* stopped in the middle of the big print (MENU, or the darkroom left as the battery ran out): its
+     * files aren't whole, and go, so the frame is developed again (#270) */
+    if (d->bjpeg || d->bzoom)
+    {
+        char msg[96];
+        snprintf(msg, sizeof(msg), "dev: frame %d stopped while enlarging: its JPEG and zoom file removed", d->frame);
+        fos_port_log(msg);
+    }
     if (d->bjpeg) fos_jpeg_end(d->bjpeg);
-    if (d->bzoom) fos_port_close(d->bzoom);
+    if (d->bzoom) { fos_port_close(d->bzoom); fos_port_remove(d->zoom); }
     big_free(d);
     fos_port_free(d->smask[0]); fos_port_free(d->smask[1]);
     fos_port_free(d);
@@ -3166,7 +3173,12 @@ static void big_begin(struct fos_dev *d)
         memcpy(h, "FOZ1", 4);
         h[4] = (uint8_t) bw; h[5] = (uint8_t) (bw >> 8);
         h[6] = (uint8_t) bh; h[7] = (uint8_t) (bh >> 8);
-        if (d->bzoom && fos_port_write(d->bzoom, h, FOS_ZOOM_HEAD) != FOS_ZOOM_HEAD) { fos_port_close(d->bzoom); d->bzoom = 0; }
+        if (d->bzoom && fos_port_write(d->bzoom, h, FOS_ZOOM_HEAD) != FOS_ZOOM_HEAD)
+        {
+            fos_port_close(d->bzoom);
+            d->bzoom = 0;
+            fos_port_remove(d->zoom);
+        }
         if (!d->bzoom)
         {
             snprintf(msg, sizeof(msg), "dev: can't write %s", d->zoom);
@@ -3261,6 +3273,7 @@ static void big_rows(struct fos_dev *d)
             fos_port_log("dev: the zoom file couldn't all be written");
             fos_port_close(d->bzoom);
             d->bzoom = 0;
+            fos_port_remove(d->zoom);       /* cut short: no zoom file rather than one with a part of the picture */
         }
     }
     d->row += n;
@@ -3268,6 +3281,7 @@ static void big_rows(struct fos_dev *d)
 
 static void big_end(struct fos_dev *d)
 {
+    /* (a JPEG the card didn't take all of is removed: fos_jpeg_end) */
     if (d->bjpeg && !fos_jpeg_end(d->bjpeg))
     {
         char msg[200];
@@ -3486,8 +3500,9 @@ int fos_dev_sheet(const char *sheet, int film, const char *const *prints, int fr
     if (!d->rgb || !thumb) { fos_port_free(thumb); fos_dev_free(d); return 0; }
     /* strips of six frames on black, each frame inset by its rebate */
     memset(d->rgb, 0, W * H * 3);
+    if (frames > FOS_SHEET_MAX) frames = FOS_SHEET_MAX;     /* no more fit: past them, out of d->rgb */
     int rows = (frames + 5) / 6;
-    int y0 = (H - rows * FOS_THUMB_H) / 2;
+    int y0 = (H - rows * FOS_THUMB_H) / 2, got = 0;
     for (int i = 0; i < frames; i++)
     {
         if (!prints[i] || !fos_print_thumb(prints[i], thumb)) continue;
@@ -3498,7 +3513,8 @@ int fos_dev_sheet(const char *sheet, int film, const char *const *prints, int fr
                 int sx = x * FOS_THUMB_W / FOS_SHEET_FW, sy = y * FOS_THUMB_H / FOS_SHEET_FH;
                 memcpy(d->rgb + 3 * ((cy + y) * W + cx + x), thumb + 3 * (sy * FOS_THUMB_W + sx), 3);
             }
-        if (i == 0) memcpy(d->thumb, thumb, sizeof(d->thumb));      /* the roll's own thumbnail */
+        /* the roll's own thumbnail: its first frame with a print, not black when frame 1 has none (#270) */
+        if (!got++) memcpy(d->thumb, thumb, sizeof(d->thumb));
     }
     fos_port_free(thumb);
     int ok = quant_alloc(d);

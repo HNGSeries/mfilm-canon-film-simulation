@@ -73,6 +73,10 @@ the frame will get: with a slow film, or an adapted lens stopped down, it can be
 
 ### New in 0.2
 
+**0.2.8** makes the film shelf faster: a new shelf and a roll's loading start sooner, and a camera that can't
+keep up spins the shelf with simpler canisters, sharp again the moment it stops. A develop the battery cut off is
+picked up again, and SET goes round past f/22 on a manual lens ([what's new](CHANGELOG.md#028)).
+
 **0.2.7** develops a roll again with the settings as they are now, locks the ISO to the film if you like, and
 stamps the date in white on black and white film ([what's new](CHANGELOG.md#027)).
 

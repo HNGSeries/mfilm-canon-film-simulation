@@ -123,6 +123,10 @@ extern uint8_t fos_bmp_head[FOS_BMP_PIXELS];
 int  fos_print_load(const char *path, struct fos_print *p);     /* allocates p->px; 0 on failure */
 void fos_print_free(struct fos_print *p);
 int  fos_print_thumb(const char *path, uint8_t *thumb);         /* FOS_THUMB_W x FOS_THUMB_H RGB */
+/* the darkroom's files, whole (1) or cut short by a power cut, or not there (0) */
+int  fos_print_whole(const char *path);     /* a print: its headers, and its full size */
+int  fos_zoom_whole(const char *path);      /* a zoom file: its header, and every row */
+int  fos_jpeg_whole(const char *path);      /* a JPEG: FF D8 first, FF D9 last */
 
 /* ---------------------------------------------------------------- developing */
 
@@ -178,6 +182,7 @@ int fos_dev_preview(const struct fos_dev *d, uint8_t *lum, int w, int h);
 #define FOS_SHEET_FY 4
 #define FOS_SHEET_FW 108
 #define FOS_SHEET_FH 72
+#define FOS_SHEET_MAX 36            /* six strips of six: frames past these aren't on it */
 int fos_dev_sheet(const char *sheet, int film, const char *const *prints, int frames);
 
 /* ---------------------------------------------------------------- the rolls on the card (fos_lab.c) */

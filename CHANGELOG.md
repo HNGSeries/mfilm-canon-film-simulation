@@ -4,6 +4,39 @@ The camera side, version by version. The files for each are in the
 [releases](https://github.com/HNGSeries/mfilm-canon-film-simulation/releases); Darkrooms has
 [its own](https://github.com/HNGSeries/Darkrooms-app/releases). [ภาษาไทย](CHANGELOG.th.md)
 
+## 0.2.8
+
+A faster film shelf, and three fixes from reports. Nothing new to press: the shelf, its labels and the prints are
+what they were.
+
+- **Changing shelf and loading a roll start sooner** ([#265](../../pull/265)): the shelf's background is kept
+  instead of drawn again, and a canister's label is painted when it first shows, the next ones while the shelf
+  rests. The first frame of a new shelf takes a third of the work it did (15.3 M instructions to 4.7 M, counted on
+  the simulator built for the camera's processor), a roll's loading the same (13.6 M to 4.6 M).
+- **A slow camera spins the shelf faster** ([#271](../../pull/271)). An EOS M's log had the shelf at 13 frames a
+  second with the canisters already at their simplest. Two changes for such a camera:
+  a frame that is already late no longer waits another 10 ms before the next, and while the shelf moves the
+  canisters are drawn at half their width, each column shown twice. At rest they are whole and sharp, as
+  before. A camera that keeps up draws them whole all the time. A moving frame is 27% less work on the simulator;
+  on the EOS M that should be near 19 or 20 frames a second, which has not been measured on a camera yet.
+- **The debug log says more about the shelf** ([#271](../../pull/271)): the time labels took
+  (`+ N label paint`, and a line `N labels painted in N ms`), and how many frames were drawn the quick way
+  (`quality N, N coarse`). A shelf entered again paints each label once, not twice.
+- **A develop the battery cut off is picked up again** ([#266](../../issues/266)). A power cut while developing
+  left a print, contact sheet or JPEG on the card that was there but not whole, and the darkroom counted the roll
+  as done. It now checks that each file is whole, says in the log which frame isn't, and develops that frame
+  again. The reporter tried it on an EOS M: the roll went on developing after the interruption.
+- **A frame stopped halfway leaves no JPEG that looks finished** ([#270](../../issues/270)). Developing stopped
+  in the middle of a Medium or Large print (MENU, or the camera turning off) still closed the JPEG as if it were
+  whole: a picture with only its top rows. Such a file is now removed and the frame stays due; a card that 0.2.7
+  left that way has those frames developed again. A roll without a contact sheet opens Prints on its first print
+  instead of a black page. Not tried on a camera yet.
+- **Settings > Manual lens: SET goes round past f/22** ([#269](../../issues/269)). SET stepped the Aperture and
+  the Widest aperture up to f/22 and stopped there; now it goes round to the widest stop, so SET alone reaches
+  every stop. Left and Right still stop at the ends. Not tried on a camera yet.
+
+The colour tables are 0.2.6's: prints are the same as 0.2.7's.
+
 ## 0.2.7
 
 - **Develop a roll again** ([#262](../../pull/262)): on a developed roll in the darkroom, RIGHT asks
