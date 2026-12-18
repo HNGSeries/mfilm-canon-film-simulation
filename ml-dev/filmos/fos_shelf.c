@@ -20,6 +20,7 @@
 
 #include "fos_ui.h"
 #include "fos_dev.h"
+#include "fos_spr.h"
 #include <string.h>
 
 #define FLOOR_Y     262
@@ -155,6 +156,151 @@ struct fos_can *ui_can(int film)
     return cans[slot].c;
 }
 
+/* ---------------------------------------------------------------- canister sprites (Film OS 2)
+ *
+ * A canister is drawn once, at rest in the middle of the stage, lit and dimmed, and kept as two
+ * sprites (fos_spr.h); the shelf then only copies them. Every canister on the shelf is the same size
+ * and stands on the same floor, so a glide is the sprites sliding sideways: drawing one cost about
+ * 1 M ARM instructions, putting its sprite 0.03 M. Only the canister arriving in the middle or
+ * leaving it changes its light on the way, through a palette remap of the lit sprite. */
+
+#define CAN_SCALE   200             /* every canister on the shelf, 1/256 */
+#define CAN_SPACING 150             /* px between two canisters */
+#define LIGHT_SIDE  150             /* a canister out of the middle, 1/256 */
+#define SPR_BOX_W   260             /* the scratch box a sprite is drawn in */
+#define SPR_BOX_X   100             /* the canister's centre in it */
+#define SPR_BOX_H   300
+#define SPR_TOP     (FLOOR_Y - 230) /* the scratch box's top row on screen */
+#define MAX_SPR     12
+
+static struct { int film, exposures; struct fos_spr *lit, *dim; unsigned used; } sprs[MAX_SPR];
+static unsigned spr_clock;
+static uint8_t *spr_scratch;        /* two SPR_BOX_W x SPR_BOX_H boxes, while the shelf is up */
+static uint8_t remap[16][256];      /* k / 16 of the light, k = 0..15 */
+static int remap_ready;
+static void contact_shadow(int cx, int y, int rx, int ry, int strength);
+static uint8_t *stage_kept;
+
+static void remap_init()
+{
+    if (remap_ready) return;
+    for (int k = 0; k < 16; k++)
+        for (int ix = 0; ix < 256; ix++)
+        {
+            int r = fos_rev_ramp[ix];
+            remap[k][ix] = ix == IX_CLEAR || ix == 255 ? ix : fos_ixd(r, fos_ramp_pos(r, (fos_rev_lv[ix] * k) >> 4), 1, 1);
+        }
+    remap_ready = 1;
+}
+
+static void spr_drop(int i)
+{
+    fos_spr_free(sprs[i].lit);
+    fos_spr_free(sprs[i].dim);
+    sprs[i].lit = sprs[i].dim = 0;
+}
+
+static void spr_free_all()
+{
+    for (int i = 0; i < MAX_SPR; i++) spr_drop(i);
+    fos_port_free(spr_scratch);
+    spr_scratch = 0;
+}
+
+/* one sprite of the canister c in the light given: drawn over the stage as it is in the middle */
+static struct fos_spr *spr_draw(struct fos_can *c, int light, int reflect)
+{
+    const int x0 = 360 - SPR_BOX_X;
+    for (int j = 0; j < SPR_BOX_H; j++)
+    {
+        uint8_t *row = &spr_scratch[j * SPR_BOX_W];
+        if (stage_kept) memcpy(row, &stage_kept[(SPR_TOP + j) * FOS_W + x0], SPR_BOX_W);
+        else memset(row, fos_ix(C_BG), SPR_BOX_W);
+    }
+    uint8_t *bare = spr_scratch + SPR_BOX_W * SPR_BOX_H;     /* the stage alone, to tell the canister from */
+    memcpy(bare, spr_scratch, SPR_BOX_W * SPR_BOX_H);
+    struct fos_canvas box, *keep = cv;
+    fos_canvas_init(&box, spr_scratch, SPR_BOX_W, SPR_BOX_W, SPR_BOX_H);
+    cv = &box;
+    struct fos_can_pose p = { .cx8 = SPR_BOX_X << 8, .floor_y = FLOOR_Y - SPR_TOP, .scale = CAN_SCALE,
+                              .rot = 0, .light = light, .leader = 256, .reflect = reflect };
+    contact_shadow(SPR_BOX_X, p.floor_y, fos_can_width(CAN_SCALE) * 6 / 10, 7 * CAN_SCALE / 256 + 2, 150 * light / 256);
+    fos_can_draw(cv, c, &p);
+    cv = keep;
+    return fos_spr_take(&box, bare, 0, 0, SPR_BOX_W, SPR_BOX_H);
+}
+
+/* the dim sprite: the lit one a step darker, pixel by pixel (its reflection goes with it) */
+static struct fos_spr *spr_dimmed(const struct fos_spr *lit)
+{
+    struct fos_spr *d = fos_port_alloc(lit->size);
+    if (!d) return 0;
+    memcpy(d, lit, lit->size);
+    const uint8_t *rm = remap[LIGHT_SIDE * 16 / 256];
+    uint8_t *base = (uint8_t *)d;
+    for (int j = 0; j < d->h; j++)
+    {
+        uint8_t *r = base + d->rows[j];
+        for (;;)
+        {
+            int len = ((uint16_t *)r)[1];
+            if (!len) break;
+            uint8_t *px = r + 4;
+            for (int i = 0; i < len; i++) px[i] = rm[px[i]];
+            r += 4 + len + (len & 1);
+        }
+    }
+    return d;
+}
+
+/* One step towards the film's sprites, for a moment of rest: its label painted (the card is read),
+ * or, that done, the canister drawn and kept. 1 when the sprites are there, 0 when a step was taken,
+ * -1 when there's no room. Never in the middle of a glide: what isn't ready then is drawn whole */
+static int spr_step(int film)
+{
+    int slot = 0;
+    for (int i = 0; i < MAX_SPR; i++)
+    {
+        if (sprs[i].lit && sprs[i].film == film)
+        {
+            if (!cans_exposures || sprs[i].exposures == cans_exposures) return 1;
+            slot = i;
+            break;
+        }
+        if (!sprs[i].lit || (sprs[slot].lit && sprs[i].used < sprs[slot].used)) slot = i;
+    }
+    int k = can_kept(film);
+    if (k < 0 || (cans_exposures && fos_can_exposures(cans[k].c) != cans_exposures))
+        return ui_can(film) ? 0 : -1;
+    if (!spr_scratch && !(spr_scratch = fos_port_alloc(2 * SPR_BOX_W * SPR_BOX_H))) return -1;
+    remap_init();
+    spr_drop(slot);
+    struct fos_can *c = cans[k].c;
+    int t0 = fos_port_ms();
+    sprs[slot].lit = spr_draw(c, 256, 48);
+    sprs[slot].dim = sprs[slot].lit ? spr_dimmed(sprs[slot].lit) : 0;
+    ui_paint_ms += fos_port_ms() - t0;
+    if (!sprs[slot].lit || !sprs[slot].dim) { spr_drop(slot); return -1; }
+    sprs[slot].film = film;
+    sprs[slot].exposures = cans_exposures;
+    sprs[slot].used = ++spr_clock;
+    /* the label's texture isn't needed once the sprites have it: its memory back, except the film in
+     * the camera's, which Home shows turning */
+    if (!(ui_roll.loaded && film == ui_roll.film))
+    {
+        fos_can_free(c);
+        cans[k].c = 0;
+    }
+    return 1;
+}
+
+static int spr_kept(int film)
+{
+    for (int i = 0; i < MAX_SPR; i++)
+        if (sprs[i].lit && sprs[i].film == film && (!cans_exposures || sprs[i].exposures == cans_exposures)) return i;
+    return -1;
+}
+
 void ui_cans_free()
 {
     fos_port_free(info_mask);
@@ -166,6 +312,7 @@ void ui_cans_free()
         fos_can_free(cans[i].c);
         cans[i].c = 0;
     }
+    spr_free_all();
 }
 
 /* the roll's length on every label: each is painted again when it is next shown, not all of them
@@ -268,31 +415,30 @@ static int shelf_list(int g, int film)
 /* the labels the shelf will show first, painted now rather than mid-glide */
 static void paint_around(int at)
 {
-    for (int d = 0; d <= 3; d++)
+    for (int d = 0; d <= 2; d++)
     {
         if (at + d < nlist) ui_can(list[at + d]);
         if (d && at - d >= 0) ui_can(list[at - d]);
     }
 }
 
-/* While the shelf rests, the labels the next turns of the dial bring in are painted, one each time
- * round the loop: those of the films three and four places either side of the middle (the ones up
- * to two away are on show, so painted). A turn of the dial then finds its new canister painted,
- * and the glide's frames don't wait for the card. The nine from four before to four after are
- * marked as used first, so the one given up for a new label is none of them: the canisters kept
- * must be at least those nine (the new one is among them) */
+/* While the shelf rests, the canisters the next turns of the dial bring in are made into sprites,
+ * one each time round the loop: those up to AHEAD places either side of the middle. A turn of the
+ * dial then finds its new canister ready, and the glide's frames don't wait for the card. Those
+ * from AHEAD before to AHEAD after are marked as used first, so the one given up for a new sprite
+ * is none of them */
 #define AHEAD 4
-typedef char cans_hold_the_ones_ahead[MAX_CANS >= 2 * AHEAD + 1 ? 1 : -1];
+typedef char sprs_hold_the_ones_ahead[MAX_SPR >= 2 * AHEAD + 1 ? 1 : -1];
+typedef char cans_hold_one[MAX_CANS >= 1 ? 1 : -1];
 static void paint_ahead()
 {
     int want = -1;
-    for (int d = 1; d <= AHEAD && want < 0; d++)
+    for (int d = 0; d <= AHEAD && want < 0; d++)
         for (int sg = 1; sg >= -1 && want < 0; sg -= 2)
         {
             int i = target + sg * d;
             if (i < 0 || i >= nlist) continue;
-            int k = can_kept(list[i]);
-            if (k < 0 || (cans_exposures && fos_can_exposures(cans[k].c) != cans_exposures)) want = list[i];
+            if (spr_kept(list[i]) < 0) want = list[i];
         }
     /* no memory for it a moment ago: not asked for again each time round */
     if (want < 0 || want == ahead_failed) return;
@@ -300,10 +446,10 @@ static void paint_ahead()
         for (int sg = -1; sg <= 1; sg += 2)
         {
             int i = target + sg * d, k;
-            if (i < 0 || i >= nlist || (k = can_kept(list[i])) < 0) continue;
-            cans[k].used = ++can_clock;
+            if (i < 0 || i >= nlist || (k = spr_kept(list[i])) < 0) continue;
+            sprs[k].used = ++spr_clock;
         }
-    ahead_failed = ui_can(want) ? -1 : want;
+    ahead_failed = spr_step(want) >= 0 ? -1 : want;
 }
 
 /* ---------------------------------------------------------------- the stage */
@@ -376,7 +522,6 @@ static void stage_work(int y0, int y1)
 /* The stage as it was last worked out, kept while the shelf is up: it is the same on every shelf,
  * and working it out again (a shelf changed, a roll loaded, a film starred, a new minute) took as
  * long as two frames of the glide. Without the room for it, it is worked out each time, as before */
-static uint8_t *stage_kept;
 static int stage_no_room;           /* asked for and not given: not asked for again until the shelf is left */
 
 static void stage_bg(int y0, int y1)
@@ -391,33 +536,6 @@ static void stage_bg(int y0, int y1)
     stage_kept = fos_port_alloc(FOS_W * FOS_H);
     if (stage_kept) memcpy(stage_kept, ui_bg, FOS_W * FOS_H);
     else stage_no_room = 1;
-}
-
-/* where film i stands for carousel offset d (films from the middle) */
-#define COARSE_V 0.3f       /* films a second */
-static void pose_of(float d, struct fos_can_pose *p, float lift, float spread)
-{
-    float ad = absf(d);
-    float n = clampf(ad, 0, 1), f = clampf(ad - 1, 0, 1.8f);
-    float sx = d < 0 ? -1 : 1;
-    float x = 360 + sx * (n * 192 + f * 122) * spread;
-    float scale = 1.0f - n * 0.27f - f * 0.17f;
-    float light = 1.0f - n * 0.42f - f * 0.30f;
-    float rot = d * 0.085f;                         /* turns: faces the middle */
-    p->cx8 = (int) (x * 256);
-    p->floor_y = (int) (FLOOR_Y - n * 12 - f * 8 - lift);
-    p->scale = (int) (scale * 256);
-    p->rot = (int) (rot * 65536);
-    p->light = (int) (clampf(light, 0, 1) * 256);
-    p->leader = 256;
-    p->fast = absf(pos.v) > 1.2f;      /* films a second: too quick to see the fine print */
-    /* A camera that can't keep up (the canisters at their simplest, fos_can_quality 0) draws them
-     * coarse while the shelf moves: every other column, shown twice. An EOS M's shelf was 13 frames
-     * a second, 43% of each frame the canisters, and giving up the reflections had spared 4% of it.
-     * Not as it comes to rest: the last frames of a glide are slower than this, and drawn whole */
-    p->coarse = fos_can_quality == 0 && absf(pos.v) > COARSE_V;
-    /* the middle one is mirrored in the floor, fading as it leaves */
-    p->reflect = (int) (64 * clampf(1.25f - absf(d), 0, 1));
 }
 
 /* a soft contact shadow under a canister */
@@ -500,6 +618,8 @@ void shelf_leave()
     fos_port_free(stage_kept);
     stage_kept = 0;
     stage_no_room = 0;
+    fos_port_free(spr_scratch);
+    spr_scratch = 0;
     if (sm_have) fos_print_free(&sm_print);
     sm_have = 0;
     if (sm_state != SM_OFF) fos_port_palette();
@@ -873,66 +993,100 @@ static void draw_star(int cx8, int cy8, int r8, fcol c, int alpha)
     }
 }
 
+/* a canister's light, 1/256, at d places from the middle */
+static int light_at(float d)
+{
+    float ad = clampf(absf(d), 0, 1);
+    return 256 - (int) (ad * (256 - LIGHT_SIDE));
+}
+
+/* the shelf's canisters. Those standing still out of the middle are their dim sprites copied; the
+ * ones in the middle or on their way to it or from it are the lit sprite in their light. lift_mid,
+ * spread, fade_sides and leader_mid are the loading's: the middle canister is drawn whole then, as
+ * its leader is pulled out */
 static void draw_canisters(float lift_mid, float spread, float fade_sides, int leader_mid)
 {
     int t0 = fos_port_ms(), paint0 = ui_paint_ms;
-    struct { int i; float d; } order[8];
-    int n = 0;
+    remap_init();
+    /* left to right, the middle one last: a leader lies behind the canister to its right */
+    int order[8], n = 0, mid = -1;
     for (int i = 0; i < nlist && n < 8; i++)
     {
         float d = i - pos.x;
         if (absf(d) > 2.7f) continue;
-        order[n].i = i; order[n].d = d; n++;
+        if (absf(d) < 0.5f) mid = i;
+        else order[n++] = i;
     }
-    /* far ones first */
-    for (int a = 0; a < n; a++)
-        for (int b = a + 1; b < n; b++)
-            if (absf(order[b].d) > absf(order[a].d))
-            {
-                int ti = order[a].i; float td = order[a].d;
-                order[a] = order[b];
-                order[b].i = ti; order[b].d = td;
-            }
+    if (mid >= 0) order[n++] = mid;
 
     ui_coarse = 0;
     for (int k = 0; k < n; k++)
     {
-        int i = list[order[k].i];
-        float d = order[k].d;
-        struct fos_can_pose p;
-        int mid = absf(d) < 0.5f;
-        pose_of(d, &p, mid ? lift_mid : 0, spread);
-        if (!mid) p.light = (int) (p.light * (1 - fade_sides));
+        int i = list[order[k]];
+        float d = order[k] - pos.x;
+        int is_mid = order[k] == mid;
+        int cx = 360 + (int) (d * CAN_SPACING * spread + (d < 0 ? -0.5f : 0.5f));
+        int light = light_at(d), dy = 0;
+        if (is_mid) dy = (int) -lift_mid;
+        else light = (int) (light * (1 - fade_sides));
         if (drop.x > 0.002f)
         {
             /* a new shelf: its canisters drop in from above (or rise from below), the far ones a little later */
             float t = clampf(drop.x * (1 + absf(d) * 0.25f), 0, 1);
-            p.floor_y -= (int) (t * DROP_REACH * drop_dir);
-            p.light = (int) (p.light * (1 - t));
-            p.reflect = (int) (p.reflect * (1 - t));
+            dy -= (int) (t * DROP_REACH * drop_dir);
+            light = (int) (light * (1 - t));
         }
-        if (mid && leader_mid) p.leader = leader_mid;
-        if (p.light <= 4) continue;
-        struct fos_can *c = ui_can(i);
-        int w = fos_can_width(p.scale);
-        contact_shadow(p.cx8 >> 8, p.floor_y, w * 6 / 10, 7 * p.scale / 256 + 2, 150 * p.light / 256);
-        fos_can_draw(cv, c, &p);
-        ui_coarse |= p.coarse;
+        if (light <= 4) continue;
+        int top = FLOOR_Y + dy - fos_can_height(CAN_SCALE) - 14;
+        if (is_mid && leader_mid)
+        {
+            /* loading: the leader is pulled out of this one, so it is drawn whole */
+            struct fos_can_pose p = { .cx8 = cx << 8, .floor_y = FLOOR_Y + dy, .scale = CAN_SCALE, .light = 256,
+                                      .leader = leader_mid, .reflect = 48 };
+            contact_shadow(cx, p.floor_y, fos_can_width(CAN_SCALE) * 6 / 10, 7 * CAN_SCALE / 256 + 2, 150);
+            fos_can_draw(cv, ui_can(i), &p);
+        }
+        else
+        {
+            int s = spr_kept(i);
+            if (s >= 0) sprs[s].used = ++spr_clock;
+            if (s < 0)
+            {
+                /* its sprites not made yet (or no room for them): drawn whole, as the shelf before
+                 * Film OS 2 drew every canister; they are made when the shelf next rests */
+                struct fos_can_pose p = { .cx8 = cx << 8, .floor_y = FLOOR_Y + dy, .scale = CAN_SCALE, .light = light,
+                                          .leader = 256 };
+                fos_can_draw(cv, ui_can(i), &p);
+            }
+            else if (light <= LIGHT_SIDE)
+            {
+                const struct fos_spr *sp = sprs[s].dim;
+                const uint8_t *rm = light < LIGHT_SIDE - 8 ? remap[fos_clamp(light * 16 / LIGHT_SIDE, 0, 15)] : 0;
+                fos_spr_put(cv, sp, cx - SPR_BOX_X + sp->ox, SPR_TOP + dy + sp->oy, rm);
+            }
+            else
+            {
+                const struct fos_spr *sp = sprs[s].lit;
+                const uint8_t *rm = light < 248 ? remap[fos_clamp(light * 16 / 256, 0, 15)] : 0;
+                fos_spr_put(cv, sp, cx - SPR_BOX_X + sp->ox, SPR_TOP + dy + sp->oy, rm);
+            }
+        }
 
         /* the film that is in the camera wears a tag */
-        int cx = p.cx8 >> 8, top = p.floor_y - fos_can_height(p.scale) - 14;
         if (roll_in_progress() && i == ui_roll.film && !loading)
         {
-            int a = (int) (p.light * 1.0f);
             const char *t = "IN CAMERA";
             int tw = fos_text_w(&fos_font_xs, t, 24);
-            fos_rrect(cv, cx - tw / 2 - 10, top - 13, tw + 20, 20, 10, FC(RAMP_AMBER, 186 * a / 256), OPAQUE);
+            fos_rrect(cv, cx - tw / 2 - 10, top - 13, tw + 20, 20, 10, FC(RAMP_AMBER, 186 * light / 256), OPAQUE);
             fos_text_c(cv, &fos_font_xs, cx, top + 2, t, FC(RAMP_GRAY, 14), OPAQUE, 24);
         }
         /* a starred one a star, beside its top */
         if (is_fav(i) && !loading)
-            draw_star(p.cx8 + w * 128 + 8 * p.scale, (top + 36) * 256 + 0 * p.scale, 9 * p.scale, C_ACCENT,
-                      p.light >= 250 ? OPAQUE : p.light);
+        {
+            int w = fos_can_width(CAN_SCALE);
+            draw_star((cx << 8) + w * 128 + 8 * CAN_SCALE, (top + 36) * 256, 9 * CAN_SCALE, C_ACCENT,
+                      light >= 250 ? OPAQUE : light);
+        }
     }
     ui_cans_ms += fos_port_ms() - t0 - (ui_paint_ms - paint0);
 }

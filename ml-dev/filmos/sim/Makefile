@@ -1,5 +1,5 @@
 # film OS simulator: make && ./out/sim scenes/shelf.txt out/frames/shelf
-SRC = sim.c port_files.c fonts.c films.c ../fos_gfx.c ../fos_film.c ../fos_ui.c ../fos_shelf.c ../fos_pages.c ../fos_hud.c ../fos_print.c \
+SRC = sim.c port_files.c fonts.c films.c ../fos_gfx.c ../fos_film.c ../fos_ui.c ../fos_shelf.c ../fos_spr.c ../fos_pages.c ../fos_hud.c ../fos_print.c \
       ../fos_dark.c ../fos_dev.c ../fos_lab.c ../fos_looks.c ../fos_jpeg.c
 CFLAGS = -O2 -g -Wall -Wextra -Wno-unused-parameter -Wdouble-promotion -std=gnu99
 # M-Film's version, as the camera build gets it (VERSION at the top of the repository)
@@ -32,6 +32,11 @@ out/tables/TABLES.txt: out/devtest out/FOSFILMS.BIN ../tools/gentables.py ../too
 out/sim-big: $(SRC) ../*.h out/FOSFONT.BIN out/FOSFILMS.BIN
 	mkdir -p out
 	$(CC) $(CFLAGS) -DFOS_BIGUI -DFOS_KEY_DISP -o $@ $(SRC) -lm
+
+# a canister drawn against its sprite put (cardtest checks they match): ./out/sprbench draw|put|none N
+out/sprbench: sprbench.c $(SRC) ../*.h out/FOSFONT.BIN out/FOSFILMS.BIN
+	mkdir -p out
+	$(CC) $(CFLAGS) -I.. -o $@ sprbench.c $(filter-out sim.c,$(SRC)) -lm
 
 clean:
 	rm -rf out

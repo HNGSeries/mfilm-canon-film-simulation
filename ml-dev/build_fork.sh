@@ -144,7 +144,7 @@ if [ -n "$MODULE" ]; then
     cp "$HERE"/fork/module/{Makefile,README.rst} "$HERE"/fork/src/filmroll.{c,h} "$HERE"/fork/src/filmos_mod.h \
        "$HERE"/filmos/fos*.{c,h} "$SRC"/src/fos_version.h "$MOD/"
     sed -i 's/\r$//' "$MOD"/*.c "$MOD"/*.h
-    OBJS="filmroll.o fos_gfx.o fos_film.o fos_ui.o fos_shelf.o fos_pages.o fos_hud.o fos_print.o"
+    OBJS="filmroll.o fos_gfx.o fos_film.o fos_ui.o fos_shelf.o fos_spr.o fos_pages.o fos_hud.o fos_print.o"
     if [ -n "$NODARK" ]; then OBJS="$OBJS fos_nodark.o"; else OBJS="$OBJS fos_dark.o fos_dev.o fos_lab.o fos_looks.o fos_jpeg.o"; fi
     make -C "$MOD" FILMOS_PLATFORM="$PLAT" FILMOS_OBJS="$OBJS" FATAL_WARNINGS=y >> "$LOG" 2>&1 || { tail -40 "$LOG"; echo "the film OS module didn't build, see $LOG"; exit 1; }
     # Only the module's entry points stay global: the loader refuses a module that defines a name
