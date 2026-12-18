@@ -19,6 +19,22 @@ const GH = r => `${CFG.github.web}/${r}`;
 const asset = (repo, tag, name) => `${CFG.github.web}/${repo}/releases/download/${tag}/${name}`;
 /* ๆ keeps to the word before it (Thai headings): a no-break space, so it never starts a line by itself */
 const MAI = s => s.replace(/ ๆ/g, ' ๆ');
+/* A page drawn from ?f= or ?cam= gets its own title, description and address, for search engines (they run
+   this script) and for links shared from the page: the HTML's own are the page's in general. */
+function setMeta(title, desc, path) {
+  const url = 'https://mfilm.app/' + path;
+  const set = (attr, key, v) => {
+    let m = document.head.querySelector(`meta[${attr}="${key}"]`);
+    if (!m) { m = document.createElement('meta'); m.setAttribute(attr, key); document.head.appendChild(m); }
+    m.setAttribute('content', v);
+  };
+  document.title = title;
+  set('name', 'description', desc); set('property', 'og:title', title); set('property', 'og:description', desc);
+  set('property', 'og:url', url);
+  let c = document.head.querySelector('link[rel="canonical"]');
+  if (!c) { c = document.createElement('link'); c.rel = 'canonical'; document.head.appendChild(c); }
+  c.href = url;
+}
 
 /* ---------- the three families (one entry per repo; add a fourth here) ---------- */
 const FAMILIES = {
@@ -450,7 +466,8 @@ const PAGE = {
   film() {
     const k = new URLSearchParams(location.search).get('f') || 'portra400';
     const i = Math.max(0, FILMS.findIndex(f => f.k === k)), f = FILMS[i];
-    document.title = `${f.n} · M-Film`;
+    setMeta(`${f.n} film look · M-Film`,
+      `${f.n}, ISO ${f.iso}, ${f.p}: ${f.d}. One of ${FILMS.length} film looks in M-Film for Canon and Sony cameras.`, `film.html?f=${f.k}`);
     $('#f-shelf').innerHTML = T(f.s, SHELF_TH[f.s]);
     $('#f-name').textContent = f.n; $('#f-desc').textContent = f.d;
     const other = f.s === 'Black and white' ? (f.k === 'trix400' ? 'hp5' : 'trix400') : (f.k === 'portra400' ? 'ektar100' : 'portra400');
@@ -557,6 +574,9 @@ const PAGE = {
     };
     function draw(anim) {
       $$('button', pick).forEach(b => b.setAttribute('aria-pressed', b.dataset.fam === fam));
+      if (fam) setMeta(`Install M-Film on ${fam === 'sony' ? 'Sony a5000, a6000 and more' : FAMILIES[fam].name} · M-Film`,
+        `How to install M-Film, the film camera interface, on ${fam === 'sony' ? 'the Sony a5000, a5100, a6000, a6300 and a6500' : FAMILIES[fam].name} (${FAMILIES[fam].sys}), step by step.`,
+        `install.html?cam=${fam}`);
       eosGuide.hidden = fam !== 'eos';
       out.hidden = fam === 'eos';
       if (fam === 'eos') { out.innerHTML = ''; return; }
