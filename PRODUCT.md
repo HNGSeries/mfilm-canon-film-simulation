@@ -34,7 +34,7 @@ pack or filter app can show that.
 - The install guide (install.html) is followed step by step with the camera and card at hand; in Chrome,
   Edge and Opera on a computer it can write M-Film onto the card itself.
 - Downloads are pay what you want, $0 included, through Stripe; the zips are GitHub releases.
-- Darkrooms, the desktop developer, is a separate app (Windows, Mac): free for one roll a day, US$2.99 a month
+- Darkrooms, the desktop developer, is a separate app (Windows, Mac): free for two rolls a day, US$2.99 a month
   or US$14.99 once.
 
 ## Capabilities and Constraints

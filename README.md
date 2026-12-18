@@ -312,7 +312,7 @@ roll you shot with its film, and develops them at full resolution.
 
 | | Free | Darkrooms Full |
 |---|---|---|
-| Rolls a day | 1, of up to 36 frames (the same roll again that day doesn't count) | as many as you like |
+| Rolls a day | 2, of up to 36 frames each, counted when developed (the same roll again that day doesn't count, nor does a roll that printed nothing) | as many as you like |
 | Every film, full size, EXIF, contact sheets | ✓ | ✓ |
 | *Fast*: every core at once | | ✓ |
 | Price | free, with a Google account | **US$2.99 a month** or **US$14.99 once** (checkout shows your currency), updates included |
@@ -365,7 +365,7 @@ Full steps: [TESTING.md — Remove it](TESTING.md#4-remove-it).
 Both use the same developing pipeline and colour tables, so a roll comes out in the same colours, and your RAWs stay on the card either way.
 
 - **In-camera darkroom:** free and unlimited, no computer needed, but slower and uses camera battery. Develops up to **2592 × 1728 (4.5 MP)** on an 18 MP camera.
-- **Darkrooms (with an S):** our companion desktop app for Windows and macOS — **not** the unrelated "Darkroom" photo editor. Develops fast at full RAW resolution (**5184 × 3456 / 18 MP** on an 18 MP camera) with EXIF and contact sheets. Free for **1 roll a day** (up to 36 frames) with a Google account, or unlimited with Darkrooms Full.
+- **Darkrooms (with an S):** our companion desktop app for Windows and macOS — **not** the unrelated "Darkroom" photo editor. Develops fast at full RAW resolution (**5184 × 3456 / 18 MP** on an 18 MP camera) with EXIF and contact sheets. Free for **2 rolls a day** (up to 36 frames each) with a Google account, or unlimited with Darkrooms Full.
 
 Download it directly here: **[Darkrooms (with an S) — Latest Release](https://github.com/HNGSeries/Darkrooms-app/releases/latest)**.
 
