@@ -1150,10 +1150,15 @@ const char *fos_port_card()
     return root;
 }
 
+/* how long the card takes: the reads since the file was opened, said when it closes if they came to
+ * a megabyte or more (a RAW file), so a log tells the card's part of a develop from the CPU's */
+static int read_bytes, read_ms, read_calls;
+
 void *fos_port_open(const char *path, int write)
 {
     /* the path names its card; fos_lab looks on the other one itself */
     if (!path || !*path) return 0;
+    read_bytes = read_ms = read_calls = 0;
     return write ? FIO_CreateFile(path) : FIO_OpenFile(path, O_RDONLY | O_SYNC);
 }
 
@@ -1176,7 +1181,19 @@ static int card_buffer()
     return bounce != 0;
 }
 
+static int card_read(void *f, void *buf, int size);
+
 int fos_port_read(void *f, void *buf, int size)
+{
+    int t0 = get_ms_clock();
+    int got = card_read(f, buf, size);
+    read_ms += get_ms_clock() - t0;
+    if (got > 0) read_bytes += got;
+    read_calls++;
+    return got;
+}
+
+static int card_read(void *f, void *buf, int size)
 {
     if (buf != CACHEABLE(buf))
         return FIO_ReadFile(f, buf, size);
@@ -1207,7 +1224,163 @@ int fos_port_seek(void *f, int offset)
 void fos_port_close(void *f)
 {
     if (f) FIO_CloseFile(f);
+    if (read_bytes >= 1024 * 1024)
+        dbg("card: %d KB read in %d ms, %d reads (%d KB/s)", read_bytes / 1024, read_ms, read_calls,
+            read_ms > 0 ? (int) ((int64_t) read_bytes / read_ms * 1000 / 1024) : 0);
+    read_bytes = read_ms = read_calls = 0;
 }
+
+#ifdef FEATURE_FILMOS_CORE
+/* Canon's own lossless JPEG decoder, a test of M-Film Core on the EOS M 2.0.2: the engine that wrote
+ * the CR2 can read it back, which ML's mlv_play and pic_view already do for lossless MLV and DNG
+ * frames (modules/silent/lossless.c, the addresses there).  The darkroom asks for it on the first two
+ * frames it develops after the camera starts, at 14 and then 16 bits, and compares what it wrote with
+ * its own decode as that goes along; the print is still made from its own decode.  Nothing here waits
+ * forever: a decode that has not finished in 10 s is left alone, its memory with it, and not asked for
+ * again until the camera restarts. */
+#include <exmem.h>
+#include <raw.h>
+
+struct ljdec_args
+{
+    void *address;
+    int depth_type;
+    int is_not_16bpp;
+    int x_2;
+    int x_1;
+    int x_mul;
+    int y_2;
+    int ysize_raw;
+    int y_mul;
+};
+
+static void (*ljdec_setup)(struct ljdec_args *args, void (*read_cbr)(int *), void (*done_cbr)(int *), int *ctx, int *a5);
+static void (*ljdec_start)(struct memSuite *src);
+static void (*ljdec_cleanup)(void);
+static struct semaphore *ljdec_sem;
+static int ljdec_off;                       /* no decoder, or one that did not finish */
+static struct memSuite *ljdec_dst;
+static const uint8_t *ljdec_out;
+static int ljdec_bpp;
+
+static void ljdec_done(int *ctx) { (void) ctx; give_semaphore(ljdec_sem); }
+static void ljdec_read(int *ctx) { (void) ctx; }
+
+/* a suite of one block of size bytes: shoot memory, or one of the RAW buffers if that is too broken up */
+static struct memSuite *ljdec_block(int size, int *srm)
+{
+    *srm = 0;
+    struct memSuite *m = shoot_malloc_suite_contig(size);
+    if (m) return m;
+    m = srm_malloc_suite(1);
+    if (m && (int) GetSizeOfMemoryChunk(GetFirstChunkFromSuite(m)) >= size) { *srm = 1; return m; }
+    if (m) srm_free_suite(m);
+    return 0;
+}
+
+static int ljdec_dst_srm;
+
+static int ljdec_decode(const char *path, int off, int len, int w, int h, int bpp, int *read_ms_out, int *dec_ms)
+{
+    if (ljdec_off || ljdec_dst || len <= 0 || w <= 0 || h <= 0 || (w & 7)) return -1;
+    if (!ljdec_setup)
+    {
+        if (!is_camera("EOSM", "2.0.2")) { ljdec_off = 1; return -1; }
+        ljdec_setup   = (void *) 0xFF42DBD0;
+        ljdec_start   = (void *) 0xFF42DC98;
+        ljdec_cleanup = (void *) 0xFF42DDFC;
+        ljdec_sem = create_named_semaphore("fos_ljdec", SEM_CREATE_LOCKED);
+        if (!ljdec_sem) { ljdec_off = 1; return -1; }
+    }
+    int out_size = bpp == 16 ? w * h * 2 : w * h * 14 / 8;
+    int src_srm = 0;
+    int t0 = get_ms_clock();
+    struct memSuite *src = ljdec_block(len, &src_srm);
+    if (!src) { dbg("ljpeg: no %d KB block for the RAW strip", len / 1024); return -1; }
+    struct memSuite *dst = ljdec_block(out_size, &ljdec_dst_srm);
+    if (!dst)
+    {
+        dbg("ljpeg: no %d KB block for the decoded frame", out_size / 1024);
+        if (src_srm) srm_free_suite(src); else shoot_free_suite(src);
+        return -1;
+    }
+    void *in = GetMemoryAddressOfMemoryChunk(GetFirstChunkFromSuite(src));
+    void *out = GetMemoryAddressOfMemoryChunk(GetFirstChunkFromSuite(dst));
+    int got = -1;
+    FILE *f = FIO_OpenFile(path, O_RDONLY | O_SYNC);
+    if (f)
+    {
+        if (FIO_SeekSkipFile(f, off, SEEK_SET) == off) got = FIO_ReadFile(f, in, len);
+        FIO_CloseFile(f);
+    }
+    int t1 = get_ms_clock();
+    if (got != len)
+    {
+        dbg("ljpeg: read %d of %d bytes", got, len);
+        if (src_srm) srm_free_suite(src); else shoot_free_suite(src);
+        if (ljdec_dst_srm) srm_free_suite(dst); else shoot_free_suite(dst);
+        return -1;
+    }
+    struct ljdec_args a;
+    memset(&a, 0, sizeof(a));
+    a.address = out;
+    a.depth_type = 4;
+    a.is_not_16bpp = bpp == 16 ? 0 : 1;
+    a.x_1 = w;
+    a.ysize_raw = h;
+    int ctx = 0;
+    ljdec_setup(&a, ljdec_read, ljdec_done, &ctx, &ctx);
+    ljdec_start(src);
+    if (take_semaphore(ljdec_sem, 10000) != 0)
+    {
+        /* still running, or never started: its memory may still be written, so it is not given back */
+        ljdec_off = 1;
+        dbg("ljpeg: Canon's decoder did not finish in 10 s (%d bits); not asked again", bpp);
+        return -1;
+    }
+    ljdec_cleanup();
+    if (src_srm) srm_free_suite(src); else shoot_free_suite(src);
+    int t2 = get_ms_clock();
+    dbg("ljpeg: %d KB strip read in %d ms, Canon's decoder %d ms, %d x %d at %d bits", len / 1024, t1 - t0, t2 - t1, w, h, bpp);
+    ljdec_dst = dst;
+    ljdec_out = out;
+    ljdec_bpp = bpp;
+    *read_ms_out = t1 - t0;
+    *dec_ms = t2 - t1;
+    return 0;
+}
+
+/* sample i of what the decoder wrote, in memory order: 16 bits, or Canon's 14 packed 8 to 14 bytes */
+static int ljdec_px(int i)
+{
+    if (!ljdec_out || i < 0) return -1;
+    if (ljdec_bpp == 16) return ((const uint16_t *) ljdec_out)[i];
+    const struct raw_pixblock *p = (const struct raw_pixblock *) (ljdec_out + (i >> 3) * 14);
+    switch (i & 7)
+    {
+        case 0: return p->a;
+        case 1: return p->b_lo | (p->b_hi << 12);
+        case 2: return p->c_lo | (p->c_hi << 10);
+        case 3: return p->d_lo | (p->d_hi << 8);
+        case 4: return p->e_lo | (p->e_hi << 6);
+        case 5: return p->f_lo | (p->f_hi << 4);
+        case 6: return p->g_lo | (p->g_hi << 2);
+        default: return p->h;
+    }
+}
+
+static void ljdec_release(void)
+{
+    if (ljdec_dst)
+    {
+        if (ljdec_dst_srm) srm_free_suite(ljdec_dst); else shoot_free_suite(ljdec_dst);
+    }
+    ljdec_dst = 0;
+    ljdec_out = 0;
+}
+
+static const struct fos_hwdec ljdec = { ljdec_decode, ljdec_px, ljdec_release };
+#endif
 
 /* A DCIM folder holds up to 9999 frames; a folder whose entries go round in
  * a circle (a card damaged by a power cut) would keep the film OS listing it
@@ -2294,6 +2467,9 @@ static void load_films()
 #endif
     }
     fio_free(raw);
+#ifdef FEATURE_FILMOS_CORE
+    fos_dev_hwdec(&ljdec);              /* Canon's decoder, tried on the first two frames developed */
+#endif
     dbg("films: %d (%d bytes, %s)", fos_nfilms, size, blob ? "loaded" : "not usable");
 }
 

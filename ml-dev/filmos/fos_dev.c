@@ -446,6 +446,12 @@ struct fos_dev
 
     /* where the time goes, for the log */
     int ms[ST_COUNT], t_mark, t_stage;
+
+    /* Canon's own decoder, tried on a frame (hw_try): the bits it was asked for, 0 if it wasn't, and
+     * what its samples came to against ours, read in its memory order and in the picture's */
+    int hw_bpp, hw_read_ms, hw_dec_ms, strip_off, strip_end;
+    long hw_n, hw_lin, hw_lin2, hw_ras, hw_ras2;
+    int hw_sw[4], hw_l[4], hw_r[4];
 };
 
 /* Which raw rows are red-green: LibRaw has every Canon here RGGB from the
@@ -636,6 +642,7 @@ static int parse_tiff(struct fos_dev *d)
     /* its length; none, or more than the file can hold: up to the file's end */
     unsigned len = tiff_tag(d, raw_ifd, 0x0117, 0);
     d->file_end = (int) (len && len <= FILE_MAX - off ? off + len : FILE_MAX);
+    d->strip_off = d->file_pos; d->strip_end = d->file_end;      /* the JPEG whole, from its SOI */
     d->slices[0] = 0;
     unsigned sl = tiff_tag(d, raw_ifd, 0xC640, &cnt);
     if (sl && cnt == 3)
@@ -1572,6 +1579,62 @@ static __attribute__((noinline)) void scatter(struct fos_dev *d, const uint16_t 
     d->black_sum = black_sum; d->black_n = black_n;
 }
 
+/* Canon's lossless JPEG decoder, where a port has one (M-Film Core's EOS M, a test; fos_dev_hwdec).
+ * The darkroom tries it on the first two frames it develops after the camera
+ * starts (14 bits, then 16), compares what it wrote with this decode one sample in sixteen, and logs
+ * the answer; the print is made from this decode all the same. */
+static const struct fos_hwdec *hwdec;   /* none, unless the port says it has one */
+void fos_dev_hwdec(const struct fos_hwdec *h) { hwdec = h; }
+
+static int hw_tries;                    /* frames it was tried on since the camera started */
+
+static void hw_try(struct fos_dev *d)
+{
+    if (!hwdec || hw_tries >= 2) return;
+    int bpp = hw_tries++ ? 16 : 14;
+    if (hwdec->decode(d->cr2, d->strip_off, d->strip_end - d->strip_off, d->raw_w, d->raw_h, bpp,
+                       &d->hw_read_ms, &d->hw_dec_ms) == 0)
+        d->hw_bpp = bpp;
+}
+
+/* the picture's own place of sample j of the JPEG: Canon's slices, each the full height, side by side */
+static long hw_raster(const struct fos_dev *d, long j)
+{
+    if (!d->slices[0]) return j;
+    long a = (long) d->slices[1] * d->raw_h;
+    int x0, sw;
+    if (j < a * d->slices[0]) { int s = (int) (j / a); x0 = s * d->slices[1]; sw = d->slices[1]; j -= a * s; }
+    else { x0 = d->slices[0] * d->slices[1]; sw = d->slices[2]; j -= a * d->slices[0]; }
+    return (j / sw) * d->raw_w + x0 + j % sw;
+}
+
+static __attribute__((noinline)) void hw_check(struct fos_dev *d, const uint16_t *s, int k)
+{
+    for (long j = (d->done + 15) & ~15L; j < d->done + k; j += 16)
+    {
+        int sw = s[j - d->done];
+        int l = hwdec->px((int) j), r = hwdec->px((int) hw_raster(d, j));
+        if (d->hw_n < 4) { d->hw_sw[d->hw_n] = sw; d->hw_l[d->hw_n] = l; d->hw_r[d->hw_n] = r; }
+        d->hw_n++;
+        d->hw_lin += l == sw; d->hw_lin2 += l == sw << 2;
+        d->hw_ras += r == sw; d->hw_ras2 += r == sw << 2;
+    }
+}
+
+static void hw_end(struct fos_dev *d)
+{
+    if (!d->hw_bpp) return;
+    char msg[300];
+    snprintf(msg, sizeof(msg), "dev: Canon's decoder at %d bits: read %d ms, decode %d ms; of %ld samples the same: "
+             "%ld in its order, %ld x4, %ld in the picture's, %ld x4 (ours %d %d %d %d; its %d %d %d %d; picture's %d %d %d %d)",
+             d->hw_bpp, d->hw_read_ms, d->hw_dec_ms, d->hw_n, d->hw_lin, d->hw_lin2, d->hw_ras, d->hw_ras2,
+             d->hw_sw[0], d->hw_sw[1], d->hw_sw[2], d->hw_sw[3], d->hw_l[0], d->hw_l[1], d->hw_l[2], d->hw_l[3],
+             d->hw_r[0], d->hw_r[1], d->hw_r[2], d->hw_r[3]);
+    fos_port_log(msg);
+    hwdec->release();
+    d->hw_bpp = 0;
+}
+
 /* decode about n samples straight into the print's sums */
 static void decode(struct fos_dev *d, long n)
 {
@@ -1587,6 +1650,7 @@ static void decode(struct fos_dev *d, long n)
         if (k > UNPACK) k = UNPACK;
         if (k > d->total - d->done) k = (int) (d->total - d->done);
         unpack(d, s, k);
+        if (d->hw_bpp) hw_check(d, s, k);
         scatter(d, s, k);
         /* the last of each component, for the next ones' prediction */
         memmove(s - d->clrs, s + k - d->clrs, d->clrs * 2);
@@ -2033,6 +2097,7 @@ void fos_dev_free(struct fos_dev *d)
 {
     plate_drop();
     if (!d) return;
+    if (d->hw_bpp) hwdec->release();
     if (d->f) fos_port_close(d->f);
     fos_port_free(d->buf); fos_port_free(d->rowoff); fos_port_free(d->seg_of);
     fos_port_free(d->seg_x0); fos_port_free(d->seg_off); fos_port_free(d->seg_desc); fos_port_free(d->desc_off); fos_port_free(d->seg_piece);
@@ -3509,6 +3574,7 @@ static int dev_step(struct fos_dev *d, int budget_ms)
                              d->ob_l, d->ob_r, d->orient);
                     fos_port_log(msg);
                 }
+                hw_try(d);
                 d->buf = fos_port_alloc(CHUNK + 16);
                 if (!d->buf) return fail_mem(d, CHUNK + 16);
                 d->bp = d->be = d->buf;
@@ -3530,6 +3596,7 @@ static int dev_step(struct fos_dev *d, int budget_ms)
                 decode(d, 1 << 14);
                 if (d->done >= d->total)
                 {
+                    hw_end(d);
                     fos_port_close(d->f);
                     d->f = 0;
                     fos_port_free(d->buf); d->buf = 0;

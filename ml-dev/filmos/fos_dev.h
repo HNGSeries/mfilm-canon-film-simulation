@@ -231,4 +231,18 @@ int  fos_lab_dcim_dir(char *buf, int size, int roll, int film, const char *when)
  * files or folders couldn't be removed; -1 for the roll in the camera */
 int  fos_lab_delete(int roll, int whole, struct fos_lab_frame *frames);
 
+
+/* Canon's own lossless JPEG decoder, for a port that has one (M-Film Core on the EOS M, a test):
+ * decode the RAW strip of path at off, len bytes, into the camera's memory as w x h samples at bpp
+ * 14 (Canon's packed raw) or 16, 0 on success with the card's and the decoder's times; px reads
+ * sample i of what it wrote, in memory order; release lets it go.  The darkroom tries it on the
+ * first two frames it develops and logs how its samples compare; the print is made as before. */
+struct fos_hwdec
+{
+    int (*decode)(const char *path, int off, int len, int w, int h, int bpp, int *read_ms, int *dec_ms);
+    int (*px)(int i);
+    void (*release)(void);
+};
+void fos_dev_hwdec(const struct fos_hwdec *h);
+
 #endif

@@ -377,6 +377,19 @@ frame() {
     else echo "FAIL  $what: $(tail -1 "$out.log") (exit $rc)"; fail=1; fi
 }
 while read -r name want; do frame "A broken RAW: $name" "$want" "$b/$name.CR2" "$b/$name"; done < "$b/LIST.txt"
+# Canon's own decoder (M-Film Core's EOS M test): a stand-in that serves the frame's samples in the
+# picture's order, and the same four times over as a 16-bit decode would, is found there and only
+# there, and the print is the one developed without it
+develop -r "$b/good.u16" "$b/good.CR2" "$b/hw0.fop" > "$b/hw0.log" 2>&1
+for k in 1 4; do
+    FOS_HWDEC=$k develop -r "$b/good.u16" "$b/good.CR2" "$b/hw$k.fop" > "$b/hw$k.log" 2>&1
+    line=$(grep -m1 "Canon's decoder" "$b/hw$k.log")
+    n=$(echo "$line" | sed -n 's/.*of \([0-9]*\) samples.*/\1/p')
+    if [ $k = 1 ]; then want="$n in the picture's, 0 x4"; else want="0 in the picture's, $n x4"; fi
+    if [ -n "$n" ] && [ "$n" -gt 0 ] && echo "$line" | grep -qF "$want" && cmp -s "$b/hw0.fop" "$b/hw$k.fop"; then
+        echo "ok    Canon's decoder: a stand-in x$k is found in the picture's order, the print unchanged"
+    else echo "FAIL  Canon's decoder: stand-in x$k: ${line:-no line} ($(cmp "$b/hw0.fop" "$b/hw$k.fop" 2>&1))"; fail=1; fi
+done
 # two of the widest frames print right across, not only mkcr2's 1296 columns at the left
 expect "The widest frame: its picture worked out" "picture 260,16 16087x864"
 expect "The widest frame: from edge to edge"      "picture 0,16 16384x864"
