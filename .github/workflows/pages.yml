@@ -9,11 +9,11 @@ on:
     branches: ["main"]
     # every file the site is made from (ml-dev/filmos/web/build.sh and sitedata.py read them)
     paths: ["site/**", "ml-dev/filmos/**", "ml-dev/films/**", "ml-dev/references/**", "ml-dev/cameras.txt",
-            "ml-dev/tools/zipname*.py", "FILMS.md", "VERSION", "LICENSE", "THIRD_PARTY.md", "docs/films/**", "docs/images/**",
+            "ml-dev/tools/zipname*.py", "ml-dev/tools/sitemap.py", "FILMS.md", "VERSION", "LICENSE", "THIRD_PARTY.md", "docs/films/**", "docs/images/**",
             ".github/workflows/pages.yml"]
   pull_request:
     # ml-dev/films: the colour tables on the page's card come from there, and the check below develops with them
-    paths: ["site/**", "ml-dev/filmos/**", "ml-dev/films/**", "ml-dev/cameras.txt", "ml-dev/tools/zipname*.py",
+    paths: ["site/**", "ml-dev/filmos/**", "ml-dev/films/**", "ml-dev/cameras.txt", "ml-dev/tools/zipname*.py", "ml-dev/tools/sitemap.py",
             ".github/workflows/pages.yml"]
   workflow_dispatch:
 
@@ -79,6 +79,9 @@ jobs:
         run: node ml-dev/filmos/web/installtest.mjs site
       - name: The page's text is all there, in English and in Thai
         run: node ml-dev/filmos/web/i18ntest.mjs site
+      # every page, each family's install and try page, each film's page: for search engines (robots.txt names it)
+      - name: sitemap.xml
+        run: python ml-dev/tools/sitemap.py site
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
