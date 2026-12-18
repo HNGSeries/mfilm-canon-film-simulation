@@ -2,6 +2,8 @@
 
 ## Agent skills
 
+Installed in `.claude/skills/` (list and licence: `.claude/skills/README.md`). The config below is what they read.
+
 ### Issue tracker
 
 Issues live in GitHub Issues of `HNGSeries/mfilm-canon-film-simulation`. See `docs/agents/issue-tracker.md`.
