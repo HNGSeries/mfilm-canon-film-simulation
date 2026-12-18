@@ -69,6 +69,29 @@ struct film_rec
     uint8_t look[LOOK_BYTES];
 };
 
+const char *const fos_spektra_keys[] =
+{
+    "portra160", "portra400", "portra800", "ektar100", "gold200", "pro400h", "velvia100", "provia100f",
+    "kodachrome64", "portra800p1", "portra800p2", "ultramax400", "c200", "xtra400", "e100", "vision50d",
+    "vision200t", "vision250d", "vision500t", "verita200d", 0
+};
+
+static const char *const *films_only;
+
+void fos_films_only(const char *const *keys)
+{
+    films_only = keys;
+}
+
+int fos_film_shown(int film)
+{
+    if (film < 0 || film >= fos_nfilms) return 0;
+    if (!films_only) return 1;
+    for (const char *const *k = films_only; *k; k++)
+        if (!strcmp(*k, fos_films[film].key)) return 1;
+    return 0;
+}
+
 int fos_films_load(const uint8_t *blob, int size)
 {
     if (!blob || size < 12 || memcmp(blob, "FOSM", 4) || blob[4] != 1) return 0;

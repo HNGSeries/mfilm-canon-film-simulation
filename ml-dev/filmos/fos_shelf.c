@@ -385,6 +385,7 @@ static int shelf_list(int g, int film)
     {
         for (int k = 0; k < nfavs; k++)
         {
+            if (!fos_film_shown(favs[k])) continue;
             if (favs[k] == film) at = nlist;
             list[nlist++] = favs[k];
         }
@@ -397,14 +398,14 @@ static int shelf_list(int g, int film)
         {
             int i = (int) (r & 0xFF) - 1, seen = 0;
             for (int j = 0; j < nlist; j++) seen |= list[j] == i;
-            if (i < 0 || i >= fos_nfilms || seen) continue;
+            if (i < 0 || i >= fos_nfilms || seen || !fos_film_shown(i)) continue;
             if (i == film) at = nlist;
             list[nlist++] = i;
         }
         return at;
     }
     for (int i = 0; i < fos_nfilms && nlist < MAX_LIST; i++)
-        if (fos_films[i].group == g)
+        if (fos_films[i].group == g && fos_film_shown(i))
         {
             if (i == film) at = nlist;
             list[nlist++] = i;
@@ -1123,7 +1124,12 @@ static const char *shelf_name(int g)
 
 static int shelf_shown(int g, int recent)
 {
-    return g == G_FAV ? nfavs > 0 : g == G_RECENT ? recent : 1;
+    if (g == G_FAV) return nfavs > 0;
+    if (g == G_RECENT) return recent;
+    /* a shelf none of whose films is shown (M-Film Core has no B&W film yet) has no tab */
+    for (int i = 0; i < fos_nfilms; i++)
+        if (fos_films[i].group == g && fos_film_shown(i)) return 1;
+    return 0;
 }
 
 static void draw_static(int alpha)

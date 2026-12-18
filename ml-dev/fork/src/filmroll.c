@@ -2287,6 +2287,11 @@ static void load_films()
             free(blob);
             blob = 0;
         }
+#ifdef FEATURE_FILMOS_CORE
+        /* M-Film Core: the shelf has the films whose colour is spektrafilm's, no others */
+        else
+            fos_films_only(fos_spektra_keys);
+#endif
     }
     fio_free(raw);
     dbg("films: %d (%d bytes, %s)", fos_nfilms, size, blob ? "loaded" : "not usable");

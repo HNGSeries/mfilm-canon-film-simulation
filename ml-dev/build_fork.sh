@@ -13,6 +13,10 @@
 #                                 the film OS inside autoexec.bin, as every camera had it until 0.1.2 and
 #                                 some until 0.1.6: ~210 KB more at boot, more than most cameras can give
 #                                 -> ml-dev/out/fork-6D.116-builtin/
+#   build_fork.sh EOSM.202 --core
+#                                 M-Film Core: Magic Lantern cut down to what M-Film uses (apply_fork.py
+#                                 CORE_FEATURES) and the film OS built in, no ML modules on the card
+#                                 -> ml-dev/out/fork-EOSM.202-core/
 #   build_fork.sh 6D.116 --no-darkroom
 #                                 without the in-camera darkroom -> ml-dev/out/fork-6D.116-nodark/
 #
@@ -24,17 +28,19 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 SRC="${ML_SRC:-$HOME/ml/magiclantern_simplified}"
 PLAT="${1:-EOSM.202}"
 NODARK=""
+CORE=""
 MODULE="--module"
 for a in "${@:2}"; do
     case "$a" in
         --no-darkroom) NODARK="--no-darkroom" ;;
         --built-in)    MODULE="" ;;
+        --core)        CORE="--core"; MODULE="" ;;
         --module)      ;;               # what it does anyway (it was an option until 0.1.6)
         *) echo "unknown option $a"; exit 1 ;;
     esac
 done
 TAG="${NODARK:+-nodark}"
-[ -n "$MODULE" ] || TAG="$TAG-builtin"
+if [ -n "$CORE" ]; then TAG="$TAG-core"; elif [ -z "$MODULE" ]; then TAG="$TAG-builtin"; fi
 if [ "$PLAT" = "EOSM.202" ] && [ -z "$TAG" ]; then OUT="$HERE/out/fork"; else OUT="$HERE/out/fork-$PLAT$TAG"; fi
 LOG="${LOG:-$HOME/ml/build_fork_$PLAT$TAG.log}"
 
@@ -85,11 +91,13 @@ if [ -e "${PATCHES[0]}" ]; then
         fi
     done
 fi
-python3 "$HERE/fork/apply_fork.py" "$SRC" "$PLAT" $NODARK $MODULE
+python3 "$HERE/fork/apply_fork.py" "$SRC" "$PLAT" $NODARK $MODULE $CORE
 
 cd "$SRC/platform/$PLAT"
 make clean >/dev/null
-make -j"$(nproc)" FATAL_WARNINGS=y > "$LOG" 2>&1 || true
+# Core has no module loader (TCC): the film OS is built in and is all there is
+if [ -n "$CORE" ]; then NOMODS="CONFIG_TCC=n CONFIG_MODULES=n"; else NOMODS=""; fi
+make -j"$(nproc)" FATAL_WARNINGS=y $NOMODS > "$LOG" 2>&1 || true
 grep -E "error:|warning:" "$LOG" | grep -v "#warning FIXME" || true
 
 ZIP=$(ls -t build/*.zip 2>/dev/null | head -1 || true)
@@ -121,6 +129,10 @@ mkdir -p "$HERE/out" && echo "$USED" > "$HERE/out/.size-$PLAT$TAG"
 
 rm -rf "$OUT" && mkdir -p "$OUT"
 (cd "$OUT" && unzip -q "$SRC/platform/$PLAT/$ZIP")
+# Core: none of Magic Lantern's extras on the card (no modules, scripts or crop marks: nothing could use them)
+if [ -n "$CORE" ]; then
+    for D in modules scripts cropmks doc; do rm -rf "${OUT:?}/ML/$D"; done
+fi
 # modules that must never reach this camera's card (fork/ml-patches/<camera>/no-modules)
 NOMOD="$HERE/fork/ml-patches/$PLAT/no-modules"
 if [ -f "$NOMOD" ]; then
