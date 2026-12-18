@@ -40,6 +40,10 @@
 #define MOVING_Y0   (STATUS_H - 8)
 #define MOVING_Y1   HINTS_Y
 #define DROP_REACH  90      /* the drop offset in draw_canisters, at its highest */
+/* Film OS 2: the canisters (with their tags, reflections and the dots) move between MOVING_Y0 and
+ * CANS_Y1; the film's name, its chips and the exposures below that change only when the film in the
+ * middle or the length of roll does, and are drawn only then (info_sig) */
+#define CANS_Y1     (BRAND_Y - 18)
 
 static struct { int film; struct fos_can *c; unsigned used; } cans[MAX_CANS];
 static unsigned can_clock;
@@ -656,7 +660,7 @@ static void start_loading()
 static void shelf_damage()
 {
     if (loading || asking || sheet.x > 0 || sheet_drawn || sm_state != SM_OFF) ui_damage_all();
-    else ui_damage(shelf_band_y0(), MOVING_Y1);
+    else ui_damage(shelf_band_y0(), drop.x > 0.002f ? MOVING_Y1 : CANS_Y1);
 }
 
 /* ---------------------------------------------------------------- the sample */
@@ -1266,16 +1270,30 @@ static void info_fade(int alpha, int xo)
     }
 }
 
+/* what draw_info shows, as one number: it draws again only when this changes */
+static int info_sig = -1;
+
+static int info_now()
+{
+    int place = (int) (pos.x + 100.5f) - 100;
+    place = fos_clamp(place, 0, nlist - 1);
+    int alpha = (int) ((1 - drop.x) * 256);
+    int roll = (int) (exp_roll.x * 64);
+    return ((list[place] * 2 + is_fav(list[place])) * 257 + alpha) * 65 * FOS_NEXP + roll * FOS_NEXP + exp_sel;
+}
+
+/* The film in the middle's name, chips and exposures. Film OS 2: the name changes at once when the
+ * film in the middle does (it no longer fades and slides with every frame of a glide, which cost as
+ * much as the canisters); it fades in only with a new shelf's canisters */
 static void draw_info()
 {
     int place = (int) (pos.x + 100.5f) - 100;
     place = fos_clamp(place, 0, nlist - 1);
     int ni = list[place];
-    float frac = pos.x - place;
-    float a = clampf(1 - absf(frac) * 2.2f, 0, 1) * (1 - drop.x);
+    float a = 1 - drop.x;
     a = a * a * (3 - 2 * a);
     int alpha = (int) (a * 256);
-    int xo = (int) (-frac * 70);
+    int xo = 0;
     const struct fos_film *f = &fos_films[ni];
 
     if (alpha > 0)
@@ -1371,14 +1389,26 @@ void shelf_draw()
     }
     else
     {
-        /* the status bar and the key hints never move here, except while a shelf drops in */
-        int y0 = shelf_band_y0();
-        ui_bg_restore(0, y0, FOS_W, MOVING_Y1 - y0);
-        ui_damage(y0, MOVING_Y1);
+        /* the status bar and the key hints never move here; the film's name and chips only when
+         * they change (info_sig), except while a shelf drops in, when its canisters reach them */
+        int y0 = shelf_band_y0(), sig = info_now();
+        int y1 = drop.x > 0.002f || sig != info_sig ? MOVING_Y1 : CANS_Y1;
+        ui_bg_restore(0, y0, FOS_W, y1 - y0);
+        ui_damage(y0, y1);
+        if (y1 == CANS_Y1)
+        {
+            struct fos_canvas save = *cv;
+            fos_clip(cv, 0, y0, FOS_W, CANS_Y1);
+            draw_canisters(0, 1, 0, 0);
+            draw_dot_marker();
+            *cv = save;
+            return;
+        }
     }
     draw_canisters(0, 1, 0, 0);
     draw_dot_marker();
     draw_info();
+    info_sig = info_now();
     draw_sheet();
     sheet_drawn = sheet.x > 0;
 }
