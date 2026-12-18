@@ -2680,6 +2680,7 @@ FOS_INLINE int16_t plate_store(int sum)
 #endif
     return (int16_t) plate_cell(sum);
 }
+#ifdef FOS_DEV_TEST     /* the cell-by-cell build: graintest's reference for plate_fast */
 /* a draw at the plate's own coordinates, the folded one where it would fall off the plate.  One
  * arithmetic for the camera and the simulator both, so a check measures what the camera does */
 FOS_INLINE int plate_draw(unsigned seed, int x, int y, int f, int w, int h, int wrap)
@@ -2720,14 +2721,79 @@ static int plate_px(unsigned seed, int i, int j, int f, int w, int h, int wrap,
     return v >> 8;
 }
 
+#endif
+
+/* The plate's sums made in two passes: a row of draws, blended along the row once per column, and
+ * then seven of those rows blended down each column.  plate_px makes every cell from its own 49
+ * draws; this makes it from one draw and fourteen taps, the same integers in the same order, so the
+ * plate holds the same values to the bit (graintest and the prints check that).  The draws are folded
+ * at the plate's edges for every cell, which for a cell away from the edges is no fold at all, so the
+ * middle and the edges come out of one loop.  It wants seven rows of sums, about 50 KB at a Medium
+ * print's width; without them the plate is built the slow way (#188). */
+FOS_INLINE int plate_hsum(const int16_t *d, int q3, int q2, int q1, int q0)
+{
+    int v = q3 * d[0];
+    if (q2) v += q2 * (d[-1] + d[1]);
+    if (q1) v += q1 * (d[-2] + d[2]);
+    if (q0) v += q0 * (d[-3] + d[3]);
+    return v >> 8;
+}
+
+static __attribute__((noinline)) void plate_fast(int16_t *out, int32_t *ring, unsigned seed, int nf,
+                                                 int w, int h, int q3, int q2, int q1, int q0)
+{
+    int16_t *dr = (int16_t *) (ring + 7 * w);
+    for (int f = 0; f < nf; f++)
+    {
+        /* row r of sums, r from -6: the blend along the row about column x, x from -3, in slot x + 3 */
+        for (int r = -6; r < h; r++)
+        {
+            int yf = fold_y(r, h);
+            for (int c = -6; c < w; c++) dr[c + 6] = (int16_t) draw(seed, fold_x(c, w), yf, f);
+            int32_t *hr = ring + ((r + 6) % 7) * w;
+            for (int i = 0; i < w; i++) hr[i] = plate_hsum(dr + i + 3, q3, q2, q1, q0);
+            if (r < 0) continue;
+            /* plate row j = r is centred on row r - 3 and reads rows r - 6 .. r */
+            const int32_t *h0 = ring + ((r + 3) % 7) * w;
+            const int32_t *m1 = ring + ((r + 2) % 7) * w, *p1 = ring + ((r + 4) % 7) * w;
+            const int32_t *m2 = ring + ((r + 1) % 7) * w, *p2 = ring + ((r + 5) % 7) * w;
+            const int32_t *m3 = ring + ((r + 0) % 7) * w, *p3 = ring + ((r + 6) % 7) * w;
+            int16_t *o = out + ((size_t) f * h + r) * w;
+            for (int i = 0; i < w; i++)
+            {
+                int v = q3 * h0[i];
+                if (q2) v += q2 * (m1[i] + p1[i]);
+                if (q1) v += q1 * (m2[i] + p2[i]);
+                if (q0) v += q0 * (m3[i] + p3[i]);
+                o[i] = plate_store(v >> 8);
+            }
+        }
+    }
+}
+
 static int plate_make(int which, unsigned seed, int nf, int w, int h, int q3, int q2, int q1, int q0)
 {
     fos_port_free(plate[which]);
-    plate[which] = (int16_t *) fos_port_alloc(nf * w * h * (int) sizeof(int16_t));
-    if (!plate[which]) return 0;
+    plate[which] = NULL;
+    /* the seven rows of sums first: a build that cannot have them has no plate, the same as one
+     * the plate itself is refused for, so the grain is drawn and nothing is kept */
+    int slow = 0;
 #ifdef FOS_DEV_TEST
     plate_raw = 0;
+    slow = getenv("FOS_PLATE_SLOW") != NULL;     /* plate_px's own cell by cell, for graintest */
 #endif
+    int32_t *ring = slow ? NULL
+        : (int32_t *) fos_port_alloc(7 * w * (int) sizeof(int32_t) + (w + 6) * (int) sizeof(int16_t));
+    if (!slow && !ring) return 0;
+    plate[which] = (int16_t *) fos_port_alloc(nf * w * h * (int) sizeof(int16_t));
+    if (!plate[which]) { fos_port_free(ring); return 0; }
+    if (ring)
+    {
+        plate_fast(plate[which], ring, seed, nf, w, h, q3, q2, q1, q0);
+        fos_port_free(ring);
+    }
+#ifdef FOS_DEV_TEST
+    else
     for (int f = 0; f < nf; f++)
     {
         /* the middle of the plate holds the sample from its index 6 on, where no draw the blend
@@ -2744,6 +2810,7 @@ static int plate_make(int which, unsigned seed, int nf, int w, int h, int q3, in
                     plate[which][((size_t) f * h + j) * w + i] =
                         plate_store(plate_px(seed, i, j, f, w, h, 1, q3, q2, q1, q0));
     }
+#endif
     plate_w[which] = w; plate_h[which] = h;
 #ifdef FOS_DEV_TEST
     if (getenv("FOS_PLATE_DEBUG"))
@@ -2846,6 +2913,87 @@ static int plate_at(int f, int xx, int y)
     return v * (1 << PLATE_SHIFT);
 }
 
+/* The grain onto n print pixels of row y from the plate: each field's row of the texture read a cell
+ * a pixel, walking its column by the band's step and wrapping at the plate's width, the blend and
+ * the weight as finish_grain makes them.  The same values plate_at reads, without its fold a cell:
+ * the column starts folded into the width, so a step only ever wraps at an end (#188). */
+FOS_INLINE void grain_ch(uint8_t *o, int shared, int grain, int wgt)
+{
+    int v = *o + (int) (((long) shared * grain >> 15) * wgt >> 16);
+    *o = (uint8_t) (v < 0 ? 0 : v > 255 ? 255 : v);
+}
+
+/* a run of pixels on which no field's column wraps: the cells are read by pointer, a step a pixel */
+static void grain_run4(uint8_t *o, int n, int grain, const int16_t **c, int step)
+{
+    const int16_t *c0 = c[0], *c1 = c[1], *c2 = c[2], *c3 = c[3];
+    for (uint8_t *e = o + 3 * n; o < e; o += 3)
+    {
+        const int k0 = *c0 * (1 << PLATE_SHIFT), k1 = *c1 * (1 << PLATE_SHIFT);
+        const int k2 = *c2 * (1 << PLATE_SHIFT), k3 = *c3 * (1 << PLATE_SHIFT);
+        c0 += step; c1 += step; c2 += step; c3 += step;
+        const int wgt = grain_weight((o[0] * 54 + o[1] * 183 + o[2] * 19) >> 8);
+        const int s = k0 * 887;
+        grain_ch(o + 0, (s + k1 * 512) >> 10, grain, wgt);
+        grain_ch(o + 1, (s + k2 * 512) >> 10, grain, wgt);
+        grain_ch(o + 2, (s + k3 * 512) >> 10, grain, wgt);
+    }
+    c[0] = c0; c[1] = c1; c[2] = c2; c[3] = c3;
+}
+
+static void grain_run1(uint8_t *o, int n, int grain, const int16_t **c, int step)
+{
+    const int16_t *c0 = c[0];
+    for (uint8_t *e = o + 3 * n; o < e; o += 3)
+    {
+        const int k0 = *c0 * (1 << PLATE_SHIFT);
+        c0 += step;
+        const int wgt = grain_weight((o[0] * 54 + o[1] * 183 + o[2] * 19) >> 8);
+        grain_ch(o + 0, k0, grain, wgt);
+        grain_ch(o + 1, k0, grain, wgt);
+        grain_ch(o + 2, k0, grain, wgt);
+    }
+    c[0] = c0;
+}
+
+/* The grain onto n print pixels of row y from the plate: each field's row of the texture read a cell
+ * a pixel, walking its column by the band's step and wrapping at the plate's width, the blend and
+ * the weight as finish_grain makes them.  The same values plate_at reads, without its fold a cell:
+ * the column starts folded into the width, and the row goes in runs that end where a field's column
+ * wraps, so the pixels between read by pointer (#188). */
+static __attribute__((noinline)) void grain_plate_row(uint8_t *o, int n, int grain, int mono, int x0, int y)
+{
+    const int nf = mono ? 1 : 4, W = plate_w[0], step = plate_step(y);
+    const int yy = (y + plate_oy) & plate_hm;
+    const int16_t *rp[4], *c[4];
+    for (int f = 0; f < nf; f++)
+    {
+        rp[f] = plate[0] + ((size_t) f * plate_h[0] + yy) * W;
+        int xx = plate_rowbase(y, f) + step * x0;
+        if (xx < 0) xx += W;
+        while (xx >= W) xx -= W;
+        c[f] = rp[f] + xx;
+    }
+    while (n > 0)
+    {
+        int run = n;
+        for (int f = 0; f < nf; f++)
+        {
+            /* the cells left before this field's column runs off its row */
+            int left = step > 0 ? (int) (rp[f] + W - c[f]) : (int) (c[f] - rp[f]) + 1;
+            if (left < run) run = left;
+        }
+        if (mono) grain_run1(o, run, grain, c, step);
+        else grain_run4(o, run, grain, c, step);
+        o += 3 * run; n -= run;
+        for (int f = 0; f < nf; f++)
+        {
+            if (c[f] == rp[f] + W) c[f] = rp[f];
+            else if (c[f] < rp[f]) c[f] = rp[f] + W - 1;
+        }
+    }
+}
+
 /* n pixels of row y from o, the print's column x0: the grain, the draws about the pixel spread
  * together, for one field, or one shared and one for each colour.
  *
@@ -2871,6 +3019,15 @@ static __attribute__((noinline)) void finish_grain(uint8_t *o, int n, int pw, un
                  || plate_q3 != q3 || plate_q2 != q2 || plate_q1 != q1 || plate_q0 != q0)
             plate_build(seed, nf, pw, q3, q2, q1, q0);  /* the print's, or a wider clump's: build again */
         if (!plate[0]) pl = 0;                          /* no room this frame: draw the grain */
+#ifdef FOS_DEV_TEST
+        if (pl && !getenv("FOS_PLATE_SLOW"))
+#else
+        if (pl)
+#endif
+        {
+            grain_plate_row(o, n, grain, mono, x0, y);
+            return;
+        }
     }
     int16_t win[7][4][8];               /* the draws about the pixel, a column a slot */
     if (!pl)
