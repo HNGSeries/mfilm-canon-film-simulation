@@ -179,9 +179,13 @@ static void dark_bake()
     else
         snprintf(b, sizeof(b), "Everything is developed " T_DOT " %d roll%s of prints", nrolls, nrolls > 1 ? "s" : "");
     int w = fos_text(cv, &fos_font_sm, DK_X, 106, b, C_TEXT3, OPAQUE, 0);
-    /* the camera takes its time; a computer doesn't */
-    if (waiting && w + 260 < DK_W)
-        fos_text_r(cv, &fos_font_sm, DK_X + DK_W, 106, "Faster: Darkrooms on a computer", C_ACCENT2, OPAQUE, 0);
+    /* the camera takes its time; a computer doesn't. With where to get it, the site's own address,
+     * where there is room for the two; without it where there is room for the one */
+    static const char faster[] = "Faster: Darkrooms on a computer", faster_at[] = "Faster: Darkrooms on a computer " T_DOT " mfilm.app";
+    if (waiting && w + 20 + fos_text_w(&fos_font_sm, faster_at, 0) < DK_W)
+        fos_text_r(cv, &fos_font_sm, DK_X + DK_W, 106, faster_at, C_ACCENT2, OPAQUE, 0);
+    else if (waiting && w + 20 + fos_text_w(&fos_font_sm, faster, 0) < DK_W)
+        fos_text_r(cv, &fos_font_sm, DK_X + DK_W, 106, faster, C_ACCENT2, OPAQUE, 0);
     ui_to_bg(0);
 }
 
