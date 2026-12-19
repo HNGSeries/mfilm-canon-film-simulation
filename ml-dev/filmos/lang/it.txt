@@ -46,6 +46,9 @@ nov
 Dec
 dic
 
+D MMM YYYY
+D MMM YYYY
+
 DARKROOM
 CAMERA OSCURA
 

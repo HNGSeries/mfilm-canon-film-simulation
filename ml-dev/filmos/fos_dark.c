@@ -111,16 +111,32 @@ static void format_eta(char *buf, int size, int frames, int per_ms, int extra_ms
 
 static const char *short_date(const char *when)
 {
-    /* "2026-10-22 17:45" -> "22 Oct 2026" */
+    /* "2026-10-22 17:45" -> "22 Oct 2026", or as the language orders a date: its file gives the
+     * pattern, D the day, M the month's number, MMM its name, YYYY the year ("YYYY年M月D日") */
     /* i18n: sm */
     static const char *const mon[12] = { N_("Jan"), N_("Feb"), N_("Mar"), N_("Apr"), N_("May"), N_("Jun"),
                                          N_("Jul"), N_("Aug"), N_("Sep"), N_("Oct"), N_("Nov"), N_("Dec") };
-    static char b[48];
+    static char b[64];
+    if (strlen(when) < 10) return "";
     int m = (when[5] - '0') * 10 + (when[6] - '0');
-    if (strlen(when) < 10 || m < 1 || m > 12) return "";
-    char year[5];
-    snprintf(b, sizeof(b), "%c%c %s %s", when[8] == '0' ? ' ' : when[8], when[9], T(mon[m - 1]), cut_copy(year, sizeof(year), when, 4));
-    return b[0] == ' ' ? b + 1 : b;
+    int d = (when[8] - '0') * 10 + (when[9] - '0');
+    if (m < 1 || m > 12 || d < 1 || d > 31) return "";
+    /* i18n: sm */
+    const char *p = T("D MMM YYYY");
+    int n = 0;
+    while (*p && n < (int) sizeof(b) - 1)
+    {
+        const char *add = 0;
+        char num[5];
+        if (!strncmp(p, "YYYY", 4)) { add = cut_copy(num, sizeof(num), when, 4); p += 4; }
+        else if (!strncmp(p, "MMM", 3)) { add = T(mon[m - 1]); p += 3; }
+        else if (*p == 'M') { snprintf(num, sizeof(num), "%d", m); add = num; p++; }
+        else if (*p == 'D') { snprintf(num, sizeof(num), "%d", d); add = num; p++; }
+        else { b[n++] = *p++; continue; }
+        while (*add && n < (int) sizeof(b) - 1) b[n++] = *add++;
+    }
+    b[n] = 0;
+    return b;
 }
 
 /* ================================================================ the list */

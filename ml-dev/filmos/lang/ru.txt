@@ -46,6 +46,9 @@ Nov
 Dec
 дек
 
+D MMM YYYY
+D MMM YYYY
+
 DARKROOM
 ЛАБОРАТОРИЯ
 
