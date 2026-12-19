@@ -780,7 +780,7 @@ void fos_tri(struct fos_canvas *cv, int cx, int cy, int size, int dir, fcol c, i
 #define FONT_DEF(n) struct fos_font fos_font_##n;
 FOS_FONTS(FONT_DEF)
 #define FONT_SLOT(n) &fos_font_##n,
-struct fos_font fos_font_xs_fine, fos_font_sm_fine, fos_font_mdb_fine;
+struct fos_font fos_font_xs_fine, fos_font_sm_fine, fos_font_md_fine, fos_font_mdb_fine;
 static struct fos_font *const font_slots[] = { FOS_FONTS(FONT_SLOT) };
 #define NFONTS ((int) (sizeof(font_slots) / sizeof(font_slots[0])))
 static int fonts_ready;
@@ -814,6 +814,7 @@ static int fonts_refuse(void)
     /* and the three copies the big UI draws through, which are filled in on the success path only */
     memset(&fos_font_xs_fine, 0, sizeof(fos_font_xs_fine));
     memset(&fos_font_sm_fine, 0, sizeof(fos_font_sm_fine));
+    memset(&fos_font_md_fine, 0, sizeof(fos_font_md_fine));
     memset(&fos_font_mdb_fine, 0, sizeof(fos_font_mdb_fine));
     return 0;
 }
@@ -872,6 +873,7 @@ int fos_fonts_load(const uint8_t *b, int size)
     }
     fos_font_xs_fine = fos_font_xs;
     fos_font_sm_fine = fos_font_sm;
+    fos_font_md_fine = fos_font_md;
     fos_font_mdb_fine = fos_font_mdb;
 #ifdef FOS_BIGUI
     /* one step up for every small font (FOS_BIGUI in fos_gfx.h) */
@@ -1261,14 +1263,32 @@ static __attribute__((noinline)) int text_cut(struct fos_canvas *cv, const struc
     return fos_text(cv, f, x, y, b, c, alpha, track);
 }
 
+/* f, or in the big UI the normal UI's size of it when s does not fit maxw in f: a long word of a
+ * translation steps down one size before it is cut */
+const struct fos_font *fos_fit_font(const struct fos_font *f, const char *s, int track, int maxw)
+{
+#ifdef FOS_BIGUI
+    if (fos_text_w(f, s, track) <= maxw) return f;
+    if (f == &fos_font_xs) return &fos_font_xs_fine;
+    if (f == &fos_font_sm) return &fos_font_sm_fine;
+    if (f == &fos_font_md) return &fos_font_md_fine;
+    if (f == &fos_font_mdb) return &fos_font_mdb_fine;
+#else
+    (void) s; (void) track; (void) maxw;
+#endif
+    return f;
+}
+
 int fos_text_fit(struct fos_canvas *cv, const struct fos_font *f, int x, int y, const char *s, fcol c, int alpha, int track, int maxw)
 {
+    f = fos_fit_font(f, s, track, maxw);
     if (fos_text_w(f, s, track) <= maxw) return fos_text(cv, f, x, y, s, c, alpha, track);
     return text_cut(cv, f, x, y, s, c, alpha, track, maxw);
 }
 
 int fos_text_cfit(struct fos_canvas *cv, const struct fos_font *f, int cx, int y, const char *s, fcol c, int alpha, int track, int maxw)
 {
+    f = fos_fit_font(f, s, track, maxw);
     int w = fos_text_w(f, s, track);
     if (w > maxw) w = maxw;
     return fos_text_fit(cv, f, cx - w / 2, y, s, c, alpha, track, maxw);

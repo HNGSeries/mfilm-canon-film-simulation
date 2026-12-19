@@ -518,7 +518,7 @@ Load a roll to start shooting
 %d făcute · %d rămase
 
 End of roll · rewind to load
-Sfârșit de rolă · derulați pentru a încărca
+Sfârșit de rolă · derulați
 
 End of roll · ready to develop
 Sfârșit de rolă · gata de developat

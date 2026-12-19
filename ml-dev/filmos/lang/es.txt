@@ -518,7 +518,7 @@ Carga un carrete para empezar
 %d hechas · quedan %d
 
 End of roll · rewind to load
-Fin del carrete · rebobina para cargar
+Fin del carrete · rebobina
 
 End of roll · ready to develop
 Fin del carrete · listo para revelar

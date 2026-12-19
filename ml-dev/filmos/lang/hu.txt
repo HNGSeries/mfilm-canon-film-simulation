@@ -512,13 +512,13 @@ No film
 Nincs film
 
 Load a roll to start shooting
-Fűzz be egy tekercset a fényképezéshez
+Fűzz be tekercset a fotózáshoz
 
 %d shot · %d left
 %d kész · még %d
 
 End of roll · rewind to load
-Tekercs vége · csévéld vissza a befűzéshez
+Tekercs vége · csévéld vissza
 
 End of roll · ready to develop
 Tekercs vége · előhívásra kész

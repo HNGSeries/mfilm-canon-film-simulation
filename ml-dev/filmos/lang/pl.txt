@@ -512,7 +512,7 @@ No film
 Brak filmu
 
 Load a roll to start shooting
-Załaduj rolkę, aby zacząć fotografować
+Załaduj rolkę, by fotografować
 
 %d shot · %d left
 Zrobiono %d · zostało %d

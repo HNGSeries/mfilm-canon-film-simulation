@@ -61,7 +61,7 @@ static void film_card()
         /* an empty chamber */
         fos_rrect_line(cv, cx - 40, CARD_Y + 60, 80, 132, 14, 2, FC(RAMP_GRAY, 48), OPAQUE);
         fos_text_c(cv, &fos_font_lg, cx, CARD_Y + 240, T("No film"), C_TEXT, OPAQUE, 0);
-        fos_text_c(cv, &fos_font_sm, cx, CARD_Y + 266, T("Load a roll to start shooting"), C_TEXT3, OPAQUE, 0);
+        fos_text_cfit(cv, &fos_font_sm, cx, CARD_Y + 266, T("Load a roll to start shooting"), C_TEXT3, OPAQUE, 0, CARD_W - 16);
         return;
     }
 
@@ -86,7 +86,7 @@ static void film_card()
         snprintf(b, sizeof(b), T("%d shot " T_DOT " %d left"), shot, left);
     else
         snprintf(b, sizeof(b), "%s", ui_realistic() ? T("End of roll " T_DOT " rewind to load") : T("End of roll " T_DOT " ready to develop"));
-    fos_text_c(cv, &fos_font_sm, cx, sy + 36, b, left > 0 ? C_TEXT2 : C_RED, OPAQUE, 0);
+    fos_text_cfit(cv, &fos_font_sm, cx, sy + 36, b, left > 0 ? C_TEXT2 : C_RED, OPAQUE, 0, CARD_W - 16);
 }
 
 /* ---------------------------------------------------------------- home */
@@ -1094,11 +1094,61 @@ static void page_row(const struct item *it, int i, int y, int selected)
 {
     int base = y + 30;
     int rx = P_X + P_W - 20;
-    char b[200];
+    char b[200], v[200];
     /* the language's row says what it is in English as well, for whoever cannot read the language set */
     if (it->setting == FS_LANG && fos_lang_now() != FOS_LANG_EN) snprintf(b, sizeof(b), "%s / Language", T(it->label));
     else snprintf(b, sizeof(b), "%s", T(it->label));
-    fos_text(cv, &fos_font_md, P_X + 22, base, b, selected ? C_TEXT : C_TEXT2, OPAQUE, 0);
+    /* the value, written before the label so the two can be measured together */
+    v[0] = 0;
+    const struct fos_font *lf = &fos_font_md, *vf = &fos_font_mdb;
+    int vw = 0;                         /* what the value takes at the right, beside its text */
+    switch (it->kind)
+    {
+        case IT_CHOICE:
+        case IT_FSTOP:
+        {
+            int k = pg_get(it->setting);
+            if (it->setting == FS_LANG)
+                snprintf(v, sizeof(v), "%s", k > 0 && k <= FOS_NLANG ? fos_lang_name(k - 1) : /* i18n: mdb */ T("Auto"));
+            else if (it->kind == IT_CHOICE)
+                snprintf(v, sizeof(v), "%s", T(it->choices[fos_clamp(k, 0, it->n - 1)]));
+            else
+            {
+                char ap[8];
+                fos_format_fstop(ap, sizeof(ap), k);
+                snprintf(v, sizeof(v), "f/%s", ap);
+            }
+            vw = selected ? 32 : 0;
+            break;
+        }
+        case IT_INFO:
+            vf = &fos_font_md;
+            if (it->setting == -1)
+                snprintf(v, sizeof(v), "%s", fos_port_lens_manual() ? T("Manual") : fos_port_lens_name());
+            else if (it->setting == -3)
+            {
+                if (nqr < 0) qr_load();
+                snprintf(v, sizeof(v), "%s", nqr > 0 ? T("Scan the code") : "");
+            }
+            else
+                snprintf(v, sizeof(v), "%s", fos_port_version());
+            break;
+        default:
+            break;
+    }
+#ifdef FOS_BIGUI
+    /* a long label and its value: both in the normal UI's size when they would meet */
+    if (v[0] && fos_text_w(lf, b, 0) + fos_text_w(vf, v, 0) + vw + 16 > rx - (P_X + 22))
+    {
+        lf = &fos_font_md_fine;
+        vf = vf == &fos_font_md ? &fos_font_md_fine : &fos_font_mdb_fine;
+    }
+    else if (!v[0] && it->kind != IT_LEVEL)
+        lf = fos_fit_font(lf, b, 0, rx - (P_X + 22) - (it->kind == IT_TOGGLE ? 64 : 16));
+#else
+    (void) vw;
+#endif
+    fos_text(cv, lf, P_X + 22, base, b, selected ? C_TEXT : C_TEXT2, OPAQUE, 0);
     switch (it->kind)
     {
         case IT_TOGGLE:
@@ -1107,18 +1157,7 @@ static void page_row(const struct item *it, int i, int y, int selected)
         case IT_CHOICE:
         case IT_FSTOP:
         {
-            int v = pg_get(it->setting);
-            if (it->setting == FS_LANG)
-                snprintf(b, sizeof(b), "%s", v > 0 && v <= FOS_NLANG ? fos_lang_name(v - 1) : /* i18n: mdb */ T("Auto"));
-            else if (it->kind == IT_CHOICE)
-                snprintf(b, sizeof(b), "%s", T(it->choices[fos_clamp(v, 0, it->n - 1)]));
-            else
-            {
-                char ap[8];
-                fos_format_fstop(ap, sizeof(ap), v);
-                snprintf(b, sizeof(b), "f/%s", ap);
-            }
-            int w = fos_text_w(&fos_font_mdb, b, 0);
+            int w = fos_text_w(vf, v, 0);
             fcol vc = selected ? C_ACCENT : C_TEXT2;
             if (selected)
             {
@@ -1126,7 +1165,7 @@ static void page_row(const struct item *it, int i, int y, int selected)
                 fos_tri(cv, rx - 4, y + P_ROW_H / 2 - 1, 7, 0, C_TEXT3, OPAQUE);
                 rx -= 14;
             }
-            fos_text_r(cv, &fos_font_mdb, rx, base, b, vc, OPAQUE, 0);
+            fos_text_r(cv, vf, rx, base, v, vc, OPAQUE, 0);
             break;
         }
         case IT_ACTION:
@@ -1137,16 +1176,7 @@ static void page_row(const struct item *it, int i, int y, int selected)
             level_slider(rx, y + P_ROW_H / 2, knob[i].x, fos_port_get(it->setting), selected);
             break;
         case IT_INFO:
-            if (it->setting == -1)
-                snprintf(b, sizeof(b), "%s", fos_port_lens_manual() ? T("Manual") : fos_port_lens_name());
-            else if (it->setting == -3)
-            {
-                if (nqr < 0) qr_load();
-                snprintf(b, sizeof(b), "%s", nqr > 0 ? T("Scan the code") : "");
-            }
-            else
-                snprintf(b, sizeof(b), "%s", fos_port_version());
-            fos_text_r(cv, &fos_font_md, rx, base, b, C_TEXT3, OPAQUE, 0);
+            fos_text_r(cv, vf, rx, base, v, C_TEXT3, OPAQUE, 0);
             break;
     }
 }

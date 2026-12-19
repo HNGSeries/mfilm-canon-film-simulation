@@ -2,7 +2,7 @@
 # the translation. tools/i18n/pack.py builds the camera's file from this; tools/i18n/README.md says how.
 
 under a minute
-λιγότερο από ένα λεπτό
+κάτω από ένα λεπτό
 
 about %d min
 περίπου %d λεπ.
@@ -512,13 +512,13 @@ No film
 Χωρίς φιλμ
 
 Load a roll to start shooting
-Φορτώστε ένα ρολό για να ξεκινήσετε
+Φορτώστε ρολό για να ξεκινήσετε
 
 %d shot · %d left
 %d τραβηγμένα · %d απομένουν
 
 End of roll · rewind to load
-Τέλος ρολού · τυλίξτε το για φόρτωση
+Τέλος ρολού · τυλίξτε το
 
 End of roll · ready to develop
 Τέλος ρολού · έτοιμο για εμφάνιση

@@ -512,13 +512,13 @@ No film
 Ingen film
 
 Load a roll to start shooting
-Læg en rulle i for at begynde at fotografere
+Læg en rulle i for at fotografere
 
 %d shot · %d left
 %d taget · %d tilbage
 
 End of roll · rewind to load
-Rullen er slut · spol tilbage for at lægge i
+Rullen er slut · spol tilbage
 
 End of roll · ready to develop
 Rullen er slut · klar til fremkaldelse

@@ -305,17 +305,34 @@ void ui_hints(const struct hint *h, int n)
     int base = HINTS_Y + 23;
     /* the gap between hints closes up so the row fits the screen: with a
      * roll in progress the shelf's six ran off the right edge (#43) */
+    const struct fos_font *lf = &fos_font_sm;
     int need = 0;
     for (int i = 0; i < n; i++)
-        need += keycap_w(h[i].key) + 8 + fos_text_w(&fos_font_sm, h[i].label, 0);
+        need += keycap_w(h[i].key) + 8 + fos_text_w(lf, h[i].label, 0);
+#ifdef FOS_BIGUI
+    /* a long translation: the labels in the normal UI's size before the gaps close */
+    if (need + 8 * (n - 1) > FOS_W - 48)
+    {
+        lf = &fos_font_sm_fine;
+        need = 0;
+        for (int i = 0; i < n; i++)
+            need += keycap_w(h[i].key) + 8 + fos_text_w(lf, h[i].label, 0);
+        /* still too long: MENU's Back goes (MENU goes back on every screen) */
+        if (n > 1 && need + 4 * (n - 1) > FOS_W - 48 && !strcmp(h[n - 1].key, "MENU"))
+        {
+            n--;
+            need -= keycap_w(h[n].key) + 8 + fos_text_w(lf, h[n].label, 0);
+        }
+    }
+#endif
     int gap = 22, room = FOS_W - 48 - need;
     if (n > 1 && room < gap * (n - 1)) gap = room / (n - 1);
-    if (gap < 8) gap = 8;
+    if (gap < 8) gap = lf != &fos_font_sm ? (gap < 4 ? 4 : gap) : 8;
     int x = 24;
     for (int i = 0; i < n; i++)
     {
         x += ui_keycap(x, base, h[i].key) + 8;
-        x += fos_text(cv, &fos_font_sm, x, base - 1, h[i].label, C_TEXT3, OPAQUE, 0) + gap;
+        x += fos_text(cv, lf, x, base - 1, h[i].label, C_TEXT3, OPAQUE, 0) + gap;
     }
 }
 
@@ -381,19 +398,26 @@ void ui_sheet3(float s, const char *title, const char *body, const char *yes, co
     fos_scale_levels(cv, 0, 0, FOS_W, y + 18, (int) (256 - s * 130));      /* what shows above it */
     fos_rrect(cv, 12, y, FOS_W - 24, sh + 20, 18, FC(RAMP_GRAY, 24), OPAQUE);
     fos_rrect_line(cv, 12, y, FOS_W - 24, sh + 20, 18, 1, FC(RAMP_GRAY, 48), OPAQUE);
-    fos_text(cv, &fos_font_lg, 40, y + 44, title, C_TEXT, OPAQUE, 0);
-    fos_text(cv, &fos_font_sm, 40, y + 74, body, C_TEXT2, OPAQUE, 0);
+    fos_text_fit(cv, &fos_font_lg, 40, y + 44, title, C_TEXT, OPAQUE, 0, FOS_W - 72);
+    fos_text_fit(cv, &fos_font_sm, 40, y + 74, body, C_TEXT2, OPAQUE, 0, FOS_W - 72);
     int base = y + 118;
     int x = 40;
+    const struct fos_font *bf = &fos_font_md;
+#ifdef FOS_BIGUI
+    /* the buttons in the normal UI's size when a translation is too long for the row */
+    int need = keycap_w("SET") + 8 + fos_text_w(bf, yes, 0) + 28 + keycap_w("MENU") + 8 + fos_text_w(bf, no, 0);
+    if (alt) need += keycap_w(FOS_KEY_INFO) + 8 + fos_text_w(bf, alt, 0) + 28;
+    if (x + need > FOS_W - 24) bf = &fos_font_md_fine;
+#endif
     x += ui_keycap(x, base, "SET") + 8;
-    x += fos_text(cv, &fos_font_md, x, base, yes, C_ACCENT, OPAQUE, 0) + 28;
+    x += fos_text(cv, bf, x, base, yes, C_ACCENT, OPAQUE, 0) + 28;
     if (alt)
     {
         x += ui_keycap(x, base, FOS_KEY_INFO) + 8;
-        x += fos_text(cv, &fos_font_md, x, base, alt, C_TEXT, OPAQUE, 0) + 28;
+        x += fos_text(cv, bf, x, base, alt, C_TEXT, OPAQUE, 0) + 28;
     }
     x += ui_keycap(x, base, "MENU") + 8;
-    fos_text(cv, &fos_font_md, x, base, no, C_TEXT2, OPAQUE, 0);
+    fos_text(cv, bf, x, base, no, C_TEXT2, OPAQUE, 0);
 }
 
 /* small line icons, about 26 px */

@@ -518,7 +518,7 @@ Založte svitek a začněte fotit
 %d nafoceno · zbývá %d
 
 End of roll · rewind to load
-Konec svitku · převiňte a založte nový
+Konec svitku · převiňte ho
 
 End of roll · ready to develop
 Konec svitku · připraven k vyvolání

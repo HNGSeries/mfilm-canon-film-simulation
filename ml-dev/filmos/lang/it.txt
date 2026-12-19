@@ -518,10 +518,10 @@ Carica un rullino per iniziare
 %d scattate · %d rimaste
 
 End of roll · rewind to load
-Fine del rullino · riavvolgi per caricare
+Fine del rullino · riavvolgi
 
 End of roll · ready to develop
-Fine del rullino · pronto da sviluppare
+Fine rullino · pronto da sviluppare
 
 HOME
 HOME

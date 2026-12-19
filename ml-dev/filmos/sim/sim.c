@@ -77,10 +77,11 @@ static void text_traced(const struct fos_font *f, int x, int y, int w, const uin
         fprintf(trace_file, "P %d %d %d %d %d\n", x, y, w, full, pic);
         return;
     }
-    static const struct fos_font *const fonts[] = { &fos_font_xs, &fos_font_sm, &fos_font_md, &fos_font_mdb, &fos_font_lg, &fos_font_xl };
-    static const char *const names[] = { "xs", "sm", "md", "mdb", "lg", "xl" };
+    static const struct fos_font *const fonts[] = { &fos_font_xs, &fos_font_sm, &fos_font_md, &fos_font_mdb, &fos_font_lg, &fos_font_xl,
+                                                    &fos_font_xs_fine, &fos_font_sm_fine, &fos_font_md_fine, &fos_font_mdb_fine };
+    static const char *const names[] = { "xs", "sm", "md", "mdb", "lg", "xl", "xs_fine", "sm_fine", "md_fine", "mdb_fine" };
     const char *name = "-";
-    for (int i = 0; i < 6; i++) if (f == fonts[i]) name = names[i];
+    for (int i = 0; i < 10; i++) if (f == fonts[i]) name = names[i];
     fprintf(trace_file, "T %s %d %d %d %d %d %d %d %d %d %d %d %d %d|%s\n", name, x, y, w, f->ascent, f->descent,
             room[0], room[1], room[2], room[3], full, maxw, pic, (int) strlen(s), s);
 }

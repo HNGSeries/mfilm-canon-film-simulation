@@ -1210,16 +1210,27 @@ static void draw_static(int alpha)
     if (has_samples) h[5] = (struct hint) { "PLAY", T("Sample") };
     if (alpha >= OPAQUE) ui_hints(h, 6);
     /* the shelves, this one lit; the starred films' and the last loaded only once there are some */
+    const struct fos_font *tf = &fos_font_xs;
     int tw = -30, recent = fos_port_get(FS_RECENT) != 0;
     for (int k = 0; k < NSHELVES; k++)
-        if (shelf_shown(shelf_order[k], recent)) tw += fos_text_w(&fos_font_xs, shelf_name(shelf_order[k]), 64) + 30;
+        if (shelf_shown(shelf_order[k], recent)) tw += fos_text_w(tf, shelf_name(shelf_order[k]), 64) + 30;
+#ifdef FOS_BIGUI
+    /* long shelf names: the normal UI's size */
+    if (tw > FOS_W - 48)
+    {
+        tf = &fos_font_xs_fine;
+        tw = -30;
+        for (int k = 0; k < NSHELVES; k++)
+            if (shelf_shown(shelf_order[k], recent)) tw += fos_text_w(tf, shelf_name(shelf_order[k]), 64) + 30;
+    }
+#endif
     int tx = 360 - tw / 2;
     for (int k = 0; k < NSHELVES; k++)
     {
         int g = shelf_order[k];
         if (!shelf_shown(g, recent)) continue;
-        int w = fos_text_w(&fos_font_xs, shelf_name(g), 64);
-        fos_text(cv, &fos_font_xs, tx, TABS_Y, shelf_name(g), g == group ? C_ACCENT : C_TEXT3, alpha, 64);
+        int w = fos_text_w(tf, shelf_name(g), 64);
+        fos_text(cv, tf, tx, TABS_Y, shelf_name(g), g == group ? C_ACCENT : C_TEXT3, alpha, 64);
         if (g == group) fos_rrect(cv, tx + w / 2 - 8, TABS_Y + 6, 16, 3, 1, C_ACCENT, alpha);
         tx += w + 30;
     }

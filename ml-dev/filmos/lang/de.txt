@@ -347,10 +347,10 @@ FERTIG
 %d Abzüge
 
 %d frame could not be developed
-%d Bild konnte nicht entwickelt werden
+%d Bild nicht entwickelt
 
 %d frames could not be developed
-%d Bilder konnten nicht entwickelt werden
+%d Bilder nicht entwickelt
 
 ROLL %03d
 ROLLE %03d
@@ -518,7 +518,7 @@ Film einlegen und losfotografieren
 %d belichtet · %d übrig
 
 End of roll · rewind to load
-Rolle voll · zurückspulen und neu einlegen
+Rolle voll · zurückspulen
 
 End of roll · ready to develop
 Rolle voll · bereit zum Entwickeln

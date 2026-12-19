@@ -347,10 +347,10 @@ TERMINÉ
 %d tirages
 
 %d frame could not be developed
-%d vue n'a pas pu être développée
+%d vue non développée
 
 %d frames could not be developed
-%d vues n'ont pas pu être développées
+%d vues non développées
 
 ROLL %03d
 PELLICULE %03d
@@ -512,13 +512,13 @@ No film
 Pas de film
 
 Load a roll to start shooting
-Chargez une pellicule pour commencer
+Chargez un film pour commencer
 
 %d shot · %d left
 %d prises · %d restantes
 
 End of roll · rewind to load
-Fin de pellicule · rembobinez pour charger
+Fin de pellicule · rembobinez
 
 End of roll · ready to develop
 Fin de pellicule · prête à développer

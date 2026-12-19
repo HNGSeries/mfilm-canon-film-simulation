@@ -512,13 +512,13 @@ No film
 Ei filmiä
 
 Load a roll to start shooting
-Lataa rulla aloittaaksesi kuvaamisen
+Lataa rulla ja aloita kuvaus
 
 %d shot · %d left
 %d kuvattu · %d jäljellä
 
 End of roll · rewind to load
-Rulla loppu · kelaa takaisin ladataksesi
+Rulla loppu · kelaa takaisin
 
 End of roll · ready to develop
 Rulla loppu · valmis kehitettäväksi

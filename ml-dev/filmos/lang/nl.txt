@@ -518,7 +518,7 @@ Laad een rolletje om te fotograferen
 %d gemaakt · %d over
 
 End of roll · rewind to load
-Einde rolletje · terugspoelen om te laden
+Rolletje vol · terugspoelen
 
 End of roll · ready to develop
 Rolletje vol · klaar om te ontwikkelen

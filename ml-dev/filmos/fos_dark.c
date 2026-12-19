@@ -1174,6 +1174,10 @@ static const char *stage_name()
  * (" - "), or else at the last space that fits */
 static void text_lines_c(const struct fos_font *f, int cx, int y, int dy, int w, const char *s, fcol c)
 {
+#ifdef FOS_BIGUI
+    /* the normal UI's size when the big one needs more than two lines */
+    if (fos_text_w(f, s, 0) > w * 2 - 40) f = fos_fit_font(f, s, 0, w);
+#endif
     if (fos_text_w(f, s, 0) <= w)
     {
         fos_text_c(cv, f, cx, y, s, c, OPAQUE, 0);
@@ -1198,14 +1202,14 @@ static void text_lines_c(const struct fos_font *f, int cx, int y, int dy, int w,
         }
     if (cut < 0)
     {
-        fos_text_c(cv, f, cx, y, s, c, OPAQUE, 0);
+        fos_text_cfit(cv, f, cx, y, s, c, OPAQUE, 0, w);
         return;
     }
     cut_copy(a, sizeof(a), s, cut);
     snprintf(b, sizeof(b), "%s", s + next);
     if (b[0] >= 'a' && b[0] <= 'z') b[0] += 'A' - 'a';      /* a sentence of its own */
-    fos_text_c(cv, f, cx, y, a, c, OPAQUE, 0);
-    fos_text_c(cv, f, cx, y + dy, b, c, OPAQUE, 0);
+    fos_text_cfit(cv, f, cx, y, a, c, OPAQUE, 0, w);
+    fos_text_cfit(cv, f, cx, y + dy, b, c, OPAQUE, 0, w);
 }
 
 /* how long is left, as the panel says it */
@@ -1254,7 +1258,7 @@ static void draw_panel()
         if (failed_frames)
         {
             snprintf(b, sizeof(b), TN(failed_frames, N_("%d frame could not be developed"), N_("%d frames could not be developed")), failed_frames);
-            fos_text_c(cv, &fos_font_sm, PANEL_CX, BAR_Y + 40, b, SL_TEXT2, OPAQUE, 0);
+            fos_text_cfit(cv, &fos_font_sm, PANEL_CX, BAR_Y + 40, b, SL_TEXT2, OPAQUE, 0, PANEL_W);
             text_lines_c(&fos_font_xs, PANEL_CX, BAR_Y + 62, 16, PANEL_W, last_error, SL_TEXT3);
         }
     }
@@ -1272,9 +1276,9 @@ static void draw_panel()
         if (dv_made >= 0) snprintf(b, sizeof(b), "%s " T_DOT " %d " T_TIMES " %d", T(names[fos_clamp(dv_made, 0, FOS_SIZES - 1)]), dv_w, dv_h);
         else snprintf(b, sizeof(b), "%s", T(names[dv_size]));
         fos_text_c(cv, &fos_font_xs, PANEL_CX, 204, b, SL_TEXT3, OPAQUE, 40);
-        fos_text_c(cv, &fos_font_md, PANEL_CX, BAR_Y + 44, dev ? stage_name() : "", SL_TEXT, OPAQUE, 0);
+        fos_text_cfit(cv, &fos_font_md, PANEL_CX, BAR_Y + 44, dev ? stage_name() : "", SL_TEXT, OPAQUE, 0, PANEL_W);
         develop_eta(eta_drawn, sizeof(eta_drawn));
-        fos_text_c(cv, &fos_font_sm, PANEL_CX, BAR_Y + 68, eta_drawn, SL_TEXT3, OPAQUE, 0);
+        fos_text_cfit(cv, &fos_font_sm, PANEL_CX, BAR_Y + 68, eta_drawn, SL_TEXT3, OPAQUE, 0, PANEL_W);
     }
     ui_damage(64, DRY_Y - 8);
 }
@@ -1295,8 +1299,15 @@ static void develop_hints()
         x += ui_keycap(x, base, "MENU") + 8;
         x += fos_text(cv, &fos_font_sm, x, base - 1, T("Stop"), SL_TEXT2, OPAQUE, 0) + 22;
         x += ui_keycap(x, base, FOS_KEY_INFO) + 8;
-        fos_text(cv, &fos_font_sm, x, base - 1, dv_dimmed ? T("Any button: screen back") : T("Dim the screen"), SL_TEXT2, OPAQUE, 0);
-        fos_text_r(cv, &fos_font_sm, FOS_W - 24, base - 1, T("Keep the camera on"), SL_TEXT3, OPAQUE, 0);
+        const char *dim = dv_dimmed ? T("Any button: screen back") : T("Dim the screen"), *keep = T("Keep the camera on");
+        const struct fos_font *f = &fos_font_sm;
+#ifdef FOS_BIGUI
+        /* a long translation: the normal UI's size, and the note on the right goes when even that meets */
+        if (x + fos_text_w(f, dim, 0) + 24 + fos_text_w(f, keep, 0) > FOS_W - 24) f = &fos_font_sm_fine;
+        if (x + fos_text_w(f, dim, 0) + 24 + fos_text_w(f, keep, 0) > FOS_W - 24) keep = "";
+#endif
+        fos_text(cv, f, x, base - 1, dim, SL_TEXT2, OPAQUE, 0);
+        fos_text_r(cv, f, FOS_W - 24, base - 1, keep, SL_TEXT3, OPAQUE, 0);
     }
     ui_damage(HINTS_Y - 8, FOS_H);
 }
@@ -1800,7 +1811,16 @@ void prints_draw()
         snprintf(hb, sizeof(hb), /* i18n: xs */ T("SET SHEET   %s HIDE"), FOS_KEY_INFO);
         const char *hint = pv_note[0] ? pv_note : zoomed ? T("ARROWS MOVE   SET OUT") :
                            !pv_mode ? T("SET OPEN   WHEEL ROLLS") : pv_znsteps ? T("WHEEL ZOOM   SET SHEET") : hb;
-        int hint_w = fos_text_w(&fos_font_xs, hint, pv_note[0] ? 40 : 0);
+        const struct fos_font *hf = &fos_font_xs;
+        int hint_w = fos_text_w(hf, hint, pv_note[0] ? 40 : 0);
+#ifdef FOS_BIGUI
+        /* a long hint in the normal UI's size before it meets the film's name */
+        if (x + 16 + hint_w > FOS_W - 20)
+        {
+            hf = &fos_font_xs_fine;
+            hint_w = fos_text_w(hf, hint, pv_note[0] ? 40 : 0);
+        }
+#endif
         if (m && m->when[0])
         {
             snprintf(c, sizeof(c), "%s%s%s", m->when, m->fstop[0] ? "  f/" : "", m->fstop);
@@ -1808,7 +1828,7 @@ void prints_draw()
             if (!FOS_BIG(0, 1) || x + 14 + fos_text_w(&fos_font_sm, c, 0) <= FOS_W - 20 - hint_w - 16)
                 ui_photo_text(&fos_font_sm, x + 14, y + 28, c, 0, 0);
         }
-        ui_photo_text(&fos_font_xs, FOS_W - 20, y + 28, hint, pv_note[0] != 0, 2);
+        ui_photo_text(hf, FOS_W - 20, y + 28, hint, pv_note[0] != 0, 2);
     }
     ui_damage_all();
 }

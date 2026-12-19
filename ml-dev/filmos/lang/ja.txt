@@ -512,7 +512,7 @@ No film
 フィルムなし
 
 Load a roll to start shooting
-ロールを装填して撮影を始めましょう
+ロールを装填して撮影開始
 
 %d shot · %d left
 %dコマ撮影 · 残り%d

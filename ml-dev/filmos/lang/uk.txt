@@ -521,7 +521,7 @@ End of roll · rewind to load
 Кінець плівки · перемотайте її
 
 End of roll · ready to develop
-Кінець плівки · готова до проявлення
+Кінець плівки · можна проявляти
 
 HOME
 ДІМ

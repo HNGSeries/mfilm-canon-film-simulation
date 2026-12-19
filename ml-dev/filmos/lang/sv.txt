@@ -518,7 +518,7 @@ Ladda en rulle för att börja fota
 %d tagna · %d kvar
 
 End of roll · rewind to load
-Rullen är slut · spola tillbaka för att ladda
+Rullen är slut · spola tillbaka
 
 End of roll · ready to develop
 Rullen är slut · redo att framkallas

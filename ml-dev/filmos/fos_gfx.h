@@ -149,7 +149,7 @@ void fos_text_rtl(int on);
 
 /* xs, sm and mdb as they are drawn without the big UI: for what is a picture
  * rather than something to read (a dial's scale, a viewfinder in miniature) */
-extern struct fos_font fos_font_xs_fine, fos_font_sm_fine, fos_font_mdb_fine;
+extern struct fos_font fos_font_xs_fine, fos_font_sm_fine, fos_font_md_fine, fos_font_mdb_fine;
 #ifdef FOS_BIGUI
 #define FOS_BIG(normal, big) (big)
 #else
@@ -273,6 +273,7 @@ int fos_text_w(const struct fos_font *f, const char *s, int track);
 extern void (*fos_text_trace)(const struct fos_font *f, int x, int y, int w, const uint8_t *px, const int *room, const char *s,
                               int full, int maxw);
 #endif
+const struct fos_font *fos_fit_font(const struct fos_font *f, const char *s, int track, int maxw);
 int fos_text_fit(struct fos_canvas *cv, const struct fos_font *f, int x, int y, const char *s, fcol c, int alpha, int track, int maxw);
 int fos_text_cfit(struct fos_canvas *cv, const struct fos_font *f, int cx, int y, const char *s, fcol c, int alpha, int track, int maxw);
 int fos_text_c(struct fos_canvas *cv, const struct fos_font *f, int cx, int y, const char *s, fcol c, int alpha, int track);
