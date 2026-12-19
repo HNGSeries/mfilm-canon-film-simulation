@@ -29,6 +29,9 @@ CORE = "--core" in sys.argv[1:]
 # --flash-probe: a test build that also writes what Canon's flash properties do to ML/FLASHLOG.TXT
 # (flashprobe.c, in autoexec.bin whichever way the film OS is built). Never in a release.
 FLASH_PROBE = "--flash-probe" in sys.argv[1:]
+# --retract-probe: a test build that tries to pull the EF 50mm f/1.8 STM in when the camera is turned off
+# (retract.c, called from filmroll.c: only where the film OS is in autoexec.bin). Never in a release.
+RETRACT_PROBE = "--retract-probe" in sys.argv[1:]
 ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
 root = Path(ARGS[0])
 PLATFORMS = ARGS[1:] or ["EOSM.202"]
@@ -242,6 +245,15 @@ def platform(name):
         p.write_text(text.replace(mark, ""))
         print(f"  platform/{name}/features.h: film OS built in")
     p = root / f"platform/{name}/features.h"
+    text = p.read_text()
+    mark = "\n/* film-mode fork: lens retract probe (build_fork.sh --retract-probe) */\n#define FEATURE_FILMOS_RETRACT\n"
+    if RETRACT_PROBE and mark not in text:
+        p.write_text(text.rstrip("\n") + "\n" + mark)
+        print(f"  platform/{name}/features.h: lens retract probe")
+    elif not RETRACT_PROBE and mark in text:
+        p.write_text(text.replace(mark, ""))
+        print(f"  platform/{name}/features.h: lens retract probe taken out")
+    p = root / f"platform/{name}/features.h"
     core_block = r"\n+/\* film-mode fork: core, only what M-Film uses \*/\n(?:#(?:undef|define) FEATURE_\w+\n)+\n*"
     if not CORE and re.search(core_block, p.read_text()):
         p.write_text(re.sub(core_block, "\n", p.read_text()))
@@ -268,6 +280,8 @@ def platform(name):
         FOS_OBJS = ["filmhook"]     # the film OS itself is the module (build_fork.sh)
     if FLASH_PROBE:
         FOS_OBJS = FOS_OBJS + ["flashprobe"]
+    if RETRACT_PROBE:
+        FOS_OBJS = FOS_OBJS + ["retract"]
     p = root / f"platform/{name}/Makefile"
     lines = p.read_text().split("\n")
     out, skip = [], False

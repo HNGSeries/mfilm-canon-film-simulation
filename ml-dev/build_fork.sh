@@ -23,6 +23,10 @@
 #                                 the usual build, and Canon's flash properties written to ML/FLASHLOG.TXT as
 #                                 they change (fork/src/flashprobe.c): for someone with a pop-up flash to find
 #                                 what tells that a flash is ready -> ml-dev/out/fork-600D.102-flashprobe/
+#   build_fork.sh EOSM.202 --retract-probe
+#                                 M-Film Core, and the EF 50mm f/1.8 STM pulled in when the camera is turned off
+#                                 (fork/src/retract.c, ml-dev/RETRACT-PROBE.txt): untried on a camera, it may
+#                                 hang there -> ml-dev/out/fork-EOSM.202-retract/
 #
 # The cameras are the folders under platform/ in magiclantern_simplified; the
 # ones M-Film knows are listed in CAMERAS (ml-dev/cameras.txt).
@@ -34,6 +38,7 @@ PLAT="${1:-EOSM.202}"
 NODARK=""
 CORE=""
 PROBE=""
+RETRACT=""
 MODULE="--module"
 for a in "${@:2}"; do
     case "$a" in
@@ -41,6 +46,7 @@ for a in "${@:2}"; do
         --built-in)    MODULE="" ;;
         --core)        CORE="--core"; MODULE="" ;;
         --flash-probe) PROBE="--flash-probe" ;;
+        --retract-probe) RETRACT="--retract-probe"; CORE="--core"; MODULE="" ;;
         --module)      ;;               # what it does anyway (it was an option until 0.1.6)
         *) echo "unknown option $a"; exit 1 ;;
     esac
@@ -48,6 +54,7 @@ done
 TAG="${NODARK:+-nodark}"
 if [ -n "$CORE" ]; then TAG="$TAG-core"; elif [ -z "$MODULE" ]; then TAG="$TAG-builtin"; fi
 if [ -n "$PROBE" ]; then TAG="$TAG-flashprobe"; fi
+if [ -n "$RETRACT" ]; then TAG="${NODARK:+-nodark}-retract"; fi
 if [ "$PLAT" = "EOSM.202" ] && [ -z "$TAG" ]; then OUT="$HERE/out/fork"; else OUT="$HERE/out/fork-$PLAT$TAG"; fi
 LOG="${LOG:-$HOME/ml/build_fork_$PLAT$TAG.log}"
 
@@ -77,8 +84,8 @@ if [ -n "$APT" ]; then
     exit 1
 fi
 
-cp "$HERE"/fork/src/filmroll.{c,h} "$HERE"/fork/src/filmhook.c "$HERE"/fork/src/flashprobe.c "$HERE"/filmos/fos*.{c,h} "$SRC/src/"
-sed -i 's/\r$//' "$SRC"/src/filmroll.{c,h} "$SRC"/src/filmhook.c "$SRC"/src/flashprobe.c "$SRC"/src/fos*.{c,h}
+cp "$HERE"/fork/src/filmroll.{c,h} "$HERE"/fork/src/filmhook.c "$HERE"/fork/src/flashprobe.c "$HERE"/fork/src/retract.c "$HERE"/filmos/fos*.{c,h} "$SRC/src/"
+sed -i 's/\r$//' "$SRC"/src/filmroll.{c,h} "$SRC"/src/filmhook.c "$SRC"/src/flashprobe.c "$SRC"/src/retract.c "$SRC"/src/fos*.{c,h}
 # M-Film's version, one for the camera and the program (VERSION at the top of the repository)
 VERSION=$(tr -d ' \r\n' < "$HERE/../VERSION")
 printf '#define MFILM_VERSION "%s"\n' "$VERSION" > "$SRC/src/fos_version.h"
@@ -98,7 +105,7 @@ if [ -e "${PATCHES[0]}" ]; then
         fi
     done
 fi
-python3 "$HERE/fork/apply_fork.py" "$SRC" "$PLAT" $NODARK $MODULE $CORE $PROBE
+python3 "$HERE/fork/apply_fork.py" "$SRC" "$PLAT" $NODARK $MODULE $CORE $PROBE $RETRACT
 
 cd "$SRC/platform/$PLAT"
 make clean >/dev/null

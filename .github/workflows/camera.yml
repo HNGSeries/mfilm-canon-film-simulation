@@ -187,6 +187,9 @@ jobs:
           - { platform: 1100D.105, flags: --flash-probe, suffix: -flashprobe }
           - { platform: 700D.115,  flags: --flash-probe, suffix: -flashprobe }
           - { platform: 100D.101,  flags: --flash-probe, suffix: -flashprobe }
+          # Lens retract probe (ml-dev/RETRACT-PROBE.txt): M-Film Core, and the EF 50mm f/1.8 STM pulled in
+          # when the camera is turned off. Untried on a camera: only for someone who was told what it may do.
+          - { platform: EOSM.202,  flags: --retract-probe, suffix: -retract }
     runs-on: ubuntu-24.04
     name: camera ${{ matrix.platform }}${{ matrix.suffix }} (for testing)
     steps:
@@ -211,6 +214,7 @@ jobs:
           d=ml-dev/out/fork-$p${{ matrix.suffix }}
           cp ml-dev/CAMERA-README.txt "$d/M-FILM-README.txt"
           if [ "${{ matrix.suffix }}" = "-flashprobe" ]; then cp ml-dev/FLASH-PROBE.txt "$d/FLASH-PROBE.txt"; fi
+          if [ "${{ matrix.suffix }}" = "-retract" ]; then cp ml-dev/RETRACT-PROBE.txt "$d/RETRACT-PROBE.txt"; fi
           # the licence and the notices travel with the binaries (GPL-2.0 section 1; the credit and the
           # CC BY-SA 4.0 notice of Pat David's tables, which 53 of the colour tables in ML/ are made from,
           # and Film-Luts' own MIT notice; spektrafilm's licence, unchanged, and what M-Film changed, for the 20

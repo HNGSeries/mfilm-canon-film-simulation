@@ -2438,6 +2438,11 @@ static unsigned int lv_key(unsigned int key)
 
 int handle_filmroll_keys(struct event *event)
 {
+#ifdef FEATURE_FILMOS_RETRACT
+    /* test builds only (retract.c): the power-off request is held there while the lens is pulled in */
+    extern int retract_event(struct event *event);
+    retract_event(event);
+#endif
     int key = module_translate_key(event->param, MODULE_KEY_PORTABLE);
     if (key && key != MODULE_KEY_PRESS_HALFSHUTTER && key != MODULE_KEY_UNPRESS_HALFSHUTTER &&
         key != MODULE_KEY_PRESS_FULLSHUTTER && key != MODULE_KEY_UNPRESS_FULLSHUTTER)
