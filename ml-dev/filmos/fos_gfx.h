@@ -266,6 +266,13 @@ void fos_tri(struct fos_canvas *cv, int cx, int cy, int size, int dir, fcol c, i
 int fos_text(struct fos_canvas *cv, const struct fos_font *f, int x, int y, const char *s, fcol c, int alpha, int track);
 int fos_text_w(const struct fos_font *f, const char *s, int track);
 /* fos_text, cut with an ellipsis where it would run past maxw pixels */
+#ifdef FOS_TEXT_TRACE
+/* the simulator's fit check: called for every line drawn. px: the picture it is drawn in; room: the
+ * x0, y0, x1, y1 it could be drawn in; full and maxw: not 0 for a line that was cut, its whole width
+ * and the width it had. And for every filled panel: f and s 0, y its top, full its height */
+extern void (*fos_text_trace)(const struct fos_font *f, int x, int y, int w, const uint8_t *px, const int *room, const char *s,
+                              int full, int maxw);
+#endif
 int fos_text_fit(struct fos_canvas *cv, const struct fos_font *f, int x, int y, const char *s, fcol c, int alpha, int track, int maxw);
 int fos_text_cfit(struct fos_canvas *cv, const struct fos_font *f, int cx, int y, const char *s, fcol c, int alpha, int track, int maxw);
 int fos_text_c(struct fos_canvas *cv, const struct fos_font *f, int cx, int y, const char *s, fcol c, int alpha, int track);

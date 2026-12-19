@@ -926,7 +926,7 @@ static void develop_bake()
     ui_to_bg(1);
     /* the room: dark, the safelight from above */
     fos_vgrad(cv, 0, 0, FOS_W, FOS_H, RAMP_RED, LV12(30), LV12(7));
-    fos_text(cv, &fos_font_xs, 24, 26, "DARKROOM", SL_TEXT2, OPAQUE, 64);
+    fos_text(cv, &fos_font_xs, 24, 26, T("DARKROOM"), SL_TEXT2, OPAQUE, 64);
     /* the tray and the developer in it */
     fos_rrect(cv, TRAY_X, TRAY_Y, TRAY_W, TRAY_H, 16, SL(26), OPAQUE);
     fos_rrect_line(cv, TRAY_X, TRAY_Y, TRAY_W, TRAY_H, 16, 2, SL(48), OPAQUE);

@@ -354,8 +354,38 @@ static int clip_rect(const struct fos_canvas *cv, int *x, int *y, int *w, int *h
 
 #define PX(cv, x, y) ((cv)->px[(y) * (cv)->pitch + (x)])
 
+#ifdef FOS_TEXT_TRACE
+/* the simulator's check that a language's texts fit (sim/fitcheck.py): told of every line drawn, with
+ * the room it was drawn into, and of a line that had to be cut its whole width and what it had */
+void (*fos_text_trace)(const struct fos_font *f, int x, int y, int w, const uint8_t *px, const int *room, const char *s,
+                       int full, int maxw);
+static int trace_full, trace_max;
+#define TRACE(f, x, y, s, track, px, x0, y0, x1, y1) do { \
+        if (fos_text_trace) \
+        { \
+            const int room_[4] = { x0, y0, x1, y1 }; \
+            fos_text_trace(f, x, y, fos_text_w(f, s, track), px, room_, s, trace_full, trace_max); \
+        } \
+        trace_full = trace_max = 0; \
+    } while (0)
+#define TRACE_CUT(full, maxw) (trace_full = (full), trace_max = (maxw))
+/* and of every filled panel (no font, no text): what was drawn under one is not on show any more */
+#define TRACE_PANEL(cv, x, y, w, h) do { \
+        if (fos_text_trace) \
+        { \
+            const int room_[4] = { (cv)->cx0, (cv)->cy0, (cv)->cx1, (cv)->cy1 }; \
+            fos_text_trace(0, x, y, w, (cv)->px, room_, 0, h, 0); \
+        } \
+    } while (0)
+#else
+#define TRACE(f, x, y, s, track, px, x0, y0, x1, y1) ((void) 0)
+#define TRACE_CUT(full, maxw) ((void) 0)
+#define TRACE_PANEL(cv, x, y, w, h) ((void) 0)
+#endif
+
 void fos_fill_ix(struct fos_canvas *cv, int x, int y, int w, int h, uint8_t ix)
 {
+    TRACE_PANEL(cv, x, y, w, h);
     if (!clip_rect(cv, &x, &y, &w, &h)) return;
     uint32_t word = ix * 0x01010101u;
     for (int j = 0; j < h; j++)
@@ -469,6 +499,7 @@ static int rrect_cov(int i, int j, int w, int h, int r)
 
 void fos_rrect(struct fos_canvas *cv, int x, int y, int w, int h, int r, fcol c, int alpha)
 {
+    if (alpha > 0) TRACE_PANEL(cv, x, y, w, h);
     if (w <= 0 || h <= 0) return;
     r = fos_clamp(r, 0, (w < h ? w : h) / 2);
     int ramp = FC_RAMP(c), lv = LV12(FC_LEVEL(c));
@@ -1160,6 +1191,7 @@ static __attribute__((noinline)) int text_seen(struct fos_canvas *cv, const stru
 int fos_text(struct fos_canvas *cv, const struct fos_font *f, int x, int y, const char *s, fcol c, int alpha, int track)
 {
     if (alpha <= 0) return fos_text_w(f, s, track);
+    TRACE(f, x, y, s, track, cv->px, cv->cx0, cv->cy0, cv->cx1, cv->cy1);
     if (text_rtl && has_rtl(s)) return text_seen(cv, f, x, y, s, c, alpha, track);
     return text_run(cv, f, x, y, s, c, alpha, track);
 }
@@ -1221,6 +1253,7 @@ static __attribute__((noinline)) int text_cut(struct fos_canvas *cv, const struc
     }
     memcpy(b, s, (size_t) n);
     memcpy(b + n, T_ELLIPSIS, 2);
+    TRACE_CUT(fos_text_w(f, s, track), maxw);
     return fos_text(cv, f, x, y, b, c, alpha, track);
 }
 
@@ -1265,6 +1298,7 @@ static __attribute__((noinline)) int map_seen(uint8_t *px, int pitch, int w, int
 int fos_text_map(uint8_t *px, int pitch, int w, int h, const struct fos_font *f, int x, int y,
                  const char *s, const uint8_t map[16], int track)
 {
+    TRACE(f, x, y, s, track, px, 0, 0, w, h);
     if (text_rtl && has_rtl(s)) return map_seen(px, pitch, w, h, f, x, y, s, map, track);
     return map_run(px, pitch, w, h, f, x, y, s, map, track);
 }

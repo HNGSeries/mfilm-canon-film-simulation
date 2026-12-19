@@ -280,13 +280,13 @@ static void home_row(int i, int selected)
         fos_rrect_line(cv, LIST_X, y + 4, LIST_W, h - 8, 12, 1, selected ? C_ACCENT : C_ACCENT2, OPAQUE);
         ui_icon(icon, x + 14, y + h / 2, C_ACCENT, OPAQUE);
         fos_text(cv, &fos_font_lg, x + 46, y + 46, title, C_TEXT, OPAQUE, 0);
-        fos_text_fit(cv, &fos_font_sm, x + 46, y + 70, sub, C_TEXT2, OPAQUE, 0, FOS_BIG(FOS_W, LIST_X + LIST_W - 36 - (x + 46)));
+        fos_text_fit(cv, &fos_font_sm, x + 46, y + 70, sub, C_TEXT2, OPAQUE, 0, LIST_X + LIST_W - 36 - (x + 46));
         fos_tri(cv, LIST_X + LIST_W - 22, y + h / 2, 9, 0, C_ACCENT, OPAQUE);
         return;
     }
     ui_icon(icon, x + 14, y + h / 2, selected ? C_ACCENT : C_TEXT3, OPAQUE);
     fos_text(cv, &fos_font_mdb, x + 46, y + 31, title, selected ? C_TEXT : C_TEXT2, OPAQUE, 0);
-    fos_text_fit(cv, &fos_font_sm, x + 46, y + 52, sub, C_TEXT3, OPAQUE, 0, FOS_BIG(FOS_W, LIST_X + LIST_W - 36 - (x + 46)));
+    fos_text_fit(cv, &fos_font_sm, x + 46, y + 52, sub, C_TEXT3, OPAQUE, 0, LIST_X + LIST_W - 36 - (x + 46));
     fos_tri(cv, LIST_X + LIST_W - 22, y + h / 2, 8, 0, selected ? C_TEXT2 : FC(RAMP_GRAY, 60), OPAQUE);
 }
 
@@ -714,7 +714,7 @@ int page_update(int dt)
 
 static void preview_caption(const char *s)
 {
-    fos_text_cfit(cv, &fos_font_xs, PV_X + PV_W / 2, PV_Y + PV_H - 14, s, C_TEXT3, OPAQUE, FOS_BIG(48, 16), FOS_BIG(FOS_W, PV_W - 16));
+    fos_text_cfit(cv, &fos_font_xs, PV_X + PV_W / 2, PV_Y + PV_H - 14, s, C_TEXT3, OPAQUE, FOS_BIG(48, 16), PV_W - 16);
 }
 
 /* a dusk scene through the viewfinder, with the HUD as set */
@@ -796,15 +796,15 @@ static void preview_finder()
 
     /* what that means */
     /* i18n: sm */
-    static const char *const about[] = { N_("An SLR's finder: red LEDs and a needle"), N_("A small readout in the corner"),
-                                         N_("Bright frame lines and a needle"), N_("The count after each shot, no more"),
+    static const char *const about[] = { N_("An SLR finder: LEDs and a needle"), N_("A small readout in the corner"),
+                                         N_("Bright frame lines and a needle"), N_("The count after a shot, no more"),
                                          N_("Canon's own screen only") };
     const char *l2 = expsim == 0 ? T("LiveView bright, to focus by") :
                      style == FOS_HUD_STYLES ? "" :
                      style == FOS_HUD_CLEAN ? T("Nothing over the picture") :
                      fos_port_get(FS_LEDS) ? T("LEDs light on half-press") : T("LEDs always lit");
-    fos_text_cfit(cv, &fos_font_sm, PV_X + PV_W / 2, sy + sh + 32, T(about[fos_clamp(style, 0, FOS_HUD_STYLES)]), C_TEXT2, OPAQUE, 0, FOS_BIG(FOS_W, PV_W - 16));
-    fos_text_cfit(cv, &fos_font_sm, PV_X + PV_W / 2, sy + sh + 54, l2, C_TEXT3, OPAQUE, 0, FOS_BIG(FOS_W, PV_W - 16));
+    fos_text_cfit(cv, &fos_font_sm, PV_X + PV_W / 2, sy + sh + 32, T(about[fos_clamp(style, 0, FOS_HUD_STYLES)]), C_TEXT2, OPAQUE, 0, PV_W - 16);
+    fos_text_cfit(cv, &fos_font_sm, PV_X + PV_W / 2, sy + sh + 54, l2, C_TEXT3, OPAQUE, 0, PV_W - 16);
     preview_caption(T("LIVEVIEW PREVIEW"));
 }
 
@@ -825,8 +825,8 @@ static void preview_size()
     static const char *const what[FOS_SIZES] = { N_("720 " T_TIMES " 480, the screen's"), N_("A third of the sensor each way"), N_("Half the sensor each way") };
     /* i18n: sm */
     static const char *const more[FOS_SIZES] = { N_("The quickest. No zoom."), N_("About 2 MP from 18. Zooms in."), N_("About 4.5 MP from 18. Slowest.") };
-    fos_text_cfit(cv, &fos_font_sm, cx, by + 28, T(what[sel]), C_TEXT2, OPAQUE, 0, FOS_BIG(FOS_W, PV_W - 16));
-    fos_text_cfit(cv, &fos_font_sm, cx, by + 50, T(more[sel]), C_TEXT3, OPAQUE, 0, FOS_BIG(FOS_W, PV_W - 16));
+    fos_text_cfit(cv, &fos_font_sm, cx, by + 28, T(what[sel]), C_TEXT2, OPAQUE, 0, PV_W - 16);
+    fos_text_cfit(cv, &fos_font_sm, cx, by + 50, T(more[sel]), C_TEXT3, OPAQUE, 0, PV_W - 16);
     preview_caption(T("PRINT SIZE"));
 }
 
@@ -840,7 +840,7 @@ static void preview_stamp()
     fos_disc(cv, (x + w - 46) * 256, (y + 34) * 256, 13 * 256, FC(RAMP_GRAY, 250), OPAQUE);
     if (fos_port_get(FS_STAMP))
         fos_text_r(cv, &fos_font_mdb, x + w - 10, y + h - 9, "'26 11 09", FC(RAMP_ORANGE, 200), OPAQUE, 24);
-    fos_text_cfit(cv, &fos_font_sm, PV_X + PV_W / 2, y + h + 40, fos_port_get(FS_STAMP) ? T("The day, on every print") : T("No date on the prints"), C_TEXT2, OPAQUE, 0, FOS_BIG(FOS_W, PV_W - 16));
+    fos_text_cfit(cv, &fos_font_sm, PV_X + PV_W / 2, y + h + 40, fos_port_get(FS_STAMP) ? T("The day, on every print") : T("No date on the prints"), C_TEXT2, OPAQUE, 0, PV_W - 16);
     preview_caption(T("DATE STAMP"));
 }
 
@@ -850,8 +850,8 @@ static void preview_mode()
     int cx = PV_X + PV_W / 2, real = ui_realistic();
     ui_icon(ICON_ROLL, cx, PV_Y + 60, C_ACCENT, OPAQUE);
     fos_text_c(cv, &fos_font_lg, cx, PV_Y + 116, real ? T("Realistic") : T("Basic"), C_TEXT, OPAQUE, 0);
-    fos_text_cfit(cv, &fos_font_sm, cx, PV_Y + 146, real ? T("Rewind the roll, as on a film") : T("Shoot the roll, develop it."), C_TEXT2, OPAQUE, 0, FOS_BIG(FOS_W, PV_W - 16));
-    fos_text_cfit(cv, &fos_font_sm, cx, PV_Y + 168, real ? T("camera, before it is developed.") : T("Nothing to rewind."), C_TEXT2, OPAQUE, 0, FOS_BIG(FOS_W, PV_W - 16));
+    fos_text_cfit(cv, &fos_font_sm, cx, PV_Y + 146, real ? T("Rewind the roll, as on a film") : T("Shoot the roll, develop it."), C_TEXT2, OPAQUE, 0, PV_W - 16);
+    fos_text_cfit(cv, &fos_font_sm, cx, PV_Y + 168, real ? T("camera, before it is developed.") : T("Nothing to rewind."), C_TEXT2, OPAQUE, 0, PV_W - 16);
     preview_caption(T("FILM MODE"));
 }
 
@@ -863,8 +863,8 @@ static void preview_iso()
     else snprintf(b, sizeof(b), "ISO 400");
     fos_text_c(cv, &fos_font_xl, cx, PV_Y + 100, b, locked ? C_ACCENT : C_TEXT, OPAQUE, 0);
     fos_text_c(cv, &fos_font_xs, cx, PV_Y + 130, locked ? T("LOCKED") : T("FREE"), C_TEXT3, OPAQUE, 48);
-    fos_text_cfit(cv, &fos_font_sm, cx, PV_Y + 166, locked ? T("A film has one speed: turn") : T("Loading a roll sets the film's ISO;"), C_TEXT2, OPAQUE, 0, FOS_BIG(FOS_W, PV_W - 16));
-    fos_text_cfit(cv, &fos_font_sm, cx, PV_Y + 188, locked ? T("the dial and it comes back.") : T("the dial changes it after that."), C_TEXT2, OPAQUE, 0, FOS_BIG(FOS_W, PV_W - 16));
+    fos_text_cfit(cv, &fos_font_sm, cx, PV_Y + 166, locked ? T("A film has one speed: turn") : T("Loading a roll sets the film's ISO;"), C_TEXT2, OPAQUE, 0, PV_W - 16);
+    fos_text_cfit(cv, &fos_font_sm, cx, PV_Y + 188, locked ? T("the dial and it comes back.") : T("the dial changes it after that."), C_TEXT2, OPAQUE, 0, PV_W - 16);
     preview_caption(T("FILM ISO"));
 }
 
@@ -883,7 +883,7 @@ static void preview_lens()
         snprintf(b, sizeof(b), "%s", T("WIDEST THE LENS OPENS"));
     else
         snprintf(b, sizeof(b), "%s", T("SET ON THE RING"));
-    fos_text_cfit(cv, &fos_font_xs, cx, cy + 148, b, C_ACCENT2, OPAQUE, 32, FOS_BIG(FOS_W, PV_W - 16));
+    fos_text_cfit(cv, &fos_font_xs, cx, cy + 148, b, C_ACCENT2, OPAQUE, 32, PV_W - 16);
     preview_caption(T("APERTURE"));
 }
 
@@ -900,7 +900,7 @@ static void preview_chart()
     {
         int x = x0 + (i % 4) * (sw + gap), y = y0 + (i / 4) * 74;
         fos_rrect(cv, x, y, sw, 44, 8, FC(inks[i].ramp, inks[i].level), OPAQUE);
-        fos_text_cfit(cv, &fos_font_xs, x + sw / 2, y + 60, inks[i].name, C_TEXT3, OPAQUE, 16, FOS_BIG(FOS_W, PV_W - 16));
+        fos_text_cfit(cv, &fos_font_xs, x + sw / 2, y + 60, inks[i].name, C_TEXT3, OPAQUE, 16, PV_W - 16);
     }
     /* eleven steps from black to white: the darkest two should still differ */
     int wy = y0 + 160, ww = PV_W - 28;
@@ -1016,7 +1016,7 @@ static void preview_support()
         int up = nfollow ? 24 : 0;
         ui_aperture(cx, PV_Y + 80 - up, 40, 1700, 5000);
         fos_text_c(cv, &fos_font_lg, cx, PV_Y + 162 - up, T("Thank you"), C_TEXT, OPAQUE, 0);
-        fos_text_cfit(cv, &fos_font_sm, cx, PV_Y + 186 - up, T("for shooting film with " FOS_NAME), C_TEXT2, OPAQUE, 0, FOS_BIG(FOS_W, PV_W - 16));
+        fos_text_cfit(cv, &fos_font_sm, cx, PV_Y + 186 - up, T("for shooting film with " FOS_NAME), C_TEXT2, OPAQUE, 0, PV_W - 16);
         fy = PV_Y + 196;
     }
     else if (nqr == 1)
@@ -1034,25 +1034,25 @@ static void preview_support()
     if (nfollow) draw_follows(cx, fy);
     /* the big UI's letters leave no room for the caption under the accounts */
     if (!nfollow || !FOS_BIG(0, 1))
-        fos_text_cfit(cv, &fos_font_xs, cx, PV_Y + PV_H - 14, T("SUPPORT"), C_TEXT3, OPAQUE, 48, FOS_BIG(FOS_W, PV_W - 16));
+        fos_text_cfit(cv, &fos_font_xs, cx, PV_Y + PV_H - 14, T("SUPPORT"), C_TEXT3, OPAQUE, 48, PV_W - 16);
 }
 
 static void preview_about()
 {
     int cx = PV_X + PV_W / 2;
-    fos_text_cfit(cv, &fos_font_xs, cx, PV_Y + PV_H - 14, T("ABOUT"), C_TEXT3, OPAQUE, 48, FOS_BIG(FOS_W, PV_W - 16));
+    fos_text_cfit(cv, &fos_font_xs, cx, PV_Y + PV_H - 14, T("ABOUT"), C_TEXT3, OPAQUE, 48, PV_W - 16);
     ui_aperture(cx, PV_Y + 56, 40, 1700, 5000);
     fos_text_c(cv, &fos_font_lg, cx, PV_Y + 132, FOS_NAME, C_TEXT, OPAQUE, 64);
     char m[48];
     snprintf(m, sizeof(m), T("Film OS for the %s"), fos_port_model());
-    fos_text_cfit(cv, &fos_font_sm, cx, PV_Y + 156, m, C_TEXT2, OPAQUE, 0, FOS_BIG(FOS_W, PV_W - 16));
+    fos_text_cfit(cv, &fos_font_sm, cx, PV_Y + 156, m, C_TEXT2, OPAQUE, 0, PV_W - 16);
     /* who made it, then what it stands on */
-    fos_text_cfit(cv, &fos_font_xs, cx, PV_Y + 186, FOS_NAME " BY HNGSERIES", C_TEXT2, OPAQUE, 24, FOS_BIG(FOS_W, PV_W - 16));
+    fos_text_cfit(cv, &fos_font_xs, cx, PV_Y + 186, FOS_NAME " BY HNGSERIES", C_TEXT2, OPAQUE, 24, PV_W - 16);
     char b[48];
     snprintf(b, sizeof(b), T("VERSION %s " T_DOT " %s"), fos_port_version(), __DATE__);
-    fos_text_cfit(cv, &fos_font_xs, cx, PV_Y + 204, b, C_TEXT3, OPAQUE, 24, FOS_BIG(FOS_W, PV_W - 16));
-    fos_text_cfit(cv, &fos_font_xs, cx, PV_Y + 222, "MAGIC LANTERN INSIDE", C_TEXT3, OPAQUE, 24, FOS_BIG(FOS_W, PV_W - 16));
-    fos_text_cfit(cv, &fos_font_xs, cx, PV_Y + 240, "BARLOW TYPEFACE " T_DOT " SIL OFL", C_TEXT3, OPAQUE, 24, FOS_BIG(FOS_W, PV_W - 16));
+    fos_text_cfit(cv, &fos_font_xs, cx, PV_Y + 204, b, C_TEXT3, OPAQUE, 24, PV_W - 16);
+    fos_text_cfit(cv, &fos_font_xs, cx, PV_Y + 222, "MAGIC LANTERN INSIDE", C_TEXT3, OPAQUE, 24, PV_W - 16);
+    fos_text_cfit(cv, &fos_font_xs, cx, PV_Y + 240, "BARLOW TYPEFACE " T_DOT " SIL OFL", C_TEXT3, OPAQUE, 24, PV_W - 16);
 }
 
 /* an on / off switch; k = 0..1 where the knob is */
@@ -1194,7 +1194,7 @@ void page_draw()
         /* help for the selected row, fading in */
         float a = clampf(help_fade / 260.0f, 0, 1);
         if (!ui_toast_up())
-            fos_text_fit(cv, &fos_font_sm, P_X + 22, HINTS_Y - 14, T(items[page_sel].help), C_TEXT3, (int) (ease_out(a) * 256), 0, FOS_BIG(FOS_W, FOS_W - P_X - 22 - 16));
+            fos_text_fit(cv, &fos_font_sm, P_X + 22, HINTS_Y - 14, T(items[page_sel].help), C_TEXT3, (int) (ease_out(a) * 256), 0, FOS_W - P_X - 22 - 16);
     }
     if (!(what & D_LIST)) return;
     fos_clip(cv, 0, P_LIST_Y - 2, PV_X - 4, P_LIST_Y + P_ROWS * P_ROW_H + 2);

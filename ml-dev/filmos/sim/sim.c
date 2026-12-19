@@ -59,9 +59,35 @@ static uint32_t cur_pal[256];
 static uint8_t overdrawn_row[FOS_H];
 static int overdraw_wait, overdraw_n, overdraw_missed, overdraw_shown;
 
+/* FOS_TEXT_TRACE=file: every line of text drawn, and where each frame ends, for fitcheck.py */
+static FILE *trace_file;
+
+static void text_traced(const struct fos_font *f, int x, int y, int w, const uint8_t *px, const int *room, const char *s,
+                        int full, int maxw)
+{
+    /* the pictures drawn in, numbered as they come: the same numbers in every run */
+    static const uint8_t *pics[64];
+    static int npics;
+    int pic = 0;
+    while (pic < npics && pics[pic] != px) pic++;
+    if (pic == npics && npics < 64) pics[npics++] = px;
+    if (!f)             /* a panel */
+    {
+        fprintf(trace_file, "P %d %d %d %d %d\n", x, y, w, full, pic);
+        return;
+    }
+    static const struct fos_font *const fonts[] = { &fos_font_xs, &fos_font_sm, &fos_font_md, &fos_font_mdb, &fos_font_lg, &fos_font_xl };
+    static const char *const names[] = { "xs", "sm", "md", "mdb", "lg", "xl" };
+    const char *name = "-";
+    for (int i = 0; i < 6; i++) if (f == fonts[i]) name = names[i];
+    fprintf(trace_file, "T %s %d %d %d %d %d %d %d %d %d %d %d %d %d|%s\n", name, x, y, w, f->ascent, f->descent,
+            room[0], room[1], room[2], room[3], full, maxw, pic, (int) strlen(s), s);
+}
+
 static void dump()
 {
     char path[512];
+    if (trace_file) fprintf(trace_file, "F %d\n", frame_no);
     /* a frame that shows a scribble still there (FOS_OVERDRAW) */
     for (int y = 0; y < FOS_H; y++) if (overdrawn_row[y]) { overdraw_shown++; break; }
     if (!strcmp(outdir, "-")) { frame_no++; last_dump = now_ms; return; }   /* measuring only */
@@ -354,6 +380,7 @@ int main(int argc, char **argv)
         {
             struct ev tmp = evs[j]; evs[j] = evs[j - 1]; evs[j - 1] = tmp;
         }
+    if (getenv("FOS_TEXT_TRACE") && (trace_file = fopen(getenv("FOS_TEXT_TRACE"), "w")) != 0) fos_text_trace = text_traced;
     fos_ui_init();
     sim_fonts();
     /* FOS_LANG=th: Settings > Language as set to Thai (a code of fos_lang.h); the files are on the card */
