@@ -1167,6 +1167,7 @@ int fos_text_w(const struct fos_font *f, const char *s, int track)
 {
     int pen = 0, prev = -1, ch;
     struct tglyph g;
+    if (track && text_rtl && has_rtl(s)) track = 0;     /* letters that join are never spaced out (text_seen) */
     while ((ch = next_ch(&s)) != 0)
     {
         if (!glyph_get(f, ch, &g)) continue;
@@ -1185,7 +1186,10 @@ static __attribute__((noinline)) int text_seen(struct fos_canvas *cv, const stru
 {
     char seen[RTL_BYTES];
     rtl_visual(s, seen);
-    return text_run(cv, f, x, y, seen, c, alpha, track);
+    /* no tracking: a script whose letters join reads wrong spaced out, the letters that do not
+     * join the next most of all */
+    (void) track;
+    return text_run(cv, f, x, y, seen, c, alpha, 0);
 }
 
 int fos_text(struct fos_canvas *cv, const struct fos_font *f, int x, int y, const char *s, fcol c, int alpha, int track)
@@ -1292,7 +1296,8 @@ static __attribute__((noinline)) int map_seen(uint8_t *px, int pitch, int w, int
 {
     char seen[RTL_BYTES];
     rtl_visual(s, seen);
-    return map_run(px, pitch, w, h, f, x, y, seen, map, track);
+    (void) track;                       /* as text_seen */
+    return map_run(px, pitch, w, h, f, x, y, seen, map, 0);
 }
 
 int fos_text_map(uint8_t *px, int pitch, int w, int h, const struct fos_font *f, int x, int y,
