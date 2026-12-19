@@ -267,9 +267,18 @@ static const char *key_name(const char *key)
 
 int ui_keycap(int x, int base, const char *key)
 {
-    /* arrows are drawn ("<>", "^v", or "<" alone), words are written */
+    /* arrows are drawn ("<>", "^v", or "<" alone), words are written; "_v" is DOWN held: the word and the arrow */
     int w;
     key = key_name(key);
+    if (key[0] == '_')
+    {
+        int tw = fos_text_w(&fos_font_xs, "HOLD", 16);
+        w = tw + 31;
+        fos_rrect_line(cv, x, base - 15, w, 20, 6, 1, FC(RAMP_GRAY, 90), OPAQUE);
+        fos_text(cv, &fos_font_xs, x + 7, base - 1, "HOLD", C_TEXT2, OPAQUE, 16);
+        fos_tri(cv, x + tw + 19, base - 5, 7, 1, C_TEXT2, OPAQUE);
+        return w;
+    }
     if (key[0] == '<' || key[0] == '^')
     {
         w = key[1] ? 34 : 22;
@@ -287,6 +296,7 @@ int ui_keycap(int x, int base, const char *key)
 
 static int keycap_w(const char *key)
 {
+    if (key[0] == '_') return fos_text_w(&fos_font_xs, "HOLD", 16) + 31;
     return key[0] == '<' || key[0] == '^' ? (key[1] ? 34 : 22) : fos_text_w(&fos_font_xs, key_name(key), 16) + 14;
 }
 
@@ -846,6 +856,7 @@ void fos_ui_run(int open)
             if (k & FK_RELEASE)
             {
                 if ((k & 0xFF) == held_key) held_key = 0;
+                if (screen == SCR_SHELF && !leaving && enter_t >= ENTER_LEN) shelf_released(k & 0xFF);
                 continue;
             }
             if (is_repeating(k)) { held_key = k; held_since = now; held_last = now; }

@@ -67,6 +67,10 @@ static int exp_sel;
 static struct spring exp_roll;      /* the exposures chip rolls to the new number */
 static int exp_prev;
 static int nudge;                   /* bump at either end */
+int fos_star_hold = FOS_STAR_HOLD;  /* the star is DOWN held (fos_ui.h) */
+static int down_held, down_at;      /* then: DOWN is 1 down and waiting, 2 held and starred; down since (ms) */
+#define STAR_HOLD_MS 400            /* held this long it is the star: the film OS's first repeat of a held key
+                                       comes just after (fos_ui_run, 420 ms) */
 
 /* rewind-and-load question */
 static int asking;
@@ -598,6 +602,7 @@ void shelf_enter(int arg)
     /* arriving from elsewhere: the shelf glides in from one film over */
     if (arg == 0) pos.x = target - 0.6f;
     nudge = 0;
+    down_held = 0;
     asking = 0;
     sheet.x = 0; sheet.v = 0;
     loading = 0;
@@ -812,8 +817,9 @@ static void sample_draw()
 
 /* ---------------------------------------------------------------- keys */
 
-/* TRASH: the film in the middle starred, or its star taken off. Unstarred on the starred shelf, it
- * leaves it, and the next one comes to the middle; the last one gone, the shelf is the film's own */
+/* TRASH, or DOWN held on a camera with no trash button (fos_star_hold): the film in the middle
+ * starred, or its star taken off. Unstarred on the starred shelf, it leaves it, and the next one comes
+ * to the middle; the last one gone, the shelf is the film's own */
 static void star_key()
 {
     int film = list[target], r = fos_fav_toggle(film);
@@ -847,6 +853,42 @@ static void star_key()
     ui_clobbered = 1;
 }
 
+/* the next shelf up or down (skipping empty ones), at the film last chosen there */
+static void next_shelf(int dir)
+{
+    int from = group, g = group, at = 0;
+    group_at[group] = target;
+    while (shelf_order[at] != group) at++;
+    do
+    {
+        at = (at + dir + NSHELVES) % NSHELVES;
+        g = shelf_order[at];
+        shelf_list(g, -1);
+    }
+    while (!nlist && g != from);
+    target = fos_clamp(group_at[g], 0, nlist - 1);
+    pos.x = target; pos.v = 0;
+    drop.x = 1; drop.v = 0;
+    drop_dir = dir;
+    /* no label is painted here: the canisters drop in out of the dark, the middle one
+     * first, and each is painted in the frame that first shows it (draw_canisters).
+     * Painting the seven of them before the first frame held the shelf's change back */
+    bake();
+    ui_clobbered = 1;
+}
+
+/* a press of the rear dial ended. Where the star is DOWN held, DOWN let go before its first repeat
+ * was a press: the next shelf, which waited for this to know */
+void shelf_released(int k)
+{
+    if (k != FK_DOWN || !down_held) return;
+    int pressed = down_held == 1;
+    down_held = 0;
+    if (!pressed || loading || sm_state != SM_OFF || asking) return;
+    next_shelf(1);
+    shelf_damage();
+}
+
 void shelf_key(int k)
 {
     if (loading) return;
@@ -875,30 +917,21 @@ void shelf_key(int k)
         case FK_RIGHT: case FK_WHEEL_R:
             if (target < nlist - 1) target++; else nudge = 1;
             break;
-        case FK_UP: case FK_DOWN: case FK_DIAL_L: case FK_DIAL_R:
-        {
-            /* the next shelf (skipping empty ones), at the film last chosen there */
-            int dir = k == FK_DOWN || k == FK_DIAL_R ? 1 : -1, from = group, g = group, at = 0;
-            group_at[group] = target;
-            while (shelf_order[at] != group) at++;
-            do
+        case FK_DOWN:
+            if (fos_star_hold)
             {
-                at = (at + dir + NSHELVES) % NSHELVES;
-                g = shelf_order[at];
-                shelf_list(g, -1);
+                /* the press waits to know which it is (shelf_released); still down at its first
+                 * repeat it is the star, and the repeats after that are of the same hold. A hold
+                 * whose release never came is given up on, as fos_ui_run gives up repeating it */
+                if (down_held && ui_now - down_at > 3000) down_held = 0;
+                if (!down_held) { down_held = 1; down_at = ui_now; }
+                else if (down_held == 1 && ui_now - down_at >= STAR_HOLD_MS) { down_held = 2; star_key(); }
+                break;
             }
-            while (!nlist && g != from);
-            target = fos_clamp(group_at[g], 0, nlist - 1);
-            pos.x = target; pos.v = 0;
-            drop.x = 1; drop.v = 0;
-            drop_dir = dir;
-            /* no label is painted here: the canisters drop in out of the dark, the middle one
-             * first, and each is painted in the frame that first shows it (draw_canisters).
-             * Painting the seven of them before the first frame held the shelf's change back */
-            bake();
-            ui_clobbered = 1;
+            /* fall through */
+        case FK_UP: case FK_DIAL_L: case FK_DIAL_R:
+            next_shelf(k == FK_DOWN || k == FK_DIAL_R ? 1 : -1);
             break;
-        }
         case FK_INFO:
             exp_prev = exp_sel;
             exp_sel = (exp_sel + (k == FK_UP ? FOS_NEXP - 1 : 1)) % FOS_NEXP;
@@ -1141,7 +1174,7 @@ static void draw_static(int alpha)
     /* seven don't fit the row: with the samples, MENU's Back goes (MENU goes back on every screen) */
     struct hint h[] = { { "<>", "Film" }, { "^v", "Shelf" }, { FOS_KEY_INFO, "Exposures" },
                         { "SET", roll_in_progress() ? (ui_realistic() ? "Rewind & load" : "Finish & load") : "Load" },
-                        { FOS_KEY_TRASH, "Star" }, { "MENU", "Back" } };
+                        { fos_star_hold ? "_v" : FOS_KEY_TRASH, "Star" }, { "MENU", "Back" } };
     if (has_samples) h[5] = (struct hint) { "PLAY", "Sample" };
     if (alpha >= OPAQUE) ui_hints(h, 6);
     /* the shelves, this one lit; the starred films' and the last loaded only once there are some */

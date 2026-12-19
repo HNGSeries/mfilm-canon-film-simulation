@@ -525,6 +525,22 @@ if grep -qF "favorites 0x0 0x0" "$fav" && grep -qF "action 0 (1, " "$fav"; then
 else
     echo "FAIL  Favorites: the last star taken off left the shelf wrong"; fail=1
 fi
+# A camera with no trash button (the EOS M: fos_star_hold).  DOWN held stars the film and the shelf
+# stays; DOWN pressed is the next shelf once the button is let go, so the film starred there next is
+# another one; held on the first again its star comes off.  And where the star is TRASH, DOWN held
+# stars nothing.
+FOS_STAR_HOLD=1 FOS_CARD=out/cardp/ FOS_RECENT=0x0a0603 "$sim" scenes/favorites_hold.txt - > "$fav" 2>&1
+if [ "$(grep -oE 'favorites 0x[0-9a-f]+ 0x[0-9a-f]+' "$fav" | tr '\n' ' ')" = "favorites 0x1 0x0 favorites 0x601 0x0 favorites 0x6 0x0 " ]; then
+    echo "ok    Favorites: with no trash button, DOWN held stars and DOWN pressed is the next shelf"
+else
+    echo "FAIL  Favorites: DOWN held did not star as it should"; cat "$fav" | grep favorites; fail=1
+fi
+FOS_CARD=out/cardp/ FOS_RECENT=0x0a0603 "$sim" scenes/favorites_hold.txt - > "$fav" 2>&1
+if ! grep -qF "favorites" "$fav"; then
+    echo "ok    Favorites: with a trash button, DOWN held stars nothing"
+else
+    echo "FAIL  Favorites: DOWN held starred a film on a camera with a trash button"; fail=1
+fi
 rm -f "$fav"
 
 # Manual lens: SET steps the f-stop up and goes round past f/22, the Aperture to the Widest aperture,

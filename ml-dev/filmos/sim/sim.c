@@ -280,6 +280,8 @@ int main(int argc, char **argv)
     /* FOS_FAV=0x0603: the starred films, the first in the low byte, each film + 1 (the fifth: FOS_FAV2) */
     if (getenv("FOS_FAV")) settings[FS_FAV] = (int) strtol(getenv("FOS_FAV"), 0, 0);
     if (getenv("FOS_FAV2")) settings[FS_FAV2] = (int) strtol(getenv("FOS_FAV2"), 0, 0);
+    /* FOS_STAR_HOLD=1: the shelf as a camera with no trash button has it (the EOS M): DOWN held stars */
+    if (getenv("FOS_STAR_HOLD")) fos_star_hold = atoi(getenv("FOS_STAR_HOLD"));
     if (getenv("FOS_HUD_STYLE")) settings[FS_HUD_STYLE] = atoi(getenv("FOS_HUD_STYLE"));
     if (getenv("FOS_SIZE")) settings[FS_SIZE] = atoi(getenv("FOS_SIZE"));
     if (getenv("FOS_STAMP")) settings[FS_STAMP] = atoi(getenv("FOS_STAMP"));
@@ -313,6 +315,7 @@ int main(int argc, char **argv)
         if (sscanf(line, "%d %63s", &t, b) == 2)
         {
             if (!strcmp(b, "end")) { end_t = t; continue; }
+            if (!strcmp(b, "hold")) { hold = 1; continue; }     /* the next key is held (below) */
             /* "<ms> roll <film> <shot> <exposures>": the camera's roll changes here, outside the film
              * OS, which goes on holding the copy it took when it opened */
             int rf, rs, re2;
@@ -332,7 +335,6 @@ int main(int argc, char **argv)
             }
             hold = 0;
         }
-        else if (sscanf(line, "%d hold", &t) == 1) hold = 1;
     }
     fclose(f);
     for (int i = 1; i < nev; i++)

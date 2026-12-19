@@ -105,6 +105,17 @@ int fos_fonts_ready();
 #define FOS_KEY_INFO  "INFO"
 #define FOS_KEY_TRASH "TRASH"
 #endif
+/* The EOS M and M2 have no trash button. Magic Lantern makes its TRASH of DOWN held half a second,
+ * but only on Canon's shooting screen (that is what opens home there); with the film OS up DOWN is
+ * ours, and on the shelf it is the next shelf, so no button starred a film on them (the EOS M,
+ * 2026-12-19). There the shelf's star is DOWN held (fos_star_hold, fos_shelf.c), named "_v" to
+ * ui_keycap: HOLD and the arrow. */
+#if (defined(CONFIG_EOSM) || defined(CONFIG_EOSM2)) && !defined(FOS_STAR_HOLD)
+#define FOS_STAR_HOLD 1
+#endif
+#ifndef FOS_STAR_HOLD
+#define FOS_STAR_HOLD 0
+#endif
 
 /* xs, sm and mdb as they are drawn without the big UI: for what is a picture
  * rather than something to read (a dial's scale, a viewfinder in miniature) */
