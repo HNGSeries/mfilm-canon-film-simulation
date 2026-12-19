@@ -1230,7 +1230,12 @@ void fos_port_close(void *f)
     read_bytes = read_ms = read_calls = 0;
 }
 
-#ifdef FEATURE_FILMOS_CORE
+/* FOS_TRY_LJDEC: off in every build.  The first camera test of this (EOS M 2.0.2, 2026-12-19) stopped
+ * the darkroom at the first frame: the log ends at the frame's "dev: ... raw" line with none of the
+ * lines below, the film OS no longer answered its keys, and the camera had to be switched off.  So one
+ * of the steps before the first line never came back; each now says so before it starts, for a build
+ * made on purpose to find which.  No build registers it until that is known and put right. */
+#if defined(FEATURE_FILMOS_CORE) && defined(FOS_TRY_LJDEC)
 /* Canon's own lossless JPEG decoder, a test of M-Film Core on the EOS M 2.0.2: the engine that wrote
  * the CR2 can read it back, which ML's mlv_play and pic_view already do for lossless MLV and DNG
  * frames (modules/silent/lossless.c, the addresses there).  The darkroom asks for it on the first two
@@ -1295,8 +1300,10 @@ static int ljdec_decode(const char *path, int off, int len, int w, int h, int bp
     int out_size = bpp == 16 ? w * h * 2 : w * h * 14 / 8;
     int src_srm = 0;
     int t0 = get_ms_clock();
+    dbg("ljpeg: asking for a %d KB block for the RAW strip", len / 1024);
     struct memSuite *src = ljdec_block(len, &src_srm);
     if (!src) { dbg("ljpeg: no %d KB block for the RAW strip", len / 1024); return -1; }
+    dbg("ljpeg: got it (%s); asking for a %d KB block for the decoded frame", src_srm ? "a RAW buffer" : "shoot memory", out_size / 1024);
     struct memSuite *dst = ljdec_block(out_size, &ljdec_dst_srm);
     if (!dst)
     {
@@ -1307,6 +1314,7 @@ static int ljdec_decode(const char *path, int off, int len, int w, int h, int bp
     void *in = GetMemoryAddressOfMemoryChunk(GetFirstChunkFromSuite(src));
     void *out = GetMemoryAddressOfMemoryChunk(GetFirstChunkFromSuite(dst));
     int got = -1;
+    dbg("ljpeg: got it (%s); reading the strip to %x, the frame goes to %x", ljdec_dst_srm ? "a RAW buffer" : "shoot memory", in, out);
     FILE *f = FIO_OpenFile(path, O_RDONLY | O_SYNC);
     if (f)
     {
@@ -1329,8 +1337,11 @@ static int ljdec_decode(const char *path, int off, int len, int w, int h, int bp
     a.x_1 = w;
     a.ysize_raw = h;
     int ctx = 0;
+    dbg("ljpeg: read; setting Canon's decoder up");
     ljdec_setup(&a, ljdec_read, ljdec_done, &ctx, &ctx);
+    dbg("ljpeg: set up; starting it");
     ljdec_start(src);
+    dbg("ljpeg: started; waiting for it");
     if (take_semaphore(ljdec_sem, 10000) != 0)
     {
         /* still running, or never started: its memory may still be written, so it is not given back */
@@ -2467,7 +2478,7 @@ static void load_films()
 #endif
     }
     fio_free(raw);
-#ifdef FEATURE_FILMOS_CORE
+#if defined(FEATURE_FILMOS_CORE) && defined(FOS_TRY_LJDEC)
     fos_dev_hwdec(&ljdec);              /* Canon's decoder, tried on the first two frames developed */
 #endif
     dbg("films: %d (%d bytes, %s)", fos_nfilms, size, blob ? "loaded" : "not usable");
