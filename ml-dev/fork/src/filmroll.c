@@ -2607,6 +2607,20 @@ static void iso_lock_step()
 #endif
 }
 
+/* Canon's AF method (FlexiZone - Single, - Multi, Face+Tracking on the EOS M), as it stands and
+ * whenever it changes, in the log. Magic Lantern follows it (lv_af_system, propvalues.c) and nothing
+ * in it sets it; which number is which on a given camera is not written down anywhere. A Focus area
+ * item in Settings would have to ask Canon for one of them, and must only ever ask for a number
+ * this log has shown that camera to give. Only read here. */
+static void af_method_log()
+{
+    static int was = -1000;
+    int now = lv_af_system;
+    if (now == was) return;
+    was = now;
+    dbg("af: Canon's AF method is %d", now);
+}
+
 /* Everything runs from one task that waits for ML to finish booting, so
  * nothing touches Canon's GUI state before it exists: start screen first,
  * then frame logging and the HUD. */
@@ -2647,6 +2661,7 @@ static void filmroll_task()
             expsim_step();
             flash_step();
             iso_lock_step();
+            af_method_log();
         }
 #if !FOS_LV_ONLY
         else if (plate_overdrawn())
