@@ -446,6 +446,13 @@ struct fos_dev
 
     /* where the time goes, for the log */
     int ms[ST_COUNT], t_mark, t_stage;
+
+    /* Canon's own decoder, tried on a frame (hw_try): the bits it was asked for, 0 if it wasn't, and
+     * what its samples came to against ours, read in its memory order and in the picture's */
+    int hw_bpp, hw_read_ms, hw_dec_ms, strip_off, strip_end;
+    int file_at;                        /* where the card's file stands, -1 if not known (refill) */
+    long hw_n, hw_lin, hw_lin2, hw_ras, hw_ras2;
+    int hw_sw[4], hw_l[4], hw_r[4];
 };
 
 /* Which raw rows are red-green: LibRaw has every Canon here RGGB from the
@@ -538,8 +545,11 @@ static int fail_mem(struct fos_dev *d, int size)
 
 static int read_at(struct fos_dev *d, unsigned offset, void *buf, int size)
 {
+    d->file_at = -1;
     if (offset > FILE_MAX || fos_port_seek(d->f, (int) offset) < 0) return 0;
-    return fos_port_read(d->f, buf, size) == size;
+    int got = fos_port_read(d->f, buf, size);
+    if (got == size) d->file_at = (int) offset + got;
+    return got == size;
 }
 
 
@@ -567,8 +577,8 @@ static unsigned tiff_tag(struct fos_dev *d, unsigned ifd, int tag, unsigned *cou
 static int parse_tiff(struct fos_dev *d)
 {
     uint8_t h[16];
-    if (!read_at(d, 0, h, 16)) return fail(d, "can't read the file");
-    if (h[0] != 'I' || h[1] != 'I' || h[8] != 'C' || h[9] != 'R') return fail(d, "not a CR2 file");
+    if (!read_at(d, 0, h, 16)) return fail(d, /* i18n: xs */ N_("can't read the file"));
+    if (h[0] != 'I' || h[1] != 'I' || h[8] != 'C' || h[9] != 'R') return fail(d, /* i18n: xs */ N_("not a CR2 file"));
     unsigned ifd0 = u32le(h + 4), raw_ifd = u32le(h + 12);
     unsigned o = tiff_tag(d, ifd0, 0x0112, 0);
     d->orient = o >= 1 && o <= 8 ? (int) o : 1;
@@ -630,12 +640,13 @@ static int parse_tiff(struct fos_dev *d)
     }
 
     unsigned off = tiff_tag(d, raw_ifd, 0x0111, 0);
-    if (!off) return fail(d, "no RAW in this file");
-    if (off > FILE_MAX) return fail(d, "can't read the RAW");
+    if (!off) return fail(d, /* i18n: xs */ N_("no RAW in this file"));
+    if (off > FILE_MAX) return fail(d, /* i18n: xs */ N_("can't read the RAW"));
     d->file_pos = (int) off;
     /* its length; none, or more than the file can hold: up to the file's end */
     unsigned len = tiff_tag(d, raw_ifd, 0x0117, 0);
     d->file_end = (int) (len && len <= FILE_MAX - off ? off + len : FILE_MAX);
+    d->strip_off = d->file_pos; d->strip_end = d->file_end;      /* the JPEG whole, from its SOI */
     d->slices[0] = 0;
     unsigned sl = tiff_tag(d, raw_ifd, 0xC640, &cnt);
     if (sl && cnt == 3)
@@ -711,7 +722,7 @@ static int parse_ljpeg(struct fos_dev *d)
 static int parse_ljpeg_in(struct fos_dev *d, uint8_t *hdr, int size)
 {
     int n = d->file_end - d->file_pos < size ? d->file_end - d->file_pos : size;
-    if (n < 64 || !read_at(d, d->file_pos, hdr, n)) return fail(d, "can't read the RAW");
+    if (n < 64 || !read_at(d, d->file_pos, hdr, n)) return fail(d, /* i18n: xs */ N_("can't read the RAW"));
     if (hdr[0] != 0xFF || hdr[1] != 0xD8) return fail(d, "the RAW is not a lossless JPEG");
     int p = 2, have_sof = 0, ntab = 0, defined = 0;
     while (p + 4 <= n)
@@ -731,7 +742,7 @@ static int parse_ljpeg_in(struct fos_dev *d, uint8_t *hdr, int size)
             d->high = s[1] << 8 | s[2];
             d->wide = s[3] << 8 | s[4];
             d->clrs = s[5];
-            if (((s[7] >> 4) * (s[7] & 15) - 1) & 3) return fail(d, "sRAW / mRAW: shoot full RAW");
+            if (((s[7] >> 4) * (s[7] & 15) - 1) & 3) return fail(d, /* i18n: xs */ N_("sRAW / mRAW: shoot full RAW"));
             have_sof = 1;
         }
         else if (tag == 0xC4)
@@ -794,8 +805,17 @@ static int refill(struct fos_dev *d, const uint8_t *bp, int keep)
     memmove(d->buf, bp, keep);
     int n = d->file_end - d->file_pos;
     if (n > CHUNK) n = CHUNK;
-    if (n > 0 && fos_port_seek(d->f, d->file_pos) >= 0 && (n = fos_port_read(d->f, d->buf + keep, n)) > 0)
+    /* the card is asked to move only when the file is not already there: the RAW is read end to end,
+     * so the seek before every chunk was one it did not need.  On the EOS M these reads ran at 1.7 MB
+     * a second against 4.8 for a print read straight through (FILMROLL.LOG, 2026-12-19); the seek is
+     * the suspect, not yet measured apart */
+    int want = n;
+    if (n > 0 && (d->file_pos == d->file_at || fos_port_seek(d->f, d->file_pos) >= 0)
+        && (n = fos_port_read(d->f, d->buf + keep, n)) > 0)
+    {
         d->file_pos += n;
+        d->file_at = n == want ? d->file_pos : -1;
+    }
     else
     {
         d->file_pos = d->file_end;
@@ -1572,6 +1592,62 @@ static __attribute__((noinline)) void scatter(struct fos_dev *d, const uint16_t 
     d->black_sum = black_sum; d->black_n = black_n;
 }
 
+/* Canon's lossless JPEG decoder, where a port has one (M-Film Core's EOS M, a test; fos_dev_hwdec).
+ * The darkroom tries it on the first two frames it develops after the camera
+ * starts (14 bits, then 16), compares what it wrote with this decode one sample in sixteen, and logs
+ * the answer; the print is made from this decode all the same. */
+static const struct fos_hwdec *hwdec;   /* none, unless the port says it has one */
+void fos_dev_hwdec(const struct fos_hwdec *h) { hwdec = h; }
+
+static int hw_tries;                    /* frames it was tried on since the camera started */
+
+static void hw_try(struct fos_dev *d)
+{
+    if (!hwdec || hw_tries >= 2) return;
+    int bpp = hw_tries++ ? 16 : 14;
+    if (hwdec->decode(d->cr2, d->strip_off, d->strip_end - d->strip_off, d->raw_w, d->raw_h, bpp,
+                       &d->hw_read_ms, &d->hw_dec_ms) == 0)
+        d->hw_bpp = bpp;
+}
+
+/* the picture's own place of sample j of the JPEG: Canon's slices, each the full height, side by side */
+static long hw_raster(const struct fos_dev *d, long j)
+{
+    if (!d->slices[0]) return j;
+    long a = (long) d->slices[1] * d->raw_h;
+    int x0, sw;
+    if (j < a * d->slices[0]) { int s = (int) (j / a); x0 = s * d->slices[1]; sw = d->slices[1]; j -= a * s; }
+    else { x0 = d->slices[0] * d->slices[1]; sw = d->slices[2]; j -= a * d->slices[0]; }
+    return (j / sw) * d->raw_w + x0 + j % sw;
+}
+
+static __attribute__((noinline)) void hw_check(struct fos_dev *d, const uint16_t *s, int k)
+{
+    for (long j = (d->done + 15) & ~15L; j < d->done + k; j += 16)
+    {
+        int sw = s[j - d->done];
+        int l = hwdec->px((int) j), r = hwdec->px((int) hw_raster(d, j));
+        if (d->hw_n < 4) { d->hw_sw[d->hw_n] = sw; d->hw_l[d->hw_n] = l; d->hw_r[d->hw_n] = r; }
+        d->hw_n++;
+        d->hw_lin += l == sw; d->hw_lin2 += l == sw << 2;
+        d->hw_ras += r == sw; d->hw_ras2 += r == sw << 2;
+    }
+}
+
+static void hw_end(struct fos_dev *d)
+{
+    if (!d->hw_bpp) return;
+    char msg[300];
+    snprintf(msg, sizeof(msg), "dev: Canon's decoder at %d bits: read %d ms, decode %d ms; of %ld samples the same: "
+             "%ld in its order, %ld x4, %ld in the picture's, %ld x4 (ours %d %d %d %d; its %d %d %d %d; picture's %d %d %d %d)",
+             d->hw_bpp, d->hw_read_ms, d->hw_dec_ms, d->hw_n, d->hw_lin, d->hw_lin2, d->hw_ras, d->hw_ras2,
+             d->hw_sw[0], d->hw_sw[1], d->hw_sw[2], d->hw_sw[3], d->hw_l[0], d->hw_l[1], d->hw_l[2], d->hw_l[3],
+             d->hw_r[0], d->hw_r[1], d->hw_r[2], d->hw_r[3]);
+    fos_port_log(msg);
+    hwdec->release();
+    d->hw_bpp = 0;
+}
+
 /* decode about n samples straight into the print's sums */
 static void decode(struct fos_dev *d, long n)
 {
@@ -1587,6 +1663,7 @@ static void decode(struct fos_dev *d, long n)
         if (k > UNPACK) k = UNPACK;
         if (k > d->total - d->done) k = (int) (d->total - d->done);
         unpack(d, s, k);
+        if (d->hw_bpp) hw_check(d, s, k);
         scatter(d, s, k);
         /* the last of each component, for the next ones' prediction */
         memmove(s - d->clrs, s + k - d->clrs, d->clrs * 2);
@@ -2033,6 +2110,7 @@ void fos_dev_free(struct fos_dev *d)
 {
     plate_drop();
     if (!d) return;
+    if (d->hw_bpp) hwdec->release();
     if (d->f) fos_port_close(d->f);
     fos_port_free(d->buf); fos_port_free(d->rowoff); fos_port_free(d->seg_of);
     fos_port_free(d->seg_x0); fos_port_free(d->seg_off); fos_port_free(d->seg_desc); fos_port_free(d->desc_off); fos_port_free(d->seg_piece);
@@ -2680,6 +2758,7 @@ FOS_INLINE int16_t plate_store(int sum)
 #endif
     return (int16_t) plate_cell(sum);
 }
+#ifdef FOS_DEV_TEST     /* the cell-by-cell build: graintest's reference for plate_fast */
 /* a draw at the plate's own coordinates, the folded one where it would fall off the plate.  One
  * arithmetic for the camera and the simulator both, so a check measures what the camera does */
 FOS_INLINE int plate_draw(unsigned seed, int x, int y, int f, int w, int h, int wrap)
@@ -2720,14 +2799,79 @@ static int plate_px(unsigned seed, int i, int j, int f, int w, int h, int wrap,
     return v >> 8;
 }
 
+#endif
+
+/* The plate's sums made in two passes: a row of draws, blended along the row once per column, and
+ * then seven of those rows blended down each column.  plate_px makes every cell from its own 49
+ * draws; this makes it from one draw and fourteen taps, the same integers in the same order, so the
+ * plate holds the same values to the bit (graintest and the prints check that).  The draws are folded
+ * at the plate's edges for every cell, which for a cell away from the edges is no fold at all, so the
+ * middle and the edges come out of one loop.  It wants seven rows of sums, about 50 KB at a Medium
+ * print's width; without them the plate is built the slow way (#188). */
+FOS_INLINE int plate_hsum(const int16_t *d, int q3, int q2, int q1, int q0)
+{
+    int v = q3 * d[0];
+    if (q2) v += q2 * (d[-1] + d[1]);
+    if (q1) v += q1 * (d[-2] + d[2]);
+    if (q0) v += q0 * (d[-3] + d[3]);
+    return v >> 8;
+}
+
+static __attribute__((noinline)) void plate_fast(int16_t *out, int32_t *ring, unsigned seed, int nf,
+                                                 int w, int h, int q3, int q2, int q1, int q0)
+{
+    int16_t *dr = (int16_t *) (ring + 7 * w);
+    for (int f = 0; f < nf; f++)
+    {
+        /* row r of sums, r from -6: the blend along the row about column x, x from -3, in slot x + 3 */
+        for (int r = -6; r < h; r++)
+        {
+            int yf = fold_y(r, h);
+            for (int c = -6; c < w; c++) dr[c + 6] = (int16_t) draw(seed, fold_x(c, w), yf, f);
+            int32_t *hr = ring + ((r + 6) % 7) * w;
+            for (int i = 0; i < w; i++) hr[i] = plate_hsum(dr + i + 3, q3, q2, q1, q0);
+            if (r < 0) continue;
+            /* plate row j = r is centred on row r - 3 and reads rows r - 6 .. r */
+            const int32_t *h0 = ring + ((r + 3) % 7) * w;
+            const int32_t *m1 = ring + ((r + 2) % 7) * w, *p1 = ring + ((r + 4) % 7) * w;
+            const int32_t *m2 = ring + ((r + 1) % 7) * w, *p2 = ring + ((r + 5) % 7) * w;
+            const int32_t *m3 = ring + ((r + 0) % 7) * w, *p3 = ring + ((r + 6) % 7) * w;
+            int16_t *o = out + ((size_t) f * h + r) * w;
+            for (int i = 0; i < w; i++)
+            {
+                int v = q3 * h0[i];
+                if (q2) v += q2 * (m1[i] + p1[i]);
+                if (q1) v += q1 * (m2[i] + p2[i]);
+                if (q0) v += q0 * (m3[i] + p3[i]);
+                o[i] = plate_store(v >> 8);
+            }
+        }
+    }
+}
+
 static int plate_make(int which, unsigned seed, int nf, int w, int h, int q3, int q2, int q1, int q0)
 {
     fos_port_free(plate[which]);
-    plate[which] = (int16_t *) fos_port_alloc(nf * w * h * (int) sizeof(int16_t));
-    if (!plate[which]) return 0;
+    plate[which] = NULL;
+    /* the seven rows of sums first: a build that cannot have them has no plate, the same as one
+     * the plate itself is refused for, so the grain is drawn and nothing is kept */
+    int slow = 0;
 #ifdef FOS_DEV_TEST
     plate_raw = 0;
+    slow = getenv("FOS_PLATE_SLOW") != NULL;     /* plate_px's own cell by cell, for graintest */
 #endif
+    int32_t *ring = slow ? NULL
+        : (int32_t *) fos_port_alloc(7 * w * (int) sizeof(int32_t) + (w + 6) * (int) sizeof(int16_t));
+    if (!slow && !ring) return 0;
+    plate[which] = (int16_t *) fos_port_alloc(nf * w * h * (int) sizeof(int16_t));
+    if (!plate[which]) { fos_port_free(ring); return 0; }
+    if (ring)
+    {
+        plate_fast(plate[which], ring, seed, nf, w, h, q3, q2, q1, q0);
+        fos_port_free(ring);
+    }
+#ifdef FOS_DEV_TEST
+    else
     for (int f = 0; f < nf; f++)
     {
         /* the middle of the plate holds the sample from its index 6 on, where no draw the blend
@@ -2744,6 +2888,7 @@ static int plate_make(int which, unsigned seed, int nf, int w, int h, int q3, in
                     plate[which][((size_t) f * h + j) * w + i] =
                         plate_store(plate_px(seed, i, j, f, w, h, 1, q3, q2, q1, q0));
     }
+#endif
     plate_w[which] = w; plate_h[which] = h;
 #ifdef FOS_DEV_TEST
     if (getenv("FOS_PLATE_DEBUG"))
@@ -2846,6 +2991,87 @@ static int plate_at(int f, int xx, int y)
     return v * (1 << PLATE_SHIFT);
 }
 
+/* The grain onto n print pixels of row y from the plate: each field's row of the texture read a cell
+ * a pixel, walking its column by the band's step and wrapping at the plate's width, the blend and
+ * the weight as finish_grain makes them.  The same values plate_at reads, without its fold a cell:
+ * the column starts folded into the width, so a step only ever wraps at an end (#188). */
+FOS_INLINE void grain_ch(uint8_t *o, int shared, int grain, int wgt)
+{
+    int v = *o + (int) (((long) shared * grain >> 15) * wgt >> 16);
+    *o = (uint8_t) (v < 0 ? 0 : v > 255 ? 255 : v);
+}
+
+/* a run of pixels on which no field's column wraps: the cells are read by pointer, a step a pixel */
+static void grain_run4(uint8_t *o, int n, int grain, const int16_t **c, int step)
+{
+    const int16_t *c0 = c[0], *c1 = c[1], *c2 = c[2], *c3 = c[3];
+    for (uint8_t *e = o + 3 * n; o < e; o += 3)
+    {
+        const int k0 = *c0 * (1 << PLATE_SHIFT), k1 = *c1 * (1 << PLATE_SHIFT);
+        const int k2 = *c2 * (1 << PLATE_SHIFT), k3 = *c3 * (1 << PLATE_SHIFT);
+        c0 += step; c1 += step; c2 += step; c3 += step;
+        const int wgt = grain_weight((o[0] * 54 + o[1] * 183 + o[2] * 19) >> 8);
+        const int s = k0 * 887;
+        grain_ch(o + 0, (s + k1 * 512) >> 10, grain, wgt);
+        grain_ch(o + 1, (s + k2 * 512) >> 10, grain, wgt);
+        grain_ch(o + 2, (s + k3 * 512) >> 10, grain, wgt);
+    }
+    c[0] = c0; c[1] = c1; c[2] = c2; c[3] = c3;
+}
+
+static void grain_run1(uint8_t *o, int n, int grain, const int16_t **c, int step)
+{
+    const int16_t *c0 = c[0];
+    for (uint8_t *e = o + 3 * n; o < e; o += 3)
+    {
+        const int k0 = *c0 * (1 << PLATE_SHIFT);
+        c0 += step;
+        const int wgt = grain_weight((o[0] * 54 + o[1] * 183 + o[2] * 19) >> 8);
+        grain_ch(o + 0, k0, grain, wgt);
+        grain_ch(o + 1, k0, grain, wgt);
+        grain_ch(o + 2, k0, grain, wgt);
+    }
+    c[0] = c0;
+}
+
+/* The grain onto n print pixels of row y from the plate: each field's row of the texture read a cell
+ * a pixel, walking its column by the band's step and wrapping at the plate's width, the blend and
+ * the weight as finish_grain makes them.  The same values plate_at reads, without its fold a cell:
+ * the column starts folded into the width, and the row goes in runs that end where a field's column
+ * wraps, so the pixels between read by pointer (#188). */
+static __attribute__((noinline)) void grain_plate_row(uint8_t *o, int n, int grain, int mono, int x0, int y)
+{
+    const int nf = mono ? 1 : 4, W = plate_w[0], step = plate_step(y);
+    const int yy = (y + plate_oy) & plate_hm;
+    const int16_t *rp[4], *c[4];
+    for (int f = 0; f < nf; f++)
+    {
+        rp[f] = plate[0] + ((size_t) f * plate_h[0] + yy) * W;
+        int xx = plate_rowbase(y, f) + step * x0;
+        if (xx < 0) xx += W;
+        while (xx >= W) xx -= W;
+        c[f] = rp[f] + xx;
+    }
+    while (n > 0)
+    {
+        int run = n;
+        for (int f = 0; f < nf; f++)
+        {
+            /* the cells left before this field's column runs off its row */
+            int left = step > 0 ? (int) (rp[f] + W - c[f]) : (int) (c[f] - rp[f]) + 1;
+            if (left < run) run = left;
+        }
+        if (mono) grain_run1(o, run, grain, c, step);
+        else grain_run4(o, run, grain, c, step);
+        o += 3 * run; n -= run;
+        for (int f = 0; f < nf; f++)
+        {
+            if (c[f] == rp[f] + W) c[f] = rp[f];
+            else if (c[f] < rp[f]) c[f] = rp[f] + W - 1;
+        }
+    }
+}
+
 /* n pixels of row y from o, the print's column x0: the grain, the draws about the pixel spread
  * together, for one field, or one shared and one for each colour.
  *
@@ -2871,6 +3097,15 @@ static __attribute__((noinline)) void finish_grain(uint8_t *o, int n, int pw, un
                  || plate_q3 != q3 || plate_q2 != q2 || plate_q1 != q1 || plate_q0 != q0)
             plate_build(seed, nf, pw, q3, q2, q1, q0);  /* the print's, or a wider clump's: build again */
         if (!plate[0]) pl = 0;                          /* no room this frame: draw the grain */
+#ifdef FOS_DEV_TEST
+        if (pl && !getenv("FOS_PLATE_SLOW"))
+#else
+        if (pl)
+#endif
+        {
+            grain_plate_row(o, n, grain, mono, x0, y);
+            return;
+        }
     }
     int16_t win[7][4][8];               /* the draws about the pixel, a column a slot */
     if (!pl)
@@ -3340,7 +3575,8 @@ static int dev_step(struct fos_dev *d, int budget_ms)
             case ST_OPEN:
                 if (!tables_ready()) return fail_mem(d, (int) sizeof(*tab));
                 d->f = fos_port_open(d->cr2, 0);
-                if (!d->f) return fail(d, "can't open the RAW file");
+                if (!d->f) return fail(d, /* i18n: xs */ N_("can't open the RAW file"));
+                d->file_at = -1;
                 if (parse_tiff(d) < 0 || parse_ljpeg(d) < 0 || setup_maps(d) < 0) return -1;
                 {
                     char msg[320];
@@ -3352,6 +3588,7 @@ static int dev_step(struct fos_dev *d, int budget_ms)
                              d->ob_l, d->ob_r, d->orient);
                     fos_port_log(msg);
                 }
+                hw_try(d);
                 d->buf = fos_port_alloc(CHUNK + 16);
                 if (!d->buf) return fail_mem(d, CHUNK + 16);
                 d->bp = d->be = d->buf;
@@ -3368,11 +3605,12 @@ static int dev_step(struct fos_dev *d, int budget_ms)
                              "version of this film (the tables come in the zip's ML/DARKROOM)", d->look->key,
                              cache_dir[0] ? cache_dir : "(no table directory)", d->film);
                     fos_port_log(msg);
-                    return fail(d, "no colour table for this film on the card");
+                    return fail(d, /* i18n: xs */ N_("no colour table for this film on the card"));
                 }
                 decode(d, 1 << 14);
                 if (d->done >= d->total)
                 {
+                    hw_end(d);
                     fos_port_close(d->f);
                     d->f = 0;
                     fos_port_free(d->buf); d->buf = 0;
@@ -3476,7 +3714,7 @@ static int dev_step(struct fos_dev *d, int budget_ms)
             case ST_WRITE:
                 if (!write_print(d->print, d->film, d->frame, d->when, d->fstop, d->pal, d->npal, d->idx, d->thumb,
                                  d->rows_axis_x ? d->ox0 : 0, d->rows_axis_x ? d->ow : W))
-                    return fail(d, "can't write the print");
+                    return fail(d, /* i18n: xs */ N_("can't write the print"));
                 d->stage = ST_DONE;
                 return 1000;
             case ST_DONE:

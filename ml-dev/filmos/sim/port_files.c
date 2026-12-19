@@ -27,6 +27,9 @@ int  fos_port_write(void *f, const void *buf, int size) { return (int) fwrite(bu
 int  fos_port_seek(void *f, int offset) { return fseek(f, offset, SEEK_SET); }
 void fos_port_close(void *f) { if (f) fclose(f); }
 
+void *fos_port_keep(int size) { return malloc((size_t) size); }
+void fos_port_unkeep(void *p) { free(p); }
+
 const char *fos_port_model() { return "Canon EOS M"; }
 
 const char *fos_port_card()

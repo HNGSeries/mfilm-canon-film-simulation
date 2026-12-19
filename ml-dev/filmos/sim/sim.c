@@ -13,6 +13,7 @@
  */
 
 #include <stdio.h>
+#include <stdarg.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
@@ -59,9 +60,53 @@ static uint32_t cur_pal[256];
 static uint8_t overdrawn_row[FOS_H];
 static int overdraw_wait, overdraw_n, overdraw_missed, overdraw_shown;
 
+/* FOS_TEXT_TRACE=file: every line of text drawn, and where each frame ends, for fitcheck.py */
+static FILE *trace_file;
+
+static void text_traced(const struct fos_font *f, int x, int y, int w, const uint8_t *px, const int *room, const char *s,
+                        int full, int maxw)
+{
+    /* the pictures drawn in, numbered as they come: the same numbers in every run */
+    static const uint8_t *pics[64];
+    static int npics;
+    int pic = 0;
+    while (pic < npics && pics[pic] != px) pic++;
+    if (pic == npics && npics < 64) pics[npics++] = px;
+    if (!f)             /* a panel */
+    {
+        fprintf(trace_file, "P %d %d %d %d %d\n", x, y, w, full, pic);
+        return;
+    }
+    static const struct fos_font *const fonts[] = { &fos_font_xs, &fos_font_sm, &fos_font_md, &fos_font_mdb, &fos_font_lg, &fos_font_xl,
+                                                    &fos_font_xs_fine, &fos_font_sm_fine, &fos_font_md_fine, &fos_font_mdb_fine };
+    static const char *const names[] = { "xs", "sm", "md", "mdb", "lg", "xl", "xs_fine", "sm_fine", "md_fine", "mdb_fine" };
+    const char *name = "-";
+    for (int i = 0; i < 10; i++) if (f == fonts[i]) name = names[i];
+    fprintf(trace_file, "T %s %d %d %d %d %d %d %d %d %d %d %d %d %d|%s\n", name, x, y, w, f->ascent, f->descent,
+            room[0], room[1], room[2], room[3], full, maxw, pic, (int) strlen(s), s);
+}
+
+/* every snprintf of the film OS comes here (cutcheck.h): one that had to drop bytes is listed */
+#undef snprintf
+int sim_snprintf(const char *file, int line, char *b, size_t n, const char *fmt, ...)
+{
+    va_list ap;
+    va_start(ap, fmt);
+    int r = vsnprintf(b, n, fmt, ap);
+    va_end(ap);
+    if (trace_file && r >= 0 && (size_t) r >= n)
+    {
+        const char *name = strrchr(file, '/');
+        fprintf(trace_file, "X %s %d %d %d\n", name ? name + 1 : file, line, (int) n, r + 1);
+    }
+    return r;
+}
+#define snprintf(b, n, ...) sim_snprintf(__FILE__, __LINE__, b, n, __VA_ARGS__)
+
 static void dump()
 {
     char path[512];
+    if (trace_file) fprintf(trace_file, "F %d\n", frame_no);
     /* a frame that shows a scribble still there (FOS_OVERDRAW) */
     for (int y = 0; y < FOS_H; y++) if (overdrawn_row[y]) { overdraw_shown++; break; }
     if (!strcmp(outdir, "-")) { frame_no++; last_dump = now_ms; return; }   /* measuring only */
@@ -206,8 +251,18 @@ int  fos_port_get(int s)
 {
     /* the screen orientation is only on swivel screens: not on the EOS M, unless FOS_SWIVEL=1 */
     if (s == FS_SCR_FLIP && !getenv("FOS_SWIVEL")) return -1;
+    /* Canon's Flash firing: not shown, as on a camera Magic Lantern can't set it on, unless FOS_FLASH=1 or 0 */
+    if (s == FS_FLASH && !getenv("FOS_FLASH")) return -1;
     /* exposure simulation: FOS_NOEXPSIM=1 is a camera Magic Lantern can't set it on (600D, 1100D, 1300D) */
     if (s == FS_EXPSIM && getenv("FOS_NOEXPSIM")) return -1;
+    /* the camera's own language: FOS_CAM_LANG=th, as a camera whose menu is in Thai; not known without */
+    if (s == FS_CAM_LANG)
+    {
+        const char *code = getenv("FOS_CAM_LANG");
+        for (int i = 0; code && i < FOS_NLANG; i++)
+            if (!strcmp(code, fos_lang_code(i))) return i;
+        return -1;
+    }
     return s >= 0 && s < FS_COUNT ? settings[s] : 0;
 }
 void fos_port_set(int s, int v)
@@ -218,6 +273,7 @@ void fos_port_set(int s, int v)
     /* the manual lens' aperture and widest stop, as index into fos_fstops: cardtest reads them here (#269) */
     if (s == FS_FSTOP || s == FS_LENS_WIDE) fprintf(stderr, "[%6d ms] lens: aperture %d widest %d\n", now_ms, settings[FS_FSTOP], settings[FS_LENS_WIDE]);
     if (s == FS_SCR_STD || s == FS_SCR_SAT || s == FS_SCR_WARM || s == FS_SCR_BRIGHT) fos_port_palette();
+    if (s == FS_FLASH) fprintf(stderr, "[%6d ms] flash firing %s\n", now_ms, v ? "on" : "off");
 }
 
 void fos_port_action(int a, int x, int y)
@@ -280,7 +336,10 @@ int main(int argc, char **argv)
     /* FOS_FAV=0x0603: the starred films, the first in the low byte, each film + 1 (the fifth: FOS_FAV2) */
     if (getenv("FOS_FAV")) settings[FS_FAV] = (int) strtol(getenv("FOS_FAV"), 0, 0);
     if (getenv("FOS_FAV2")) settings[FS_FAV2] = (int) strtol(getenv("FOS_FAV2"), 0, 0);
+    /* FOS_STAR_HOLD=1: the shelf as a camera with no trash button has it (the EOS M): DOWN held stars */
+    if (getenv("FOS_STAR_HOLD")) fos_star_hold = atoi(getenv("FOS_STAR_HOLD"));
     if (getenv("FOS_HUD_STYLE")) settings[FS_HUD_STYLE] = atoi(getenv("FOS_HUD_STYLE"));
+    if (getenv("FOS_FLASH")) settings[FS_FLASH] = atoi(getenv("FOS_FLASH")) != 0;
     if (getenv("FOS_SIZE")) settings[FS_SIZE] = atoi(getenv("FOS_SIZE"));
     if (getenv("FOS_STAMP")) settings[FS_STAMP] = atoi(getenv("FOS_STAMP"));
     if (getenv("FOS_FADE")) settings[FS_FADE] = atoi(getenv("FOS_FADE"));
@@ -313,6 +372,7 @@ int main(int argc, char **argv)
         if (sscanf(line, "%d %63s", &t, b) == 2)
         {
             if (!strcmp(b, "end")) { end_t = t; continue; }
+            if (!strcmp(b, "hold")) { hold = 1; continue; }     /* the next key is held (below) */
             /* "<ms> roll <film> <shot> <exposures>": the camera's roll changes here, outside the film
              * OS, which goes on holding the copy it took when it opened */
             int rf, rs, re2;
@@ -332,7 +392,6 @@ int main(int argc, char **argv)
             }
             hold = 0;
         }
-        else if (sscanf(line, "%d hold", &t) == 1) hold = 1;
     }
     fclose(f);
     for (int i = 1; i < nev; i++)
@@ -340,8 +399,13 @@ int main(int argc, char **argv)
         {
             struct ev tmp = evs[j]; evs[j] = evs[j - 1]; evs[j - 1] = tmp;
         }
+    if (getenv("FOS_TEXT_TRACE") && (trace_file = fopen(getenv("FOS_TEXT_TRACE"), "w")) != 0) fos_text_trace = text_traced;
     fos_ui_init();
     sim_fonts();
+    /* FOS_LANG=th: Settings > Language as set to Thai (a code of fos_lang.h); the files are on the card */
+    for (int i = 0; getenv("FOS_LANG") && i < FOS_NLANG; i++)
+        if (!strcmp(getenv("FOS_LANG"), fos_lang_code(i))) settings[FS_LANG] = i + 1;
+    fos_ui_lang();
     sim_films();
     fos_port_palette();
     hold_quality();

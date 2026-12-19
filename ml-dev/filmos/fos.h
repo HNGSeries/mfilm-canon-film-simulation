@@ -10,6 +10,7 @@
 #define _fos_h_
 
 #include "fos_gfx.h"
+#include "fos_lang.h"
 #include <stdio.h>
 #include <string.h>
 
@@ -76,6 +77,13 @@ extern int fos_nfilms;
 #define FOS_FILM_FILE "FOSFILMS.BIN"
 /* blob: the file's contents, kept while the films are used; 1 when usable */
 int fos_films_load(const uint8_t *blob, int size);
+
+/* M-Film Core shows only the films whose colour comes from spektrafilm (films/spektra.py KEYS, the same
+ * list as fos_spektra_keys): fos_films_only(fos_spektra_keys) at start. The others stay loaded, so a roll
+ * of one of them still develops; they are only left off the shelf. NULL: every film is shown */
+extern const char *const fos_spektra_keys[];
+void fos_films_only(const char *const *keys);
+int fos_film_shown(int film);
 /* the canister labels drawn for every stock (tools/gencans.py), read from the
  * card's ML/DATA as each canister is painted; without it, the painted ones */
 #define FOS_CANS_FILE "FOSCANS.BIN"
@@ -130,12 +138,18 @@ enum
                            Film ISO: Locked); -1 where Magic Lantern can't set the ISO: not shown */
     FS_FAV, FS_FAV2,    /* the starred films, in the order starred: film + 1 in each byte, 0 = none; FS_FAV holds
                            the first four (the first in the low byte), FS_FAV2 the fifth */
+    FS_FLASH,           /* Canon's Flash firing: 1 a flash that is raised or on the hot shoe fires, 0 it doesn't.
+                           Canon keeps it, not M-Film; -1 where Magic Lantern can't set it: not shown */
+    FS_LANG,            /* the language: 0 as the camera's own menu is set (English where that isn't known or
+                           has no file), or a FOS_LANG_ (fos_lang.h) + 1 */
+    FS_CAM_LANG,        /* read only: the language of the camera's own menu as a FOS_LANG_, -1 where the port
+                           can't tell */
     FS_COUNT
 };
 #define FOS_SCR_STEPS 6
 
 /* the viewfinder HUD's looks (FS_HUD_STYLE) */
-enum { FOS_HUD_CLASSIC,     /* an SLR's: aperture scale and needle on the right, red LEDs below */
+enum { FOS_HUD_CLASSIC,     /* an SLR's: red LEDs and the meter's needle on a bar below the picture */
        FOS_HUD_MINIMAL,     /* a small readout in the corner: meter, aperture, frame */
        FOS_HUD_RANGE,       /* a rangefinder's: bright frame lines, a needle under them */
        FOS_HUD_CLEAN,       /* nothing, but the frame count for a moment after each shot */
@@ -191,6 +205,8 @@ void fos_port_present(const uint8_t *rows, int pitch, int y0, int y1);  /* rows 
 void fos_port_palette();                    /* load fos_pal[1..254] */
 void *fos_port_alloc(int size);             /* big, temporary buffers */
 void fos_port_free(void *p);
+void *fos_port_keep(int size);              /* memory that stays: the chosen language's file */
+void fos_port_unkeep(void *p);
 /* files on the card, for developing; fos_port_open returns NULL on failure */
 void *fos_port_open(const char *path, int write);
 int  fos_port_read(void *f, void *buf, int size);          /* bytes read */
@@ -281,6 +297,7 @@ int  fos_hud_spans(int style, int y, int x[4]);
 /* ---------------------------------------------------------------- the UI */
 
 void fos_ui_init();
+void fos_ui_lang(void);                     /* the language Settings has: call once the fonts are loaded */
 void fos_ui_run(int screen);
 /* the port saw something else draw on rows y0 .. y1 of the screen: they are put back at once */
 void fos_ui_overdrawn(int y0, int y1);

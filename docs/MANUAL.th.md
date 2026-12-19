@@ -17,7 +17,7 @@
 | ![](../ml-dev/filmos/preview/viewfinder.png) | ![](../ml-dev/filmos/preview/lens.png) |
 | **Settings** หน้าเดียว: Viewfinder, Exposure simulation, Print size, Date stamp, Film mode, Film ISO แล้วต่อไปที่ Manual lens, Advanced, Canon menu, About (เวอร์ชันและผู้สร้าง: M·FILM BY HNGSERIES) และ Support M·FILM ภาพตัวอย่างด้านขวาเปลี่ยนตามแถวที่เลือกและค่าที่ตั้ง (กด INFO ที่ Home เพื่อมาหน้านี้ทันที) | **Manual lens** ม่านรูรับแสงขยับตามค่า f ของเลนส์แมนนวล |
 | ![](../ml-dev/filmos/preview/roll.png) | ![](../ml-dev/filmos/preview/hud.png) |
-| **ม้วนฟิล์ม** หน้าปัดนับรูปแบบกล้องฟิล์ม หมุนจาก S ไปเลขรูปปัจจุบัน และกรอฟิล์มกลับได้ | **HUD ตอนถ่าย: Classic** แบบช่องมอง SLR: สเกลรูรับแสงกับเข็มวัดแสง และไฟ LED แดงแบบ 7 ส่วน |
+| **ม้วนฟิล์ม** หน้าปัดนับรูปแบบกล้องฟิล์ม หมุนจาก S ไปเลขรูปปัจจุบัน และกรอฟิล์มกลับได้ | **HUD ตอนถ่าย: Classic** แบบช่องมอง SLR: แถบใต้ภาพมีไฟ LED แดงแบบ 7 ส่วนกับเข็มวัดแสง ภาพเห็นเต็มความกว้าง |
 | ![](../ml-dev/filmos/preview/hud-minimal.png) | ![](../ml-dev/filmos/preview/hud-rangefinder.png) |
 | **Minimal** เห็นภาพเต็มจอ มุมขวาล่างมีเข็มวัดแสง ค่า f และเลขรูป | **Rangefinder** กรอบเฟรมสว่างที่มุมภาพ แถบล่างมีชัตเตอร์ ค่า f เข็มวัดแสง และเลขรูป |
 | ![](../ml-dev/filmos/preview/hud-clean.png) | ![](../ml-dev/filmos/preview/screen.png) |
