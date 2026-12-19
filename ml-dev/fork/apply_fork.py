@@ -26,6 +26,9 @@ MODULE = "--module" in sys.argv[1:]
 # screen, card and RAW): every ML feature M-Film doesn't use left out (CORE_FEATURES), ~144 KB less at
 # boot on the EOS M, room enough for the film OS built in
 CORE = "--core" in sys.argv[1:]
+# --flash-probe: a test build that also writes what Canon's flash properties do to ML/FLASHLOG.TXT
+# (flashprobe.c, in autoexec.bin whichever way the film OS is built). Never in a release.
+FLASH_PROBE = "--flash-probe" in sys.argv[1:]
 ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
 root = Path(ARGS[0])
 PLATFORMS = ARGS[1:] or ["EOSM.202"]
@@ -263,6 +266,8 @@ def platform(name):
     FOS_OBJS = film_os_objects()
     if MODULE:
         FOS_OBJS = ["filmhook"]     # the film OS itself is the module (build_fork.sh)
+    if FLASH_PROBE:
+        FOS_OBJS = FOS_OBJS + ["flashprobe"]
     p = root / f"platform/{name}/Makefile"
     lines = p.read_text().split("\n")
     out, skip = [], False

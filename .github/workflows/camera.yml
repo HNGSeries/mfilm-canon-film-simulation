@@ -179,6 +179,14 @@ jobs:
           - { platform: 6D.116,   flags: --no-darkroom, suffix: -nodark }
           # M-Film Core: ML cut down to what M-Film uses, the film OS built in, the spektrafilm films only
           - { platform: EOSM.202, flags: --core,        suffix: -core }
+          # Flash probe (ml-dev/FLASH-PROBE.txt): the usual build, and Canon's flash properties logged to the
+          # card, for someone with a pop-up flash to find what tells that a flash is ready. Another camera is
+          # one more line. To be taken out once the flash symbol has its signal.
+          - { platform: 550D.109,  flags: --flash-probe, suffix: -flashprobe }
+          - { platform: 600D.102,  flags: --flash-probe, suffix: -flashprobe }
+          - { platform: 1100D.105, flags: --flash-probe, suffix: -flashprobe }
+          - { platform: 700D.115,  flags: --flash-probe, suffix: -flashprobe }
+          - { platform: 100D.101,  flags: --flash-probe, suffix: -flashprobe }
     runs-on: ubuntu-24.04
     name: camera ${{ matrix.platform }}${{ matrix.suffix }} (for testing)
     steps:
@@ -202,6 +210,7 @@ jobs:
           p=${{ matrix.platform }}
           d=ml-dev/out/fork-$p${{ matrix.suffix }}
           cp ml-dev/CAMERA-README.txt "$d/M-FILM-README.txt"
+          if [ "${{ matrix.suffix }}" = "-flashprobe" ]; then cp ml-dev/FLASH-PROBE.txt "$d/FLASH-PROBE.txt"; fi
           # the licence and the notices travel with the binaries (GPL-2.0 section 1; the credit and the
           # CC BY-SA 4.0 notice of Pat David's tables, which 53 of the colour tables in ML/ are made from,
           # and Film-Luts' own MIT notice; spektrafilm's licence, unchanged, and what M-Film changed, for the 20
