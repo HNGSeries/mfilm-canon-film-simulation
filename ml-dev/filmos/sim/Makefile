@@ -33,6 +33,11 @@ out/sim-big: $(SRC) ../*.h out/FOSFONT.BIN out/FOSFILMS.BIN
 	mkdir -p out
 	$(CC) $(CFLAGS) -DFOS_BIGUI -DFOS_KEY_DISP -o $@ $(SRC) -lm
 
+# bytes out of uncached memory a word at a time (../fos_wcopy.h, the camera's card reads): ./out/wcopytest
+out/wcopytest: wcopytest.c ../fos_wcopy.h Makefile
+	@mkdir -p out
+	$(CC) $(CFLAGS) $(SAN) -o $@ wcopytest.c
+
 # a canister drawn against its sprite put (cardtest checks they match): ./out/sprbench draw|put|none N
 out/sprbench: sprbench.c $(SRC) ../*.h out/FOSFONT.BIN out/FOSFILMS.BIN
 	mkdir -p out

@@ -67,6 +67,7 @@
 #include "filmroll.h"
 #include "fos.h"
 #include "fos_dev.h"
+#include "fos_wcopy.h"
 
 #include <stdarg.h>
 
@@ -1254,7 +1255,8 @@ static int card_read(void *f, void *buf, int size)
         uint64_t t1 = get_us_clock();
         read_us += t1 - t0;
         if (got <= 0) break;
-        memcpy((uint8_t *) buf + done, UNCACHEABLE(bounce), got);
+        /* in words whatever buf's alignment: memcpy would read the uncached buffer a byte at a time */
+        fos_wcopy((uint8_t *) buf + done, UNCACHEABLE(bounce), got);
         copy_us += get_us_clock() - t1;
         done += got;
         if (got < n) break;

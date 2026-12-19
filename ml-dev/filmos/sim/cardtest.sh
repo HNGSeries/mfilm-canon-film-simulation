@@ -608,6 +608,17 @@ else
 fi
 rm -f "$lens"
 
+# The camera copies what it reads from the card out of an uncached buffer a word at a time
+# (fos_wcopy.h, used by fork/src/filmroll.c): the same bytes as memcpy for every alignment of the
+# destination and every length, nothing written outside it, nothing read past the source's last word.
+make -s out/wcopytest
+if ./out/wcopytest 2>&1 | grep -q "^wcopy == memcpy: yes$"; then
+    echo "ok    Card reads: the copy in words gives what memcpy gives"
+else
+    echo "FAIL  Card reads: the copy in words differs from memcpy"
+    fail=1
+fi
+
 # Canon's snprintf doesn't know a precision on %s ("%.8s", "%.*s"): on the camera it prints the
 # format itself, and the darkroom's panel said ".*s" where a missing RAW's name should be (#244).
 # The simulator's snprintf knows it, so only the sources can tell: none in what the camera builds
