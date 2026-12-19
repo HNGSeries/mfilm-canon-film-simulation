@@ -133,6 +133,30 @@ def off(ev):
     return ev[3] > 0 and (ev[1] < x0 + EDGE - 4 or ev[1] + ev[3] > x1 - EDGE)
 
 
+def alone(fl, at, found):
+    """A frame with no English one to hold it against: every line that is cut, off, or meets another."""
+    text = [ev for ev in fl if ev[0] != "P" and ev[3]]
+    for b in text:
+        if b[7]:
+            found.setdefault(("cut", b[9]), (at, "%d px wide, %d to be had (font %s)" % (b[7], b[8], b[0])))
+        if off(b):
+            found.setdefault(("off", b[9]), (at, "x %d..%d in a room of %d..%d (font %s)"
+                                             % (b[1], b[1] + b[3], b[6][0], b[6][2], b[0])))
+    panels = [(i, (p[1], p[2], p[1] + p[3], p[2] + p[4]), p[5]) for i, p in enumerate(fl) if p[0] == "P"]
+    place = {id(ev): i for i, ev in enumerate(fl)}
+    for n, a in enumerate(text):
+        for b in text[n + 1:]:
+            if a[10] != b[10] or abs(a[2] - b[2]) > LINE or a[9] == b[9] or not meet(box(a), box(b)):
+                continue
+            ba, bb = box(a), box(b)
+            both = (max(ba[0], bb[0]), max(ba[1], bb[1]), min(ba[2], bb[2]), min(ba[3], bb[3]))
+            if any(place[id(a)] < k < place[id(b)] and pic == a[10] and meet(r, both) for k, r, pic in panels):
+                continue
+            found.setdefault(("overlap", a[9], b[9]),
+                             (at, "%s x %d..%d meets %s x %d..%d (y %d, %d)"
+                              % (a[0], ba[0], ba[2], b[0], bb[0], bb[2], a[2], b[2])))
+
+
 def compare(en, lg, where, found):
     """The problems of a run, added to found: {(kind, text...): (where, detail)}."""
     if len(en) != len(lg):
@@ -145,8 +169,9 @@ def compare(en, lg, where, found):
         seen.add(key)
         at = "%s frame %d" % (where, no)
         if len(fe) != len(fl) or any(a[0] != b[0] for a, b in zip(fe, fl)):
-            # (a panel's place in the list counts too)
-            found.setdefault(("order", where), (at, "the lines drawn differ from the English ones: not compared"))
+            # (a panel's place in the list counts too.) Not the English lines one for one, as when a
+            # sentence that English breaks in two fits one line here: this frame is judged on its own
+            alone(fl, at, found)
             continue
         for a, b in zip(fe, fl):
             if a[0] == "P":
