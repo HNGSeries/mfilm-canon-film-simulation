@@ -210,6 +210,14 @@ int  fos_port_get(int s)
     if (s == FS_FLASH && !getenv("FOS_FLASH")) return -1;
     /* exposure simulation: FOS_NOEXPSIM=1 is a camera Magic Lantern can't set it on (600D, 1100D, 1300D) */
     if (s == FS_EXPSIM && getenv("FOS_NOEXPSIM")) return -1;
+    /* the camera's own language: FOS_CAM_LANG=th, as a camera whose menu is in Thai; not known without */
+    if (s == FS_CAM_LANG)
+    {
+        const char *code = getenv("FOS_CAM_LANG");
+        for (int i = 0; code && i < FOS_NLANG; i++)
+            if (!strcmp(code, fos_lang_code(i))) return i;
+        return -1;
+    }
     return s >= 0 && s < FS_COUNT ? settings[s] : 0;
 }
 void fos_port_set(int s, int v)
@@ -348,6 +356,10 @@ int main(int argc, char **argv)
         }
     fos_ui_init();
     sim_fonts();
+    /* FOS_LANG=th: Settings > Language as set to Thai (a code of fos_lang.h); the files are on the card */
+    for (int i = 0; getenv("FOS_LANG") && i < FOS_NLANG; i++)
+        if (!strcmp(getenv("FOS_LANG"), fos_lang_code(i))) settings[FS_LANG] = i + 1;
+    fos_ui_lang();
     sim_films();
     fos_port_palette();
     hold_quality();

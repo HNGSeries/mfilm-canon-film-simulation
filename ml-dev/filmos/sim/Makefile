@@ -1,6 +1,6 @@
 # film OS simulator: make && ./out/sim scenes/shelf.txt out/frames/shelf
 SRC = sim.c port_files.c fonts.c films.c ../fos_gfx.c ../fos_film.c ../fos_ui.c ../fos_shelf.c ../fos_spr.c ../fos_pages.c ../fos_hud.c ../fos_print.c \
-      ../fos_dark.c ../fos_dev.c ../fos_lab.c ../fos_looks.c ../fos_jpeg.c
+      ../fos_dark.c ../fos_dev.c ../fos_lab.c ../fos_looks.c ../fos_jpeg.c ../fos_lang.c
 CFLAGS = -O2 -g -Wall -Wextra -Wno-unused-parameter -Wdouble-promotion -std=gnu99
 # M-Film's version, as the camera build gets it (VERSION at the top of the repository)
 CFLAGS += -DMFILM_VERSION='"$(shell tr -d " \r\n" < ../../../VERSION)"'

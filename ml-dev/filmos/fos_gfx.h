@@ -64,6 +64,21 @@ struct fos_canvas
 struct fos_glyph { uint16_t off; uint8_t w, h; int8_t ox, oy; uint16_t adv; };
 struct fos_kern  { uint8_t a, b; int8_t k; };
 
+/* A font's letters beyond the 256 its lut names: a language's own (fos_lang.h), from that language's
+ * file. Looked up by Unicode code point; kern_as is the ASCII letter one is spaced like (0: as it
+ * comes), so "Tä" closes up as "Ta" does. FOS_XG_ATTACH: it belongs to the sign before it - a Thai
+ * mark over its letter, an Arabic letter joined to the last - and no letter-spacing comes between. */
+struct fos_xglyph { uint32_t off; uint8_t w, h; int8_t ox, oy; uint16_t adv; uint8_t kern_as, flags; };
+#define FOS_XG_ATTACH 1
+struct fos_ext
+{
+    const uint16_t *codes;          /* n of them, rising */
+    const struct fos_xglyph *glyphs;
+    const uint8_t *bits;            /* run-length coded as a font's own, nbits of them */
+    uint32_t nbits;
+    int n;
+};
+
 struct fos_font
 {
     const uint8_t *bits;            /* run-length coded 4-bit coverage */
@@ -72,6 +87,7 @@ struct fos_font
     const struct fos_kern *kern;    /* sorted by (a, b), 1/16 px */
     int nkern;
     int ascent, descent;
+    const struct fos_ext *ext;      /* the chosen language's letters for this font (never NULL once loaded) */
 };
 
 /* The fonts live in a file on the card (ML/DATA/FOSFONT.BIN, made from
@@ -88,6 +104,20 @@ extern struct fos_font fos_font_xs, fos_font_sm, fos_font_md, fos_font_mdb,
  * 1 when it holds every font */
 int fos_fonts_load(const uint8_t *blob, int size);
 int fos_fonts_ready();
+
+/* The text fonts a language brings letters for, in the order its file has them (fos_lang.c). The
+ * number, label and counter fonts draw digits and film names only. */
+#define FOS_TEXT_FONTS 6            /* xs, sm, md, mdb, lg, xl */
+/* a language's letters for text font i, or none (e = NULL). They point into the language's file,
+ * which stays in memory until the next call takes them away. fos_gfx.c checks nothing here:
+ * fos_lang.c has, before it calls */
+void fos_font_ext(int i, const struct fos_ext *e);
+/* 1: the chosen language is read right to left; a line with its letters is drawn in the order seen */
+void fos_text_rtl(int on);
+/* The text font whose letters stand in where another has none: md, which has every letter the
+ * language's texts use. A language of thousands of signs brings the other sizes only the ones seen
+ * drawn in them */
+#define FOS_FONT_FULL 2
 
 /* Big UI: a camera whose screen has few pixels (the 1100D's 2.7" is about
  * 320 x 240 for our 720 x 480) gets every small font one step up, so the

@@ -17,6 +17,12 @@
   (with the libraries it is built from). Magic Lantern makes no `ML-SETUP.FIR` for the 1300D, so the camera is set
   up from a computer with it. `ml-dev/tools/mlinstall.sh` puts it there, each program checked against its SHA-256.
 - **Barlow** font family (SIL Open Font License 1.1): `ml-dev/filmos/fonts/OFL.txt`.
+- **The languages' letters** in `ml-dev/filmos/lang/pack/*.BIN` (the zips' `ML/DATA/LANG`) are drawn, as small pictures of
+  each letter the texts use, from Barlow and from **Sofia Sans** and **Sofia Sans Condensed** by the Sofia Sans Project
+  Authors (Greek, Cyrillic), **Prompt** by Cadson Demak (Thai), **Noto Sans Arabic** by the Noto Project Authors and
+  **Noto Sans JP, SC, TC and KR** by Adobe (Japanese, Chinese, Korean), all under the SIL Open Font License 1.1:
+  `ml-dev/filmos/lang/fonts/OFL-*.txt`. The fonts themselves are not in this repository or its zips;
+  `ml-dev/filmos/tools/i18n/getfonts.sh` fetches them from Google Fonts for `pack.py`, which makes those files.
 - **Noto Sans Thai** by the Noto Project Authors (SIL Open Font License 1.1), its Thai subset only, for mfilm.app's Thai text:
   `site/assets/fonts/noto-sans-thai-thai.woff2`, from Google Fonts; its licence: `site/assets/fonts/OFL-NotoSansThai.txt`.
 - **The canister labels** in `ml-dev/filmos/cans/FOSCANS.BIN` are drawn from the canister art of M-Film for Sony

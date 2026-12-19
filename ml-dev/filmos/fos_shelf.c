@@ -799,7 +799,7 @@ static void sample_draw()
     else
     {
         memset(cv->px, PX_BLACK, FOS_W * FOS_H);
-        ui_photo_text(&fos_font_md, 360, 244, "No sample for this film", 0, 1);
+        ui_photo_text(&fos_font_md, 360, 244, T("No sample for this film"), 0, 1);
     }
     if (sm_info)
     {
@@ -807,10 +807,10 @@ static void sample_draw()
         int y = FOS_H - SM_INFO_H;
         memset(&cv->px[y * cv->pitch], PX_PANEL, FOS_W * SM_INFO_H);
         memset(&cv->px[y * cv->pitch], PX_LINE, FOS_W);
-        int x = 20 + ui_photo_text(&fos_font_xs, 20, y + 28, "SAMPLE", 1, 0);
+        int x = 20 + ui_photo_text(&fos_font_xs, 20, y + 28, T("SAMPLE"), 1, 0);
         snprintf(b, sizeof(b), "%s %s " T_DOT " ISO %d " T_DOT " %s", f->brand, f->name, f->box_iso, f->process);
         ui_photo_text(&fos_font_sm, x + 14, y + 28, b, 0, 0);
-        ui_photo_text(&fos_font_xs, FOS_W - 20, y + 28, "SET LOAD   PLAY BACK", 0, 2);
+        ui_photo_text(&fos_font_xs, FOS_W - 20, y + 28, T("SET LOAD   PLAY BACK"), 0, 2);
     }
     ui_damage_all();
 }
@@ -823,14 +823,14 @@ static void sample_draw()
 static void star_key()
 {
     int film = list[target], r = fos_fav_toggle(film);
-    char b[80];
+    char b[200];
     nfavs = fos_fav_list(favs);
     if (r < 0)
-        snprintf(b, sizeof(b), "Favorites are full (%d): unstar one first", FOS_NFAV);
+        snprintf(b, sizeof(b), T("Favorites are full (%d): unstar one first"), FOS_NFAV);
     else if (r)
-        snprintf(b, sizeof(b), "%s starred (%d of %d)", fos_films[film].name, nfavs, FOS_NFAV);
+        snprintf(b, sizeof(b), T("%s starred (%d of %d)"), fos_films[film].name, nfavs, FOS_NFAV);
     else
-        snprintf(b, sizeof(b), "%s unstarred", fos_films[film].name);
+        snprintf(b, sizeof(b), T("%s unstarred"), fos_films[film].name);
     ui_toast(b);
     if (r < 0) return;
     if (group == G_FAV)
@@ -976,7 +976,7 @@ int shelf_update(int dt)
         /* a new minute: only the status bar changes */
         stage_bg(0, STATUS_H);
         ui_to_bg(1);
-        ui_status_bar("FILM");
+        ui_status_bar(T("FILM"));
         ui_to_bg(0);
         memcpy(baked_clock, clock, sizeof(baked_clock));
         ui_damage(0, STATUS_H);
@@ -1142,7 +1142,7 @@ static void draw_canisters(float lift_mid, float spread, float fade_sides, int l
          * size (over the big one's cap: above it are the shelves' names) */
         if (roll_in_progress() && i == ui_roll.film && !loading)
         {
-            const char *t = "IN CAMERA";
+            const char *t = T("IN CAMERA");
             int tw = fos_text_w(&fos_font_xs, t, 24);
             int tag = FLOOR_Y + dy - fos_can_height(CAN_SCALE) - 14;
             fos_rrect(cv, cx - tw / 2 - 10, tag - 13, tw + 20, 20, 10, FC(RAMP_AMBER, 186 * light / 256), OPAQUE);
@@ -1161,7 +1161,8 @@ static void draw_canisters(float lift_mid, float spread, float fade_sides, int l
 
 /* chips under the name: fixed sizes, so only the values change */
 #define CHIP_H 26
-static const char *chip_labels[3] = { "ISO", "PROCESS", "EXP" };
+/* i18n: xs */
+static const char *chip_labels[3] = { "ISO", N_("PROCESS"), N_("EXP") };
 static const char *chip_widest[3] = { "800", "C-41", "36" };
 static int chip_x[3], chip_w[3], chip_vx[3];
 
@@ -1170,7 +1171,7 @@ static void chips_layout()
     int total = 0;
     for (int i = 0; i < 3; i++)
     {
-        int lw = fos_text_w(&fos_font_xs, chip_labels[i], 24);
+        int lw = fos_text_w(&fos_font_xs, T(chip_labels[i]), 24);
         int vw = fos_text_w(&fos_font_mdb, chip_widest[i], 0);
         chip_w[i] = lw + vw + 32;
         total += chip_w[i] + (i ? 10 : 0);
@@ -1179,14 +1180,15 @@ static void chips_layout()
     for (int i = 0; i < 3; i++)
     {
         chip_x[i] = x;
-        chip_vx[i] = x + 12 + fos_text_w(&fos_font_xs, chip_labels[i], 24) + 8;
+        chip_vx[i] = x + 12 + fos_text_w(&fos_font_xs, T(chip_labels[i]), 24) + 8;
         x += chip_w[i] + 10;
     }
 }
 
+/* i18n-fn: xs */
 static const char *shelf_name(int g)
 {
-    return g == G_FAV ? "FAVORITES" : g == G_RECENT ? "RECENT" : fos_group_names[g];
+    return g == G_FAV ? T("FAVORITES") : g == G_RECENT ? T("RECENT") : T(fos_group_names[g]);
 }
 
 static int shelf_shown(int g, int recent)
@@ -1202,10 +1204,10 @@ static int shelf_shown(int g, int recent)
 static void draw_static(int alpha)
 {
     /* seven don't fit the row: with the samples, MENU's Back goes (MENU goes back on every screen) */
-    struct hint h[] = { { "<>", "Film" }, { "^v", "Shelf" }, { FOS_KEY_INFO, "Exposures" },
-                        { "SET", roll_in_progress() ? (ui_realistic() ? "Rewind & load" : "Finish & load") : "Load" },
-                        { fos_star_hold ? "_v" : FOS_KEY_TRASH, "Star" }, { "MENU", "Back" } };
-    if (has_samples) h[5] = (struct hint) { "PLAY", "Sample" };
+    struct hint h[] = { { "<>", T("Film") }, { "^v", T("Shelf") }, { FOS_KEY_INFO, T("Exposures") },
+                        { "SET", roll_in_progress() ? (ui_realistic() ? T("Rewind & load") : T("Finish & load")) : T("Load") },
+                        { fos_star_hold ? "_v" : FOS_KEY_TRASH, T("Star") }, { "MENU", T("Back") } };
+    if (has_samples) h[5] = (struct hint) { "PLAY", T("Sample") };
     if (alpha >= OPAQUE) ui_hints(h, 6);
     /* the shelves, this one lit; the starred films' and the last loaded only once there are some */
     int tw = -30, recent = fos_port_get(FS_RECENT) != 0;
@@ -1226,7 +1228,7 @@ static void draw_static(int alpha)
         int exp = i == 2;
         fos_rrect(cv, chip_x[i], CHIPS_Y, chip_w[i], CHIP_H, CHIP_H / 2, exp ? FC(RAMP_GRAY, 24) : FC(RAMP_GRAY, 17), alpha);
         fos_rrect_line(cv, chip_x[i], CHIPS_Y, chip_w[i], CHIP_H, CHIP_H / 2, 1, exp ? C_ACCENT2 : FC(RAMP_GRAY, 46), alpha);
-        fos_text(cv, &fos_font_xs, chip_x[i] + 12, CHIPS_Y + 18, chip_labels[i], C_TEXT3, alpha, 24);
+        fos_text(cv, &fos_font_xs, chip_x[i] + 12, CHIPS_Y + 18, T(chip_labels[i]), C_TEXT3, alpha, 24);
     }
     int n = nlist, x0 = 360 - n * 6;
     for (int i = 0; i < n; i++)
@@ -1239,7 +1241,7 @@ static void bake()
 {
     stage_bg(0, FOS_H);
     ui_to_bg(1);
-    ui_status_bar("FILM");
+    ui_status_bar(T("FILM"));
     chips_layout();
     if (!loading) draw_static(OPAQUE);
     ui_to_bg(0);
@@ -1268,7 +1270,7 @@ static void info_build(int film)
     {
         { &fos_font_xs, BRAND_Y, f->brand, 64 },
         { &fos_font_xl, NAME_Y, f->name, 0 },
-        { &fos_font_sm, DESC_Y, f->desc, 0 },
+        { &fos_font_sm, DESC_Y, T(f->desc), 0 },
     };
     memset(info_mask, 0, FOS_W * INFO_H);
     info_x0 = FOS_W; info_x1 = 0;
@@ -1371,7 +1373,7 @@ static void draw_info()
         {
             fos_text_c(cv, &fos_font_xs, 360 + xo, BRAND_Y, f->brand, C_ACCENT, alpha, 64);
             fos_text_c(cv, &fos_font_xl, 360 + xo, NAME_Y, f->name, C_TEXT, alpha, 0);
-            fos_text_c(cv, &fos_font_sm, 360 + xo, DESC_Y, f->desc, C_TEXT2, alpha, 0);
+            fos_text_c(cv, &fos_font_sm, 360 + xo, DESC_Y, T(f->desc), C_TEXT2, alpha, 0);
         }
         /* a starred film: a star before its brand */
         if (is_fav(ni))
@@ -1398,11 +1400,11 @@ static void draw_info()
 
 static void draw_sheet()
 {
-    char t[48], b[96];
-    snprintf(t, sizeof(t), ui_realistic() ? "Rewind roll %03d?" : "Finish roll %03d?", ui_roll.number);
-    snprintf(b, sizeof(b), "%d of %d frames on %s are still unexposed. They will be lost.",
+    char t[160], b[280];
+    snprintf(t, sizeof(t), ui_realistic() ? T("Rewind roll %03d?") : T("Finish roll %03d?"), ui_roll.number);
+    snprintf(b, sizeof(b), T("%d of %d frames on %s are still unexposed. They will be lost."),
              ui_roll.exposures - ui_roll.shot, ui_roll.exposures, fos_films[ui_roll.film].name);
-    ui_sheet(sheet.x, t, b, ui_realistic() ? "Rewind and load" : "Finish and load", "Keep shooting");
+    ui_sheet(sheet.x, t, b, ui_realistic() ? T("Rewind and load") : T("Finish and load"), T("Keep shooting"));
 }
 
 /* SET: the leader is drawn out of the canister across the stage, the
@@ -1423,11 +1425,11 @@ static void draw_loading()
     if (ta > 0)
     {
         int a = (int) (ta * 256);
-        char b[48];
-        snprintf(b, sizeof(b), "ROLL %03d", ui_roll.number);
+        char b[200];
+        snprintf(b, sizeof(b), T("ROLL %03d"), ui_roll.number);
         fos_text_c(cv, &fos_font_xs, 360, BRAND_Y + 8, b, C_ACCENT, a, 64);
-        fos_text_c(cv, &fos_font_xl, 360, NAME_Y + 8 - (int) ((1 - ta) * 12), "Loaded", C_TEXT, a, 0);
-        snprintf(b, sizeof(b), "%s  " T_DOT "  %d exposures", fos_films[list[target]].name, fos_exposure_choices[exp_sel]);
+        fos_text_c(cv, &fos_font_xl, 360, NAME_Y + 8 - (int) ((1 - ta) * 12), T("Loaded"), C_TEXT, a, 0);
+        snprintf(b, sizeof(b), T("%s  " T_DOT "  %d exposures"), fos_films[list[target]].name, fos_exposure_choices[exp_sel]);
         fos_text_c(cv, &fos_font_sm, 360, DESC_Y + 8, b, C_TEXT2, a, 0);
     }
 }

@@ -10,6 +10,7 @@
 #define _fos_h_
 
 #include "fos_gfx.h"
+#include "fos_lang.h"
 #include <stdio.h>
 #include <string.h>
 
@@ -139,6 +140,10 @@ enum
                            the first four (the first in the low byte), FS_FAV2 the fifth */
     FS_FLASH,           /* Canon's Flash firing: 1 a flash that is raised or on the hot shoe fires, 0 it doesn't.
                            Canon keeps it, not M-Film; -1 where Magic Lantern can't set it: not shown */
+    FS_LANG,            /* the language: 0 as the camera's own menu is set (English where that isn't known or
+                           has no file), or a FOS_LANG_ (fos_lang.h) + 1 */
+    FS_CAM_LANG,        /* read only: the language of the camera's own menu as a FOS_LANG_, -1 where the port
+                           can't tell */
     FS_COUNT
 };
 #define FOS_SCR_STEPS 6
@@ -200,6 +205,8 @@ void fos_port_present(const uint8_t *rows, int pitch, int y0, int y1);  /* rows 
 void fos_port_palette();                    /* load fos_pal[1..254] */
 void *fos_port_alloc(int size);             /* big, temporary buffers */
 void fos_port_free(void *p);
+void *fos_port_keep(int size);              /* memory that stays: the chosen language's file */
+void fos_port_unkeep(void *p);
 /* files on the card, for developing; fos_port_open returns NULL on failure */
 void *fos_port_open(const char *path, int write);
 int  fos_port_read(void *f, void *buf, int size);          /* bytes read */
@@ -290,6 +297,7 @@ int  fos_hud_spans(int style, int y, int x[4]);
 /* ---------------------------------------------------------------- the UI */
 
 void fos_ui_init();
+void fos_ui_lang(void);                     /* the language Settings has: call once the fonts are loaded */
 void fos_ui_run(int screen);
 /* the port saw something else draw on rows y0 .. y1 of the screen: they are put back at once */
 void fos_ui_overdrawn(int y0, int y1);

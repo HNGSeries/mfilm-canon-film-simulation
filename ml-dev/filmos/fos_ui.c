@@ -42,7 +42,7 @@ static int enter_t;
 #define LEAVE_LEN 380
 
 /* the toast */
-static char toast_msg[80];
+static char toast_msg[240];
 static int toast_t = 100000;
 #define TOAST_LEN 1800
 
@@ -234,7 +234,7 @@ void ui_status_bar(const char *title)
     }
 
     /* right: the roll in the camera, the time and the battery */
-    char clock[16], buf[48];
+    char clock[16], buf[160];
     fos_port_clock(clock, sizeof(clock));
     int rx = FOS_W - 24;
     rx -= ui_battery(rx, y - 12);
@@ -245,7 +245,7 @@ void ui_status_bar(const char *title)
         if (left > 0)
             snprintf(buf, sizeof(buf), "%s  %d/%d", fos_films[ui_roll.film].name, ui_roll.shot, ui_roll.exposures);
         else
-            snprintf(buf, sizeof(buf), "%s  END OF ROLL", fos_films[ui_roll.film].name);
+            snprintf(buf, sizeof(buf), T("%s  END OF ROLL"), fos_films[ui_roll.film].name);
         int w = fos_text_w(&fos_font_xs, buf, 16);
         fos_rrect(cv, rx - w - 24, 9, w + 24, 20, 10, C_PANEL, OPAQUE);
         fos_disc(cv, (rx - w - 14) * 256, 19 * 256, 3 * 256, left > 0 ? C_ACCENT : C_RED, OPAQUE);
@@ -272,10 +272,10 @@ int ui_keycap(int x, int base, const char *key)
     key = key_name(key);
     if (key[0] == '_')
     {
-        int tw = fos_text_w(&fos_font_xs, "HOLD", 16);
+        int tw = fos_text_w(&fos_font_xs, T("HOLD"), 16);
         w = tw + 31;
         fos_rrect_line(cv, x, base - 15, w, 20, 6, 1, FC(RAMP_GRAY, 90), OPAQUE);
-        fos_text(cv, &fos_font_xs, x + 7, base - 1, "HOLD", C_TEXT2, OPAQUE, 16);
+        fos_text(cv, &fos_font_xs, x + 7, base - 1, T("HOLD"), C_TEXT2, OPAQUE, 16);
         fos_tri(cv, x + tw + 19, base - 5, 7, 1, C_TEXT2, OPAQUE);
         return w;
     }
@@ -296,7 +296,7 @@ int ui_keycap(int x, int base, const char *key)
 
 static int keycap_w(const char *key)
 {
-    if (key[0] == '_') return fos_text_w(&fos_font_xs, "HOLD", 16) + 31;
+    if (key[0] == '_') return fos_text_w(&fos_font_xs, T("HOLD"), 16) + 31;
     return key[0] == '<' || key[0] == '^' ? (key[1] ? 34 : 22) : fos_text_w(&fos_font_xs, key_name(key), 16) + 14;
 }
 
@@ -733,6 +733,21 @@ static void ui_free()
 void fos_ui_init()
 {
     fos_gfx_init();
+}
+
+/* The language Settings has, taken into use: once the fonts are loaded, and when Settings changes it.
+ * Auto is the language of the camera's own menu where the port can tell it; a language whose file is
+ * missing or damaged is English. */
+void fos_ui_lang(void)
+{
+    int v = fos_port_get(FS_LANG), cam = fos_port_get(FS_CAM_LANG);
+    int lang = v > 0 && v <= FOS_NLANG ? v - 1 : cam >= 0 && cam < FOS_NLANG ? cam : FOS_LANG_EN;
+    int ok = fos_lang_set(lang);
+    if (!ok && lang != FOS_LANG_EN) fos_lang_set(FOS_LANG_EN);
+    char msg[96];
+    snprintf(msg, sizeof(msg), "language: %s (setting %d, camera %d)%s", fos_lang_code(lang), v, cam,
+             ok ? "" : ": no file for it, English");
+    fos_port_log(msg);
 }
 
 /* how long frames take: drawing, copying to the screen, and the rest

@@ -577,8 +577,8 @@ static unsigned tiff_tag(struct fos_dev *d, unsigned ifd, int tag, unsigned *cou
 static int parse_tiff(struct fos_dev *d)
 {
     uint8_t h[16];
-    if (!read_at(d, 0, h, 16)) return fail(d, "can't read the file");
-    if (h[0] != 'I' || h[1] != 'I' || h[8] != 'C' || h[9] != 'R') return fail(d, "not a CR2 file");
+    if (!read_at(d, 0, h, 16)) return fail(d, /* i18n: xs */ N_("can't read the file"));
+    if (h[0] != 'I' || h[1] != 'I' || h[8] != 'C' || h[9] != 'R') return fail(d, /* i18n: xs */ N_("not a CR2 file"));
     unsigned ifd0 = u32le(h + 4), raw_ifd = u32le(h + 12);
     unsigned o = tiff_tag(d, ifd0, 0x0112, 0);
     d->orient = o >= 1 && o <= 8 ? (int) o : 1;
@@ -640,8 +640,8 @@ static int parse_tiff(struct fos_dev *d)
     }
 
     unsigned off = tiff_tag(d, raw_ifd, 0x0111, 0);
-    if (!off) return fail(d, "no RAW in this file");
-    if (off > FILE_MAX) return fail(d, "can't read the RAW");
+    if (!off) return fail(d, /* i18n: xs */ N_("no RAW in this file"));
+    if (off > FILE_MAX) return fail(d, /* i18n: xs */ N_("can't read the RAW"));
     d->file_pos = (int) off;
     /* its length; none, or more than the file can hold: up to the file's end */
     unsigned len = tiff_tag(d, raw_ifd, 0x0117, 0);
@@ -722,7 +722,7 @@ static int parse_ljpeg(struct fos_dev *d)
 static int parse_ljpeg_in(struct fos_dev *d, uint8_t *hdr, int size)
 {
     int n = d->file_end - d->file_pos < size ? d->file_end - d->file_pos : size;
-    if (n < 64 || !read_at(d, d->file_pos, hdr, n)) return fail(d, "can't read the RAW");
+    if (n < 64 || !read_at(d, d->file_pos, hdr, n)) return fail(d, /* i18n: xs */ N_("can't read the RAW"));
     if (hdr[0] != 0xFF || hdr[1] != 0xD8) return fail(d, "the RAW is not a lossless JPEG");
     int p = 2, have_sof = 0, ntab = 0, defined = 0;
     while (p + 4 <= n)
@@ -742,7 +742,7 @@ static int parse_ljpeg_in(struct fos_dev *d, uint8_t *hdr, int size)
             d->high = s[1] << 8 | s[2];
             d->wide = s[3] << 8 | s[4];
             d->clrs = s[5];
-            if (((s[7] >> 4) * (s[7] & 15) - 1) & 3) return fail(d, "sRAW / mRAW: shoot full RAW");
+            if (((s[7] >> 4) * (s[7] & 15) - 1) & 3) return fail(d, /* i18n: xs */ N_("sRAW / mRAW: shoot full RAW"));
             have_sof = 1;
         }
         else if (tag == 0xC4)
@@ -3575,7 +3575,7 @@ static int dev_step(struct fos_dev *d, int budget_ms)
             case ST_OPEN:
                 if (!tables_ready()) return fail_mem(d, (int) sizeof(*tab));
                 d->f = fos_port_open(d->cr2, 0);
-                if (!d->f) return fail(d, "can't open the RAW file");
+                if (!d->f) return fail(d, /* i18n: xs */ N_("can't open the RAW file"));
                 d->file_at = -1;
                 if (parse_tiff(d) < 0 || parse_ljpeg(d) < 0 || setup_maps(d) < 0) return -1;
                 {
@@ -3605,7 +3605,7 @@ static int dev_step(struct fos_dev *d, int budget_ms)
                              "version of this film (the tables come in the zip's ML/DARKROOM)", d->look->key,
                              cache_dir[0] ? cache_dir : "(no table directory)", d->film);
                     fos_port_log(msg);
-                    return fail(d, "no colour table for this film on the card");
+                    return fail(d, /* i18n: xs */ N_("no colour table for this film on the card"));
                 }
                 decode(d, 1 << 14);
                 if (d->done >= d->total)
@@ -3714,7 +3714,7 @@ static int dev_step(struct fos_dev *d, int budget_ms)
             case ST_WRITE:
                 if (!write_print(d->print, d->film, d->frame, d->when, d->fstop, d->pal, d->npal, d->idx, d->thumb,
                                  d->rows_axis_x ? d->ox0 : 0, d->rows_axis_x ? d->ow : W))
-                    return fail(d, "can't write the print");
+                    return fail(d, /* i18n: xs */ N_("can't write the print"));
                 d->stage = ST_DONE;
                 return 1000;
             case ST_DONE:

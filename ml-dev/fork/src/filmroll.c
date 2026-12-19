@@ -106,6 +106,7 @@ static CONFIG_INT("filmroll.fav",       fav_films,        0);   /* the starred f
 static CONFIG_INT("filmroll.fav_fifth", fav_fifth,        0);   /* and the fifth (FS_FAV2) */
 static CONFIG_INT("filmroll.fade",      page_fade,        1);   /* the short fade between screens */
 static CONFIG_INT("filmroll.canon_off", canon_hidden,     0);   /* the EOS M: Canon's LiveView graphics kept off the HUD (#67) */
+static CONFIG_INT("filmroll.lang",      lang_set,         0);   /* the language: 0 Auto, a FOS_LANG_ + 1 (FS_LANG) */
 
 /* roll state, kept across power cycles */
 static CONFIG_INT("filmroll.loaded",    roll_loaded,      0);
@@ -1572,6 +1573,19 @@ void fos_port_free(void *p)
     if (p) free(p);
 }
 
+/* memory that stays, for the chosen language's file: cached, as the fonts' is */
+void *fos_port_keep(int size)
+{
+    void *p = malloc(size);
+    if (!p) dbg("keep: %d bytes failed", size);
+    return p;
+}
+
+void fos_port_unkeep(void *p)
+{
+    if (p) free(p);
+}
+
 void fos_port_roll(struct fos_roll *r)
 {
     if (roll_loaded && !recent_valid)
@@ -1681,8 +1695,34 @@ static int *setting_var(int s)
         case FS_FAV2:       return &fav_fifth;
         case FS_FADE:       return &page_fade;
         case FS_CANON_OFF:  return &canon_hidden;
+        case FS_LANG:       return &lang_set;
     }
     return 0;
+}
+
+/* The language of Canon's own menu, for Settings > Language: Auto. Canon keeps it in a property that
+ * Magic Lantern names and nothing in it reads; which number is which language is not known yet, so
+ * this only writes the number in the log (the handler is heard only in a build whose film OS is in
+ * autoexec.bin), and Auto is English until the numbers are. */
+#ifdef FEATURE_FILMOS_CORE
+static int canon_lang = -1;
+PROP_HANDLER(PROP_LANGUAGE)
+{
+    canon_lang = buf[0];
+}
+#else
+#define canon_lang (-1)
+#endif
+
+static int cam_lang()
+{
+    static int said = -2;
+    if (canon_lang != said)
+    {
+        said = canon_lang;
+        dbg("language: Canon's menu language is %d", canon_lang);
+    }
+    return -1;
 }
 
 int fos_port_get(int s)
@@ -1692,6 +1732,7 @@ int fos_port_get(int s)
     if (s == FS_SCR_FLIP && !CAN_FLIP) return -1;
     if (s == FS_EXPSIM) return expsim_get();
     if (s == FS_FLASH) return flash_get();
+    if (s == FS_CAM_LANG) return cam_lang();
 #ifndef CONFIG_PROP_REQUEST_CHANGE
     if (s == FS_ISO_LOCK) return -1;                    /* the 1300D: Magic Lantern can't set the ISO */
 #endif
@@ -2636,6 +2677,7 @@ static void filmroll_task()
     dbg("main: started");
 
     load_fonts();
+    fos_ui_lang();
     load_films();
     dbg("read: %s", card_buffer() ? "card buffer ready" : "no card buffer: the darkroom can't read the card");
     screen_dim_recover();

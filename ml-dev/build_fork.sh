@@ -170,7 +170,7 @@ if [ -n "$MODULE" ]; then
     cp "$HERE"/fork/module/{Makefile,README.rst} "$HERE"/fork/src/filmroll.{c,h} "$HERE"/fork/src/filmos_mod.h \
        "$HERE"/filmos/fos*.{c,h} "$SRC"/src/fos_version.h "$MOD/"
     sed -i 's/\r$//' "$MOD"/*.c "$MOD"/*.h
-    OBJS="filmroll.o fos_gfx.o fos_film.o fos_ui.o fos_shelf.o fos_spr.o fos_pages.o fos_hud.o fos_print.o"
+    OBJS="filmroll.o fos_gfx.o fos_film.o fos_ui.o fos_shelf.o fos_spr.o fos_pages.o fos_hud.o fos_print.o fos_lang.o"
     if [ -n "$NODARK" ]; then OBJS="$OBJS fos_nodark.o"; else OBJS="$OBJS fos_dark.o fos_dev.o fos_lab.o fos_looks.o fos_jpeg.o"; fi
     make -C "$MOD" FILMOS_PLATFORM="$PLAT" FILMOS_OBJS="$OBJS" FATAL_WARNINGS=y >> "$LOG" 2>&1 || { tail -40 "$LOG"; echo "the film OS module didn't build, see $LOG"; exit 1; }
     # Only the module's entry points stay global: the loader refuses a module that defines a name
@@ -233,6 +233,10 @@ python3 "$F/tools/genqr.py" "$HERE/donate.txt" "$OUT/ML/data/FOSQR.BIN"
 
 # the canister labels, drawn once from the art of M-Film for Sony (tools/gencans.py, cans/README.md)
 cp "$F/cans/FOSCANS.BIN" "$OUT/ML/data/FOSCANS.BIN"
+
+# the languages: a file each, made from lang/<code>.txt by tools/i18n/pack.py and kept in the repository
+mkdir -p "$OUT/ML/data/LANG"
+cp "$F"/lang/pack/*.BIN "$OUT/ML/data/LANG/"
 
 # every film's colour table: the camera makes none itself, and stops with
 # "no colour table" if one is missing or is not for its look. Mixed from
