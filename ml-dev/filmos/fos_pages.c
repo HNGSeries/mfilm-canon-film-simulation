@@ -771,7 +771,7 @@ static void preview_finder()
         fos_rrect_line(cv, vx - 11, vy - 8, 22, 16, 1, 1, FC(RAMP_GRAY, 200), OPAQUE);
 
     /* what that means */
-    static const char *const about[] = { "An SLR's finder: scale, needle, LEDs", "A small readout in the corner",
+    static const char *const about[] = { "An SLR's finder: red LEDs and a needle", "A small readout in the corner",
                                          "Bright frame lines and a needle", "The count after each shot, no more",
                                          "Canon's own screen only" };
     const char *l2 = expsim == 0 ? "LiveView bright, to focus by" :

@@ -9,7 +9,7 @@
  *    up, home and its settings pages instead of the Magic Lantern menu.
  *    The ML menu is gone: what used to open it (two-finger tap, long
  *    press on DOWN, modules) opens home.
- *  - an SLR-viewfinder HUD in LiveView: aperture scale with meter needle,
+ *  - an SLR-viewfinder HUD in LiveView: a bar under the picture with the meter's needle,
  *    red LED readout that lights on half-shutter, frame counter, wind
  *  - PLAY opens the prints the camera has developed, never Canon's
  *    playback of undeveloped frames

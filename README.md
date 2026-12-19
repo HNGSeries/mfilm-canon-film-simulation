@@ -51,7 +51,7 @@ the roll, then develop it and see what you got.
 <td><img src="ml-dev/filmos/preview/developing.png" alt="Developing in the camera"></td>
 </tr>
 <tr>
-<td><b>Shoot.</b> An SLR viewfinder over LiveView: aperture scale, light meter needle, red seven-segment frame count. Or one of three quieter ones.</td>
+<td><b>Shoot.</b> An SLR viewfinder over LiveView: red seven-segment shutter speed, aperture and frame count, and the light meter's needle, on one bar under the picture. Or one of three quieter ones.</td>
 <td><b>Develop in the camera.</b> The darkroom develops the finished roll frame by frame, into JPEG folders on the card, at the size you choose.</td>
 </tr>
 <tr>

@@ -144,7 +144,7 @@ enum
 #define FOS_SCR_STEPS 6
 
 /* the viewfinder HUD's looks (FS_HUD_STYLE) */
-enum { FOS_HUD_CLASSIC,     /* an SLR's: aperture scale and needle on the right, red LEDs below */
+enum { FOS_HUD_CLASSIC,     /* an SLR's: red LEDs and the meter's needle on a bar below the picture */
        FOS_HUD_MINIMAL,     /* a small readout in the corner: meter, aperture, frame */
        FOS_HUD_RANGE,       /* a rangefinder's: bright frame lines, a needle under them */
        FOS_HUD_CLEAN,       /* nothing, but the frame count for a moment after each shot */
