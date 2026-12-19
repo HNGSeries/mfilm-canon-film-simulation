@@ -53,6 +53,7 @@
 #include <tasks.h>
 #include <mem.h>
 #include <powersave.h>
+#include <shoot.h>      /* set_flash_firing */
 #ifdef CONFIG_BATTERY_INFO
 #include <battery.h>
 #endif
@@ -377,6 +378,43 @@ static int expsim_get()
     return expsim_set >= 0 ? expsim_set : get_expsim() != 0;
 #else
     return -1;
+#endif
+}
+
+/* ---- flash
+ * Canon's Flash firing, from its Flash control menu: whether a flash that is raised or on the hot
+ * shoe fires. Magic Lantern reads it (strobo_firing: 0 it fires, 1 it doesn't, 2 the camera decides,
+ * in its automatic modes) and sets it with set_flash_firing, as its own Flash / No flash and its
+ * Lua API do. It is asked for only when the Flash item is turned in Settings, never by itself, and
+ * Canon keeps it: M-Film has no copy. Whether a flash is raised or charged Magic Lantern doesn't
+ * know, so the viewfinder says nothing of it. Not tried on a camera yet (the EOS M has no flash of
+ * its own). No CONFIG_PROP_REQUEST_CHANGE (the 1300D): the item isn't shown. */
+static volatile int flash_due = -1;     /* what to ask for at the next chance: 1 fires, 0 doesn't, -1 nothing */
+
+static int flash_get()
+{
+#ifdef CONFIG_PROP_REQUEST_CHANGE
+    return flash_due >= 0 ? flash_due : strobo_firing != 1;
+#else
+    return -1;
+#endif
+}
+
+/* called from the main loop: between pictures, and not on a half-press, as the exposure simulation is */
+static void flash_step()
+{
+#ifdef CONFIG_PROP_REQUEST_CHANGE
+    int want = flash_due;
+    if (want < 0 || get_halfshutter_pressed() || !job_state_ready_to_take_pic()) return;
+    flash_due = -1;
+    if ((strobo_firing != 1) == want) return;
+    if (strobo_firing == 2)
+    {
+        dbg("flash: the camera decides in this mode, left as it is");
+        return;
+    }
+    dbg("flash: firing %s asked, Canon's was %d", want ? "on" : "off", strobo_firing);
+    set_flash_firing(want ? 0 : 1);
 #endif
 }
 
@@ -1651,6 +1689,7 @@ int fos_port_get(int s)
     if (s == FS_FSTOP) return current_fstop();
     if (s == FS_SCR_FLIP && !CAN_FLIP) return -1;
     if (s == FS_EXPSIM) return expsim_get();
+    if (s == FS_FLASH) return flash_get();
 #ifndef CONFIG_PROP_REQUEST_CHANGE
     if (s == FS_ISO_LOCK) return -1;                    /* the 1300D: Magic Lantern can't set the ISO */
 #endif
@@ -1668,6 +1707,7 @@ void fos_port_set(int s, int value)
     hud_dirty = 1;
     if (s == FS_SCR_FLIP) flip_step(1);
     if (s == FS_EXPSIM) expsim_due = 1;
+    if (s == FS_FLASH) flash_due = value ? 1 : 0;
     /* screen colour: the whole film OS changes at once */
     if (s == FS_SCR_STD || s == FS_SCR_SAT || s == FS_SCR_WARM || s == FS_SCR_BRIGHT)
     {
@@ -2603,6 +2643,7 @@ static void filmroll_task()
             hud_step();                     /* every 100 ms */
             flip_step(0);
             expsim_step();
+            flash_step();
             iso_lock_step();
         }
 #if !FOS_LV_ONLY

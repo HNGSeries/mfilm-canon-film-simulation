@@ -206,6 +206,8 @@ int  fos_port_get(int s)
 {
     /* the screen orientation is only on swivel screens: not on the EOS M, unless FOS_SWIVEL=1 */
     if (s == FS_SCR_FLIP && !getenv("FOS_SWIVEL")) return -1;
+    /* Canon's Flash firing: not shown, as on a camera Magic Lantern can't set it on, unless FOS_FLASH=1 or 0 */
+    if (s == FS_FLASH && !getenv("FOS_FLASH")) return -1;
     /* exposure simulation: FOS_NOEXPSIM=1 is a camera Magic Lantern can't set it on (600D, 1100D, 1300D) */
     if (s == FS_EXPSIM && getenv("FOS_NOEXPSIM")) return -1;
     return s >= 0 && s < FS_COUNT ? settings[s] : 0;
@@ -218,6 +220,7 @@ void fos_port_set(int s, int v)
     /* the manual lens' aperture and widest stop, as index into fos_fstops: cardtest reads them here (#269) */
     if (s == FS_FSTOP || s == FS_LENS_WIDE) fprintf(stderr, "[%6d ms] lens: aperture %d widest %d\n", now_ms, settings[FS_FSTOP], settings[FS_LENS_WIDE]);
     if (s == FS_SCR_STD || s == FS_SCR_SAT || s == FS_SCR_WARM || s == FS_SCR_BRIGHT) fos_port_palette();
+    if (s == FS_FLASH) fprintf(stderr, "[%6d ms] flash firing %s\n", now_ms, v ? "on" : "off");
 }
 
 void fos_port_action(int a, int x, int y)
@@ -283,6 +286,7 @@ int main(int argc, char **argv)
     /* FOS_STAR_HOLD=1: the shelf as a camera with no trash button has it (the EOS M): DOWN held stars */
     if (getenv("FOS_STAR_HOLD")) fos_star_hold = atoi(getenv("FOS_STAR_HOLD"));
     if (getenv("FOS_HUD_STYLE")) settings[FS_HUD_STYLE] = atoi(getenv("FOS_HUD_STYLE"));
+    if (getenv("FOS_FLASH")) settings[FS_FLASH] = atoi(getenv("FOS_FLASH")) != 0;
     if (getenv("FOS_SIZE")) settings[FS_SIZE] = atoi(getenv("FOS_SIZE"));
     if (getenv("FOS_STAMP")) settings[FS_STAMP] = atoi(getenv("FOS_STAMP"));
     if (getenv("FOS_FADE")) settings[FS_FADE] = atoi(getenv("FOS_FADE"));

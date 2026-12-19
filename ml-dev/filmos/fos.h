@@ -137,6 +137,8 @@ enum
                            Film ISO: Locked); -1 where Magic Lantern can't set the ISO: not shown */
     FS_FAV, FS_FAV2,    /* the starred films, in the order starred: film + 1 in each byte, 0 = none; FS_FAV holds
                            the first four (the first in the low byte), FS_FAV2 the fifth */
+    FS_FLASH,           /* Canon's Flash firing: 1 a flash that is raised or on the hot shoe fires, 0 it doesn't.
+                           Canon keeps it, not M-Film; -1 where Magic Lantern can't set it: not shown */
     FS_COUNT
 };
 #define FOS_SCR_STEPS 6

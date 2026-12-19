@@ -557,6 +557,24 @@ else
 fi
 rm -f "$fav"
 
+# Settings > Flash (Canon's Flash firing), where Magic Lantern can set it: under Film ISO, SET turns it
+# off and on again.  Where it can't (the simulator without FOS_FLASH), the item isn't there, and the
+# scenes that count their way down the list (lens_wrap and the others here) find what they did before.
+flog=out/cardtest-flash.log
+FOS_FLASH=1 FOS_CARD=out/cardp/ "$sim" scenes/flash.txt - > "$flog" 2>&1
+if [ "$(grep -oE 'flash firing (on|off)' "$flog" | tr '\n' ' ')" = "flash firing off flash firing on " ]; then
+    echo "ok    Flash: the Settings item turns Canon's Flash firing off and on"
+else
+    echo "FAIL  Flash: the Settings item did not set Canon's Flash firing"; grep -E 'flash' "$flog" || true; fail=1
+fi
+FOS_CARD=out/cardp/ "$sim" scenes/flash.txt - > "$flog" 2>&1
+if ! grep -qF "flash firing" "$flog"; then
+    echo "ok    Flash: no item where Magic Lantern can't set it"
+else
+    echo "FAIL  Flash: the item is there on a camera that can't set it"; fail=1
+fi
+rm -f "$flog"
+
 # Manual lens: SET steps the f-stop up and goes round past f/22, the Aperture to the Widest aperture,
 # the Widest aperture to f/0.95, as a choice's SET goes round; it stopped at f/22, and on a camera
 # with SET alone there was no way back (#269). A Widest past the Aperture takes it along, and Left and

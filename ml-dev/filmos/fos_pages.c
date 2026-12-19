@@ -376,6 +376,7 @@ static const struct item settings_items[] =
     { "Date stamp", IT_TOGGLE, FS_STAMP, 0, 0, "The day it was shot in the corner of each print, like a compact's data back." },
     { "Film mode", IT_CHOICE, FS_MODE, mode_choices, 2, "Basic: a finished roll goes straight to the darkroom. Realistic: rewind it first." },
     { "Film ISO", IT_CHOICE, FS_ISO_LOCK, iso_choices, 2, "Locked: the ISO stays at the film's while a roll is in. Free: turn it as you like." },
+    { "Flash", IT_TOGGLE, FS_FLASH, 0, 0, "On: a flash that is raised, or on the hot shoe, fires. Off: it never does." },
     { "Manual lens", IT_PAGE, PAGE_LENS, 0, 0, "The aperture of an adapted lens, which the camera can't read." },
     { "Advanced", IT_PAGE, PAGE_ADVANCED, 0, 0, "LEDs, wind lever, start up, screen colour, the debug log." },
     { "Canon menu", IT_ACTION, FA_CANON_MENU, 0, 0, "Leave and open the camera's own menu (format card, RAW...)." },
