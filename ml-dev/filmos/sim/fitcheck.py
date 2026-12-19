@@ -74,6 +74,10 @@ def fresh(card):
     shutil.copytree(HERE / "out" / ("cardfit-" + card), HERE / "out" / "cardfit")
 
 
+# the texts a run wrote into too few bytes: {(sim, language, scene, env): {(file, line, bytes had): bytes needed}}
+BYTES = {}
+
+
 def trace(sim, scene, env, lang):
     """The lines one run draws: a list of frames, each a list of (font, x, y, w, ascent, descent, room, full, maxw, text)."""
     path = HERE / "out" / "fit-trace.txt"
@@ -85,6 +89,7 @@ def trace(sim, scene, env, lang):
     if lang != "en" and ("language: %s " % lang).encode() not in r.stderr + r.stdout:
         sys.exit("fitcheck: the simulator did not come up in %s (is its file built? tools/i18n/pack.py)" % lang)
     frames, cur = [], []
+    cuts = BYTES.setdefault((str(sim), lang, scene, tuple(sorted(env.items()))), {})
     data = path.read_bytes()
     pos = 0
     while pos < len(data):
@@ -92,6 +97,12 @@ def trace(sim, scene, env, lang):
         if data[pos:pos + 1] == b"F":
             frames.append(cur)
             cur = []
+            pos = end + 1
+            continue
+        if data[pos:pos + 1] == b"X":               # a text written into too few bytes: file, line, had, needed
+            v = data[pos + 2:end].split()
+            cuts.setdefault((v[0].decode(), int(v[1]), int(v[2])), int(v[3]))
+            cuts[(v[0].decode(), int(v[1]), int(v[2]))] = max(cuts[(v[0].decode(), int(v[1]), int(v[2]))], int(v[3]))
             pos = end + 1
             continue
         if data[pos:pos + 1] == b"P":               # a panel: x, y, w, h, picture
@@ -281,11 +292,18 @@ def main():
             for run, en in english[sim].items():
                 where = run[3] + "".join(" %s=%s" % kv for kv in run[4]) + (" (big UI)" if sim.endswith("big") else "")
                 compare(en, theirs[run], where, found)
+                # a text cut where English's is whole: the bytes it is written into are too few
+                had = BYTES.get((str(HERE / sim), "en", run[3], run[4]), {})
+                for (file, line, n), need in sorted(BYTES.get((str(HERE / sim), lang, run[3], run[4]), {}).items()):
+                    if (file, line, n) not in had:
+                        old = found.get(("bytes", file, line))
+                        if not old or old[2] < need:
+                            found[("bytes", file, line)] = (where, "%s:%d writes into %d bytes a text of %d" % (file, line, n, need), need)
         kinds = {}
         for key in found:
             kinds[key[0]] = kinds.get(key[0], 0) + 1
         print("%s: %s" % (lang, ", ".join("%d %s" % (n, k) for k, n in sorted(kinds.items())) or "every text fits"))
-        for key, (at, detail) in sorted(found.items(), key=lambda kv: (kv[0][0], kv[1][0])):
+        for key, (at, detail, *_) in sorted(found.items(), key=lambda kv: (kv[0][0], kv[1][0])):
             texts = " | ".join(show(t) for t in key[1:] if isinstance(t, bytes))
             print("  %-7s %s\n          %s\n          at %s" % (key[0], texts, detail, at))
         bad += len(found)

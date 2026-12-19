@@ -13,6 +13,7 @@
  */
 
 #include <stdio.h>
+#include <stdarg.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
@@ -83,6 +84,23 @@ static void text_traced(const struct fos_font *f, int x, int y, int w, const uin
     fprintf(trace_file, "T %s %d %d %d %d %d %d %d %d %d %d %d %d %d|%s\n", name, x, y, w, f->ascent, f->descent,
             room[0], room[1], room[2], room[3], full, maxw, pic, (int) strlen(s), s);
 }
+
+/* every snprintf of the film OS comes here (cutcheck.h): one that had to drop bytes is listed */
+#undef snprintf
+int sim_snprintf(const char *file, int line, char *b, size_t n, const char *fmt, ...)
+{
+    va_list ap;
+    va_start(ap, fmt);
+    int r = vsnprintf(b, n, fmt, ap);
+    va_end(ap);
+    if (trace_file && r >= 0 && (size_t) r >= n)
+    {
+        const char *name = strrchr(file, '/');
+        fprintf(trace_file, "X %s %d %d %d\n", name ? name + 1 : file, line, (int) n, r + 1);
+    }
+    return r;
+}
+#define snprintf(b, n, ...) sim_snprintf(__FILE__, __LINE__, b, n, __VA_ARGS__)
 
 static void dump()
 {

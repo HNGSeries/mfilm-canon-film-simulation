@@ -728,7 +728,7 @@ Widest aperture
 Diafragma máximo
 
 Your manual lens' widest f-stop: the ring stops there.
-La mayor abertura de tu objetivo manual: el anillo se detiene ahí.
+La mayor apertura de tu objetivo manual: el anillo se detiene ahí.
 
 Aperture control
 Control del diafragma
@@ -974,7 +974,7 @@ FILM ISO
 ISO DE PELÍCULA
 
 WIDEST THE LENS OPENS
-MÁXIMA ABERTURA DEL OBJETIVO
+DIAFRAGMA MÁXIMO
 
 SET ON THE RING
 AJUSTADO EN EL ANILLO

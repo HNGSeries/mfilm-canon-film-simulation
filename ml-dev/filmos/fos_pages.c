@@ -55,7 +55,7 @@ static void film_card()
 {
     fos_rrect(cv, CARD_X, CARD_Y, CARD_W, CARD_H, 18, FC(RAMP_GRAY, 15), OPAQUE);
     int cx = CARD_X + CARD_W / 2;
-    char b[64];
+    char b[200];
     if (!ui_roll.loaded)
     {
         /* an empty chamber */
@@ -234,7 +234,7 @@ static void home_row(int i, int selected)
     int action = home_rows[i], y = home_y[i], h = home_y[i + 1] - y, first = i == 0;
     const char *title = "";
     int icon = ICON_FILM;
-    char sub[96], tb[48];
+    char sub[240], tb[160];
     int left = ui_roll.exposures - ui_roll.shot;
     switch (action)
     {
@@ -875,7 +875,7 @@ static void preview_lens()
     ui_aperture(cx, cy, 68, open, 3000 + (4096 - open) * 3);
     const struct item *it = &pages[page].items[page_sel];
     int idx = it->setting == FS_LENS_WIDE ? fos_port_get(FS_LENS_WIDE) : fos_port_get(FS_FSTOP);
-    char ap[8], b[24];
+    char ap[8], b[120];
     fos_format_fstop(ap, sizeof(ap), idx);
     snprintf(b, sizeof(b), "f/%s", ap);
     fos_text_c(cv, &fos_font_xl, cx, cy + 126, b, C_TEXT, OPAQUE, 0);
@@ -1043,12 +1043,12 @@ static void preview_about()
     fos_text_cfit(cv, &fos_font_xs, cx, PV_Y + PV_H - 14, T("ABOUT"), C_TEXT3, OPAQUE, 48, PV_W - 16);
     ui_aperture(cx, PV_Y + 56, 40, 1700, 5000);
     fos_text_c(cv, &fos_font_lg, cx, PV_Y + 132, FOS_NAME, C_TEXT, OPAQUE, 64);
-    char m[48];
+    char m[160];
     snprintf(m, sizeof(m), T("Film OS for the %s"), fos_port_model());
     fos_text_cfit(cv, &fos_font_sm, cx, PV_Y + 156, m, C_TEXT2, OPAQUE, 0, PV_W - 16);
     /* who made it, then what it stands on */
     fos_text_cfit(cv, &fos_font_xs, cx, PV_Y + 186, FOS_NAME " BY HNGSERIES", C_TEXT2, OPAQUE, 24, PV_W - 16);
-    char b[48];
+    char b[160];
     snprintf(b, sizeof(b), T("VERSION %s " T_DOT " %s"), fos_port_version(), __DATE__);
     fos_text_cfit(cv, &fos_font_xs, cx, PV_Y + 204, b, C_TEXT3, OPAQUE, 24, PV_W - 16);
     fos_text_cfit(cv, &fos_font_xs, cx, PV_Y + 222, "MAGIC LANTERN INSIDE", C_TEXT3, OPAQUE, 24, PV_W - 16);
@@ -1094,7 +1094,7 @@ static void page_row(const struct item *it, int i, int y, int selected)
 {
     int base = y + 30;
     int rx = P_X + P_W - 20;
-    char b[120];
+    char b[200];
     /* the language's row says what it is in English as well, for whoever cannot read the language set */
     if (it->setting == FS_LANG && fos_lang_now() != FOS_LANG_EN) snprintf(b, sizeof(b), "%s / Language", T(it->label));
     else snprintf(b, sizeof(b), "%s", T(it->label));
@@ -1380,7 +1380,7 @@ void roll_draw()
     ui_bg_restore(0, 0, FOS_W, FOS_H);
     counter_dial(dial.x);
     int x = 336;
-    char b[96];
+    char b[200];
     if (!ui_roll.loaded)
     {
         fos_text(cv, &fos_font_xs, x, 96, T("NO ROLL"), C_ACCENT, OPAQUE, 64);
@@ -1421,7 +1421,7 @@ void roll_draw()
         float t = clampf(rewind_t / 900.0f, 0, 1);
         fos_text_c(cv, &fos_font_lg, 360, 420, T("Rewinding" T_ELLIPSIS), FC(RAMP_GRAY, (int) (240 * ease_out(t))), OPAQUE, 0);
     }
-    char body[96];
+    char body[320];
     int left = ui_roll.exposures - ui_roll.shot;
     if (left > 0)
     {
