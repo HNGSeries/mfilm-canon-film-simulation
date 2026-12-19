@@ -1150,15 +1150,17 @@ const char *fos_port_card()
     return root;
 }
 
-/* how long the card takes: the reads since the file was opened, said when it closes if they came to
- * a megabyte or more (a RAW file), so a log tells the card's part of a develop from the CPU's */
-static int read_bytes, read_ms, read_calls;
+/* how long the card takes, so a log tells the card's part of a develop from the CPU's: the reads, the
+ * seeks and the writes since the last line, said when a file closes once the reads have come to a
+ * megabyte (a RAW file) or the writes to a quarter of one (a print's JPEG).  The read's time is in
+ * two parts, the card's own and the copy out of the buffer Canon's DMA fills. */
+static int read_bytes, read_calls, seek_calls, write_bytes, write_calls;
+static uint64_t read_us, copy_us, seek_us, write_us;
 
 void *fos_port_open(const char *path, int write)
 {
     /* the path names its card; fos_lab looks on the other one itself */
     if (!path || !*path) return 0;
-    read_bytes = read_ms = read_calls = 0;
     return write ? FIO_CreateFile(path) : FIO_OpenFile(path, O_RDONLY | O_SYNC);
 }
 
@@ -1166,7 +1168,11 @@ void *fos_port_open(const char *path, int write)
  * an uncached buffer. Taken at start (card_buffer), while there is memory
  * for it: on a 5D Mark II, asked for only when the darkroom first read a
  * roll's log, it wasn't there, and every read came back empty (#10). */
+#ifdef FEATURE_FILMOS_CORE
+#define BOUNCE (256 * 1024)     /* a RAW chunk (192 KB, fos_dev.c) in one read; a quarter of it if there is no room */
+#else
 #define BOUNCE (64 * 1024)
+#endif
 static uint8_t *bounce = 0;
 static int bounce_size = 0;
 
@@ -1185,9 +1191,7 @@ static int card_read(void *f, void *buf, int size);
 
 int fos_port_read(void *f, void *buf, int size)
 {
-    int t0 = get_ms_clock();
     int got = card_read(f, buf, size);
-    read_ms += get_ms_clock() - t0;
     if (got > 0) read_bytes += got;
     read_calls++;
     return got;
@@ -1196,15 +1200,24 @@ int fos_port_read(void *f, void *buf, int size)
 static int card_read(void *f, void *buf, int size)
 {
     if (buf != CACHEABLE(buf))
-        return FIO_ReadFile(f, buf, size);
+    {
+        uint64_t t0 = get_us_clock();
+        int got = FIO_ReadFile(f, buf, size);
+        read_us += get_us_clock() - t0;
+        return got;
+    }
     if (!card_buffer()) return -1;
     int done = 0;
     while (done < size)
     {
         int n = MIN(size - done, bounce_size);
+        uint64_t t0 = get_us_clock();
         int got = FIO_ReadFile(f, UNCACHEABLE(bounce), n);
+        uint64_t t1 = get_us_clock();
+        read_us += t1 - t0;
         if (got <= 0) break;
         memcpy((uint8_t *) buf + done, UNCACHEABLE(bounce), got);
+        copy_us += get_us_clock() - t1;
         done += got;
         if (got < n) break;
     }
@@ -1213,21 +1226,43 @@ static int card_read(void *f, void *buf, int size)
 
 int fos_port_write(void *f, const void *buf, int size)
 {
-    return FIO_WriteFile(f, buf, size);
+    uint64_t t0 = get_us_clock();
+    int put = FIO_WriteFile(f, buf, size);
+    write_us += get_us_clock() - t0;
+    if (put > 0) write_bytes += put;
+    write_calls++;
+    return put;
 }
 
 int fos_port_seek(void *f, int offset)
 {
-    return FIO_SeekSkipFile(f, offset, SEEK_SET) == offset ? 0 : -1;
+    uint64_t t0 = get_us_clock();
+    int at = FIO_SeekSkipFile(f, offset, SEEK_SET);
+    seek_us += get_us_clock() - t0;
+    seek_calls++;
+    return at == offset ? 0 : -1;
 }
 
 void fos_port_close(void *f)
 {
     if (f) FIO_CloseFile(f);
     if (read_bytes >= 1024 * 1024)
-        dbg("card: %d KB read in %d ms, %d reads (%d KB/s)", read_bytes / 1024, read_ms, read_calls,
-            read_ms > 0 ? (int) ((int64_t) read_bytes / read_ms * 1000 / 1024) : 0);
-    read_bytes = read_ms = read_calls = 0;
+    {
+        int ms = (int) (read_us / 1000), all = (int) ((read_us + copy_us + seek_us) / 1000);
+        dbg("card: %d KB read in %d ms: card %d ms in %d reads (%d KB/s), copy %d ms, %d seeks %d ms",
+            read_bytes / 1024, all, ms, read_calls, ms > 0 ? (int) ((int64_t) read_bytes / ms * 1000 / 1024) : 0,
+            (int) (copy_us / 1000), seek_calls, (int) (seek_us / 1000));
+        read_bytes = read_calls = seek_calls = 0;
+        read_us = copy_us = seek_us = 0;
+    }
+    if (write_bytes >= 256 * 1024)
+    {
+        int ms = (int) (write_us / 1000);
+        dbg("card: %d KB written in %d ms, %d writes (%d KB/s)", write_bytes / 1024, ms, write_calls,
+            ms > 0 ? (int) ((int64_t) write_bytes / ms * 1000 / 1024) : 0);
+        write_bytes = write_calls = 0;
+        write_us = 0;
+    }
 }
 
 /* FOS_TRY_LJDEC: off in every build.  The first camera test of this (EOS M 2.0.2, 2026-12-19) stopped

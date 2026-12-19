@@ -450,6 +450,7 @@ struct fos_dev
     /* Canon's own decoder, tried on a frame (hw_try): the bits it was asked for, 0 if it wasn't, and
      * what its samples came to against ours, read in its memory order and in the picture's */
     int hw_bpp, hw_read_ms, hw_dec_ms, strip_off, strip_end;
+    int file_at;                        /* where the card's file stands, -1 if not known (refill) */
     long hw_n, hw_lin, hw_lin2, hw_ras, hw_ras2;
     int hw_sw[4], hw_l[4], hw_r[4];
 };
@@ -544,8 +545,11 @@ static int fail_mem(struct fos_dev *d, int size)
 
 static int read_at(struct fos_dev *d, unsigned offset, void *buf, int size)
 {
+    d->file_at = -1;
     if (offset > FILE_MAX || fos_port_seek(d->f, (int) offset) < 0) return 0;
-    return fos_port_read(d->f, buf, size) == size;
+    int got = fos_port_read(d->f, buf, size);
+    if (got == size) d->file_at = (int) offset + got;
+    return got == size;
 }
 
 
@@ -801,8 +805,17 @@ static int refill(struct fos_dev *d, const uint8_t *bp, int keep)
     memmove(d->buf, bp, keep);
     int n = d->file_end - d->file_pos;
     if (n > CHUNK) n = CHUNK;
-    if (n > 0 && fos_port_seek(d->f, d->file_pos) >= 0 && (n = fos_port_read(d->f, d->buf + keep, n)) > 0)
+    /* the card is asked to move only when the file is not already there: the RAW is read end to end,
+     * so the seek before every chunk was one it did not need.  On the EOS M these reads ran at 1.7 MB
+     * a second against 4.8 for a print read straight through (FILMROLL.LOG, 2026-12-19); the seek is
+     * the suspect, not yet measured apart */
+    int want = n;
+    if (n > 0 && (d->file_pos == d->file_at || fos_port_seek(d->f, d->file_pos) >= 0)
+        && (n = fos_port_read(d->f, d->buf + keep, n)) > 0)
+    {
         d->file_pos += n;
+        d->file_at = n == want ? d->file_pos : -1;
+    }
     else
     {
         d->file_pos = d->file_end;
@@ -3563,6 +3576,7 @@ static int dev_step(struct fos_dev *d, int budget_ms)
                 if (!tables_ready()) return fail_mem(d, (int) sizeof(*tab));
                 d->f = fos_port_open(d->cr2, 0);
                 if (!d->f) return fail(d, "can't open the RAW file");
+                d->file_at = -1;
                 if (parse_tiff(d) < 0 || parse_ljpeg(d) < 0 || setup_maps(d) < 0) return -1;
                 {
                     char msg[320];
