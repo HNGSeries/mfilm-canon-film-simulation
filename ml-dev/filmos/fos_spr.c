@@ -129,6 +129,80 @@ void fos_spr_put(struct fos_canvas *cv, const struct fos_spr *s, int x, int y, c
     }
 }
 
+/* the first screen offset (from the point the sprite is scaled about) whose source offset,
+ * off * inv >> 16, is c or more */
+static int first_at(int c, int scale, int inv)
+{
+    int off = (c * scale + 255) >> 8;
+    while (off * inv < c * 65536) off++;
+    while ((off - 1) * inv >= c * 65536) off--;
+    return off;
+}
+
+/* n pixels of a run, the first from src[u >> 16], each one inv further on (four at a time: the
+ * shelf puts two canisters this way in every frame of a glide) */
+static void scaled_run(uint8_t *d, const uint8_t *src, unsigned u, unsigned inv, int n, const uint8_t *remap)
+{
+    if (remap)
+    {
+        for (; n >= 4; n -= 4, d += 4)
+        {
+            d[0] = remap[src[u >> 16]]; u += inv;
+            d[1] = remap[src[u >> 16]]; u += inv;
+            d[2] = remap[src[u >> 16]]; u += inv;
+            d[3] = remap[src[u >> 16]]; u += inv;
+        }
+        for (; n > 0; n--, u += inv) *d++ = remap[src[u >> 16]];
+        return;
+    }
+    for (; n >= 4; n -= 4, d += 4)
+    {
+        d[0] = src[u >> 16]; u += inv;
+        d[1] = src[u >> 16]; u += inv;
+        d[2] = src[u >> 16]; u += inv;
+        d[3] = src[u >> 16]; u += inv;
+    }
+    for (; n > 0; n--, u += inv) *d++ = src[u >> 16];
+}
+
+void fos_spr_put_scaled(struct fos_canvas *cv, const struct fos_spr *s, int x, int y, int px, int py,
+                        int scale, const uint8_t *remap)
+{
+    if (!s) return;
+    if (scale == 256) { fos_spr_put(cv, s, x + s->ox - px, y + s->oy - py, remap); return; }
+    if (scale < 64 || scale > 1024) return;
+    int inv = 65536 * 256 / scale;              /* source pixels to a screen pixel, 16.16 */
+    /* source rows and columns as offsets from the point: rows r0 .. r1, the box's left edge c0 */
+    int r0 = s->oy - py, r1 = r0 + s->h, c0 = s->ox - px;
+    int ya = y + first_at(r0, scale, inv), yb = y + first_at(r1, scale, inv);
+    if (ya < cv->cy0) ya = cv->cy0;
+    if (yb > cv->cy1) yb = cv->cy1;
+    const uint8_t *base = (const uint8_t *)s;
+    for (int yy = ya; yy < yb; yy++)
+    {
+        int j = (((yy - y) * inv) >> 16) - r0;
+        if (j < 0 || j >= s->h) continue;
+        const uint8_t *r = base + s->rows[j];
+        uint8_t *row = cv->px + yy * cv->pitch;
+        int at = c0;
+        for (;;)
+        {
+            const uint16_t *hdr = (const uint16_t *)r;
+            int len = hdr[1];
+            if (!len) break;
+            at += hdr[0];
+            const uint8_t *src = r + RUN_HDR;
+            r += RUN_HDR + len + (len & 1);
+            int a = first_at(at, scale, inv), b = first_at(at + len, scale, inv);
+            int u = a * inv - at * 65536;       /* where in the run the first pixel comes from, 16.16 */
+            at += len;
+            if (x + a < cv->cx0) { u += (cv->cx0 - x - a) * inv; a = cv->cx0 - x; }
+            if (x + b > cv->cx1) b = cv->cx1 - x;
+            if (b > a) scaled_run(row + x + a, src, u, inv, b - a, remap);
+        }
+    }
+}
+
 void fos_spr_free(struct fos_spr *s)
 {
     if (s) fos_port_free(s);

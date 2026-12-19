@@ -31,6 +31,13 @@ struct fos_spr *fos_spr_take(const struct fos_canvas *cv, const uint8_t *bg, int
  * pixel on the way, 256 entries: a dimmer light, say */
 void fos_spr_put(struct fos_canvas *cv, const struct fos_spr *s, int x, int y, const uint8_t *remap);
 
+/* the sprite at another size, about a point: the pixel that was at (px, py) in the canvas it was
+ * taken from goes to (x, y), and the rest stands scale / 256 as far from it. Rows and columns are
+ * picked, not blended, and each row keeps the backdrop it was drawn over: for something on its way,
+ * not for something at rest. At 256 it is fos_spr_put */
+void fos_spr_put_scaled(struct fos_canvas *cv, const struct fos_spr *s, int x, int y, int px, int py,
+                        int scale, const uint8_t *remap);
+
 void fos_spr_free(struct fos_spr *s);
 
 #endif

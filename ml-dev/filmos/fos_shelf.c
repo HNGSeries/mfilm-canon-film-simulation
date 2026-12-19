@@ -166,17 +166,20 @@ struct fos_can *ui_can(int film)
 
 /* ---------------------------------------------------------------- canister sprites (Film OS 2)
  *
- * A canister is drawn once, at rest in the middle of the stage, lit and dimmed, and kept as two
- * sprites (fos_spr.h); the shelf then only copies them. Every canister on the shelf is the same size
- * and stands on the same floor, so a glide is the sprites sliding sideways: drawing one cost about
- * 1 M ARM instructions, putting its sprite 0.03 M. Only the canister arriving in the middle or
- * leaving it changes its light on the way, through a palette remap of the lit sprite. */
+ * A canister is drawn twice, at rest in the middle of the stage: big and lit as it stands in the
+ * middle, small and dim as it stands beside it, and kept as two sprites (fos_spr.h); the shelf then
+ * only copies them. They all stand on the same floor, so a glide is the sprites sliding sideways:
+ * drawing one cost about 1 M ARM instructions, putting its sprite 0.03 M. Only the canister arriving
+ * in the middle or leaving it changes on the way: it is the big sprite made smaller about its foot
+ * (fos_spr_put_scaled), in its light through a palette remap. */
 
-#define CAN_SCALE   200             /* every canister on the shelf, 1/256 */
-#define CAN_SPACING 150             /* px between two canisters */
+#define CAN_SCALE   200             /* a canister out of the middle, 1/256 */
+#define MID_SCALE   248             /* the one in the middle */
+#define CAN_SPACING 150             /* px between two canisters out of the middle */
+#define MID_SPACING 174             /* and from the middle one to those beside it */
 #define LIGHT_SIDE  150             /* a canister out of the middle, 1/256 */
-#define SPR_BOX_W   260             /* the scratch box a sprite is drawn in */
-#define SPR_BOX_X   100             /* the canister's centre in it */
+#define SPR_BOX_W   300             /* the scratch box a sprite is drawn in */
+#define SPR_BOX_X   110             /* the canister's centre in it */
 #define SPR_BOX_H   300
 #define SPR_TOP     (FLOOR_Y - 230) /* the scratch box's top row on screen */
 #define MAX_SPR     12
@@ -215,8 +218,8 @@ static void spr_free_all()
     spr_scratch = 0;
 }
 
-/* one sprite of the canister c in the light given: drawn over the stage as it is in the middle */
-static struct fos_spr *spr_draw(struct fos_can *c, int light, int reflect)
+/* one sprite of the canister c at the size and in the light given: drawn over the stage as it is in the middle */
+static struct fos_spr *spr_draw(struct fos_can *c, int scale, int light, int reflect)
 {
     const int x0 = 360 - SPR_BOX_X;
     for (int j = 0; j < SPR_BOX_H; j++)
@@ -230,20 +233,17 @@ static struct fos_spr *spr_draw(struct fos_can *c, int light, int reflect)
     struct fos_canvas box, *keep = cv;
     fos_canvas_init(&box, spr_scratch, SPR_BOX_W, SPR_BOX_W, SPR_BOX_H);
     cv = &box;
-    struct fos_can_pose p = { .cx8 = SPR_BOX_X << 8, .floor_y = FLOOR_Y - SPR_TOP, .scale = CAN_SCALE,
+    struct fos_can_pose p = { .cx8 = SPR_BOX_X << 8, .floor_y = FLOOR_Y - SPR_TOP, .scale = scale,
                               .rot = 0, .light = light, .leader = 256, .reflect = reflect };
-    contact_shadow(SPR_BOX_X, p.floor_y, fos_can_width(CAN_SCALE) * 6 / 10, 7 * CAN_SCALE / 256 + 2, 150 * light / 256);
+    contact_shadow(SPR_BOX_X, p.floor_y, fos_can_width(scale) * 6 / 10, 7 * scale / 256 + 2, 150 * light / 256);
     fos_can_draw(cv, c, &p);
     cv = keep;
     return fos_spr_take(&box, bare, 0, 0, SPR_BOX_W, SPR_BOX_H);
 }
 
-/* the dim sprite: the lit one a step darker, pixel by pixel (its reflection goes with it) */
-static struct fos_spr *spr_dimmed(const struct fos_spr *lit)
+/* a sprite a step darker, pixel by pixel (its reflection goes with it): the one beside the middle */
+static void spr_dim(struct fos_spr *d)
 {
-    struct fos_spr *d = fos_port_alloc(lit->size);
-    if (!d) return 0;
-    memcpy(d, lit, lit->size);
     const uint8_t *rm = remap[LIGHT_SIDE * 16 / 256];
     uint8_t *base = (uint8_t *)d;
     for (int j = 0; j < d->h; j++)
@@ -258,7 +258,6 @@ static struct fos_spr *spr_dimmed(const struct fos_spr *lit)
             r += 4 + len + (len & 1);
         }
     }
-    return d;
 }
 
 /* One step towards the film's sprites, for a moment of rest: its label painted (the card is read),
@@ -285,8 +284,9 @@ static int spr_step(int film)
     spr_drop(slot);
     struct fos_can *c = cans[k].c;
     int t0 = fos_port_ms();
-    sprs[slot].lit = spr_draw(c, 256, 48);
-    sprs[slot].dim = sprs[slot].lit ? spr_dimmed(sprs[slot].lit) : 0;
+    sprs[slot].lit = spr_draw(c, MID_SCALE, 256, 48);
+    sprs[slot].dim = sprs[slot].lit ? spr_draw(c, CAN_SCALE, 256, 48) : 0;
+    if (sprs[slot].dim) spr_dim(sprs[slot].dim);
     ui_paint_ms += fos_port_ms() - t0;
     if (!sprs[slot].lit || !sprs[slot].dim) { spr_drop(slot); return -1; }
     sprs[slot].film = film;
@@ -1031,11 +1031,36 @@ static void draw_star(int cx8, int cy8, int r8, fcol c, int alpha)
     }
 }
 
+/* The canister in the middle is bigger and lit. One arriving grows and lights up over its last
+ * MID_REACH of a place, one leaving shrinks and dims over its first: so only one canister at a time
+ * is on its way (the big sprite made smaller, fos_spr_put_scaled), and a frame of a glide costs what
+ * it did when they were all one size. How near the middle, 1 in it to 0 at MID_REACH and beyond: */
+#define MID_REACH 0.5f
+static float mid_near(float d)
+{
+    return 1 - clampf(absf(d) / MID_REACH, 0, 1);
+}
+
 /* a canister's light, 1/256, at d places from the middle */
 static int light_at(float d)
 {
-    float ad = clampf(absf(d), 0, 1);
-    return 256 - (int) (ad * (256 - LIGHT_SIDE));
+    return LIGHT_SIDE + (int) (mid_near(d) * (256 - LIGHT_SIDE));
+}
+
+/* and its size, 1/256 */
+static int scale_at(float d)
+{
+    float n = mid_near(d);
+    n = n * n * (3 - 2 * n);
+    return CAN_SCALE + (int) (n * (MID_SCALE - CAN_SCALE) + 0.5f);
+}
+
+/* and where it stands: the bigger one has more room either side */
+static int x_at(float d, float spread)
+{
+    float ad = absf(d), n = clampf(ad, 0, 1);
+    float x = (n * MID_SPACING + (ad - n) * CAN_SPACING) * spread + 0.5f;
+    return 360 + (int) (d < 0 ? -x : x);
 }
 
 /* the shelf's canisters. Those standing still out of the middle are their dim sprites copied; the
@@ -1063,8 +1088,8 @@ static void draw_canisters(float lift_mid, float spread, float fade_sides, int l
         int i = list[order[k]];
         float d = order[k] - pos.x;
         int is_mid = order[k] == mid;
-        int cx = 360 + (int) (d * CAN_SPACING * spread + (d < 0 ? -0.5f : 0.5f));
-        int light = light_at(d), dy = 0;
+        int cx = x_at(d, spread);
+        int light = light_at(d), scale = scale_at(d), dy = 0;
         if (is_mid) dy = (int) -lift_mid;
         else light = (int) (light * (1 - fade_sides));
         if (drop.x > 0.002f)
@@ -1075,13 +1100,13 @@ static void draw_canisters(float lift_mid, float spread, float fade_sides, int l
             light = (int) (light * (1 - t));
         }
         if (light <= 4) continue;
-        int top = FLOOR_Y + dy - fos_can_height(CAN_SCALE) - 14;
+        int top = FLOOR_Y + dy - fos_can_height(scale) - 14;
         if (is_mid && leader_mid)
         {
             /* loading: the leader is pulled out of this one, so it is drawn whole */
-            struct fos_can_pose p = { .cx8 = cx << 8, .floor_y = FLOOR_Y + dy, .scale = CAN_SCALE, .light = 256,
+            struct fos_can_pose p = { .cx8 = cx << 8, .floor_y = FLOOR_Y + dy, .scale = scale, .light = 256,
                                       .leader = leader_mid, .reflect = 48 };
-            contact_shadow(cx, p.floor_y, fos_can_width(CAN_SCALE) * 6 / 10, 7 * CAN_SCALE / 256 + 2, 150);
+            contact_shadow(cx, p.floor_y, fos_can_width(scale) * 6 / 10, 7 * scale / 256 + 2, 150);
             fos_can_draw(cv, ui_can(i), &p);
         }
         else
@@ -1092,37 +1117,42 @@ static void draw_canisters(float lift_mid, float spread, float fade_sides, int l
             {
                 /* its sprites not made yet (or no room for them): drawn whole, as the shelf before
                  * Film OS 2 drew every canister; they are made when the shelf next rests */
-                struct fos_can_pose p = { .cx8 = cx << 8, .floor_y = FLOOR_Y + dy, .scale = CAN_SCALE, .light = light,
+                struct fos_can_pose p = { .cx8 = cx << 8, .floor_y = FLOOR_Y + dy, .scale = scale, .light = light,
                                           .leader = 256 };
                 fos_can_draw(cv, ui_can(i), &p);
             }
-            else if (light <= LIGHT_SIDE)
+            else if (scale == CAN_SCALE)
             {
+                /* beside the middle: the small sprite, as dim as it stands there or dimmer */
                 const struct fos_spr *sp = sprs[s].dim;
                 const uint8_t *rm = light < LIGHT_SIDE - 8 ? remap[fos_clamp(light * 16 / LIGHT_SIDE, 0, 15)] : 0;
                 fos_spr_put(cv, sp, cx - SPR_BOX_X + sp->ox, SPR_TOP + dy + sp->oy, rm);
             }
             else
             {
+                /* in the middle the big sprite as it is; on its way there or from there the same one
+                 * smaller, about its foot */
                 const struct fos_spr *sp = sprs[s].lit;
                 const uint8_t *rm = light < 248 ? remap[fos_clamp(light * 16 / 256, 0, 15)] : 0;
-                fos_spr_put(cv, sp, cx - SPR_BOX_X + sp->ox, SPR_TOP + dy + sp->oy, rm);
+                fos_spr_put_scaled(cv, sp, cx, FLOOR_Y + dy, SPR_BOX_X, FLOOR_Y - SPR_TOP, scale * 256 / MID_SCALE, rm);
             }
         }
 
-        /* the film that is in the camera wears a tag */
+        /* the film that is in the camera wears a tag: where a small canister's top is, whatever its
+         * size (over the big one's cap: above it are the shelves' names) */
         if (roll_in_progress() && i == ui_roll.film && !loading)
         {
             const char *t = "IN CAMERA";
             int tw = fos_text_w(&fos_font_xs, t, 24);
-            fos_rrect(cv, cx - tw / 2 - 10, top - 13, tw + 20, 20, 10, FC(RAMP_AMBER, 186 * light / 256), OPAQUE);
-            fos_text_c(cv, &fos_font_xs, cx, top + 2, t, FC(RAMP_GRAY, 14), OPAQUE, 24);
+            int tag = FLOOR_Y + dy - fos_can_height(CAN_SCALE) - 14;
+            fos_rrect(cv, cx - tw / 2 - 10, tag - 13, tw + 20, 20, 10, FC(RAMP_AMBER, 186 * light / 256), OPAQUE);
+            fos_text_c(cv, &fos_font_xs, cx, tag + 2, t, FC(RAMP_GRAY, 14), OPAQUE, 24);
         }
         /* a starred one a star, beside its top */
         if (is_fav(i) && !loading)
         {
-            int w = fos_can_width(CAN_SCALE);
-            draw_star((cx << 8) + w * 128 + 8 * CAN_SCALE, (top + 36) * 256, 9 * CAN_SCALE, C_ACCENT,
+            int w = fos_can_width(scale);
+            draw_star((cx << 8) + w * 128 + 8 * scale, (top + 36) * 256, 9 * scale, C_ACCENT,
                       light >= 250 ? OPAQUE : light);
         }
     }

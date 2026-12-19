@@ -503,12 +503,25 @@ rm -f "$sagain"
 # The shelf's canisters are sprites (fos_spr.c): drawn once, then copied. A sprite put back on the
 # backdrop it was taken from must give the canister exactly as it was drawn, pixel for pixel.
 make -s out/sprbench
-if FOS_CARD=out/cardp/ FOS_FONT=out/FOSFONT.BIN FOS_FILMS=out/FOSFILMS.BIN ./out/sprbench none 0 2>&1 | grep -q "^put == draw: yes$"; then
+sprb=out/cardtest-sprbench.log
+FOS_CARD=out/cardp/ FOS_FONT=out/FOSFONT.BIN FOS_FILMS=out/FOSFILMS.BIN ./out/sprbench none 0 > "$sprb" 2>&1
+if grep -q "^put == draw: yes$" "$sprb"; then
     echo "ok    The shelf: a canister's sprite is the canister as drawn"
 else
     echo "FAIL  The shelf: a canister's sprite differs from the canister as drawn"
     fail=1
 fi
+
+# The canister on its way to the middle of the shelf is the middle's sprite put smaller
+# (fos_spr_put_scaled). It must be that sprite's pixels picked row by row and column by column, at
+# every size, with a light and without, and never a pixel outside the clip.
+if grep -q "^scaled put == picked sprite: yes$" "$sprb"; then
+    echo "ok    The shelf: a sprite put smaller or larger is the sprite, picked"
+else
+    echo "FAIL  The shelf: $(grep '^scaled put differs' "$sprb" | head -1 || echo 'the scaled put was not checked')"
+    fail=1
+fi
+rm -f "$sprb"
 
 # The starred films (TRASH on the shelf, FOS_NFAV at most, in the order starred).  Starring two and
 # taking the second's star off again writes the pair of settings as it should; a sixth is refused and
