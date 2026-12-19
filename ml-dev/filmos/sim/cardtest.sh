@@ -131,6 +131,20 @@ deletes "Delete roll: whole roll across IMG_9999, again" delete_whole \
     ./DCIM/100CANON/IMG_9999.CR2 ./DCIM/100CANON/ROLL_008.TXT ./DCIM/101CANON/ROLL_008.TXT
 # the roll in the camera (006 here): nothing goes
 deletes "Delete roll: never the roll in the camera" delete_loaded ""
+# The roll in the camera rewound from the Darkroom page (SET on it): asked first, and MENU leaves it in
+# the camera; SET and SET again rewinds it, once.  No file goes, and it then waits to be developed
+# with the others.
+rlog=out/cardtest-rewind.log
+listing $dcard > out/del-before.txt
+FOS_CARD=$dcard/ "$sim" scenes/darkroom_rewind.txt - > "$rlog" 2>&1
+listing $dcard > out/del-after.txt
+if [ "$(grep -c 'action 1 (0, 0)' "$rlog")" = 1 ] && grep -qE 'darkroom: roll 006 rewound from the list, [1-9][0-9]* to develop' "$rlog" \
+   && cmp -s out/del-before.txt out/del-after.txt; then
+    echo "ok    Darkroom: the roll in the camera rewound from the list, once, and it waits"
+else
+    echo "FAIL  Darkroom: the roll in the camera was not rewound from the list as asked"; grep -E 'action|rewound' "$rlog" || true; fail=1
+fi
+rm -f "$rlog"
 # the whole roll (007) once its prints are gone: straight to "sure?"; Canon's _MG_ names
 deletes "Delete roll: whole roll in Adobe RGB" delete_whole \
     ./DCIM/100CANON/_MG_0505.CR2 ./DCIM/100CANON/_MG_0507.CR2 ./DCIM/100CANON/_MG_0508.CR2 ./DCIM/100CANON/ROLL_007.TXT

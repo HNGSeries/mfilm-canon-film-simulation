@@ -131,7 +131,8 @@ static int dk_hints_for = -1;           /* the hints show what SET does on this 
  * files go once the sheet is down, under a toast saying so. */
 enum { DEL_NONE, DEL_WHICH, DEL_PRINTS, DEL_WHOLE,
        ASK_DEVELOP,                     /* the same sheet asks before developing: SET goes, INFO changes the print size */
-       ASK_AGAIN };                     /* and before developing a developed roll again (RIGHT): its prints go first */
+       ASK_AGAIN,                       /* and before developing a developed roll again (RIGHT): its prints go first */
+       ASK_REWIND };                    /* and before rewinding the roll in the camera (SET on it): it then waits here */
 static int dk_ask, dk_said;             /* the sheet up; what it said, while it goes down */
 static int dk_doing;                    /* DEL_PRINTS, DEL_WHOLE or ASK_AGAIN: confirmed */
 static struct spring dk_sheet;
@@ -199,6 +200,7 @@ static void dark_hints()
     struct hint h[5];
     int n = 0;
     if (r && is_waiting(r)) h[n++] = (struct hint) { "SET", marked[dk_sel] ? "Unmark" : "Mark" };
+    else if (r && r->in_camera) h[n++] = (struct hint) { "SET", ui_realistic() ? "Rewind roll" : "Finish roll" };
     else if (r && has_prints(r)) h[n++] = (struct hint) { "SET", "Prints" };
     if (count_waiting(0)) h[n++] = (struct hint) { FOS_KEY_INFO, dev };
     if (r && !r->in_camera) h[n++] = (struct hint) { "<", "Delete" };
@@ -252,6 +254,27 @@ static void dark_develop()
     ui_go(SCR_DEVELOP, 0, GO_FADE);
 }
 
+/* the roll in the camera rewound from here (SET on it, and sure), as the Roll page rewinds it: it is
+ * out of the camera, and waits in the list like any other */
+static void dark_rewind()
+{
+    int number = rolls[dk_sel].number;
+    char b[48];
+    fos_port_action(FA_REWIND, 0, 0);
+    fos_port_roll(&ui_roll);
+    rescan();
+    memset(marked, 0, sizeof(marked));
+    int i = roll_index(number);
+    dk_sel = i >= 0 ? i : fos_clamp(dk_sel, 0, nrolls > 0 ? nrolls - 1 : 0);
+    snprintf(b, sizeof(b), ui_realistic() ? "Roll %03d rewound" : "Roll %03d finished", number);
+    ui_toast(b);
+    char msg[96];
+    snprintf(msg, sizeof(msg), "darkroom: roll %03d rewound from the list, %d to develop", number, count_waiting(0));
+    fos_port_log(msg);
+    dk_hints_for = -1;
+    dark_bake_due = 1;          /* the rolls to develop, said on top: once the sheet is down */
+}
+
 void dark_key(int k)
 {
     if (!dm)
@@ -276,6 +299,13 @@ void dark_key(int k)
         if (k == FK_MENU) dk_ask = DEL_NONE;
         else if (k == FK_INFO || k == FK_RIGHT || k == FK_WHEEL_R) fos_port_set(FS_SIZE, (cur_size() + 1) % FOS_SIZES);
         else if (k == FK_LEFT || k == FK_WHEEL_L) fos_port_set(FS_SIZE, (cur_size() + FOS_SIZES - 1) % FOS_SIZES);
+        ui_damage_all();
+        return;
+    }
+    if (dk_ask == ASK_REWIND)
+    {
+        if (k == FK_SET) { dk_ask = DEL_NONE; dark_rewind(); }
+        else if (k == FK_MENU) dk_ask = DEL_NONE;
         ui_damage_all();
         return;
     }
@@ -304,10 +334,17 @@ void dark_key(int k)
         case FK_SET: case FK_RIGHT: case FK_LEFT:
             if (!r) break;
             if (k == FK_RIGHT && can_again(r)) { dk_ask = ASK_AGAIN; break; }
+            /* SET on the roll in the camera: rewind it here, sure? (Basic: a finished one waits already,
+             * and SET marks it.) Nothing shot on it yet: nothing to develop, the Roll page unloads it */
+            if (r->in_camera && k == FK_SET && !finished_in_camera(r))
+            {
+                if (r->shot > 0) dk_ask = ASK_REWIND;
+                else ui_toast("No frames shot on it yet");
+            }
             /* LEFT: Delete roll, never the one in the camera */
-            if (r->in_camera && (k == FK_LEFT || !finished_in_camera(r)))
-                ui_toast(ui_realistic() ? "Still in the camera " T_MDASH " rewind it first"
-                                        : "Still in the camera " T_MDASH " finish it on the Roll page first");
+            else if (r->in_camera && (k == FK_LEFT || !finished_in_camera(r)))
+                ui_toast(ui_realistic() ? "Still in the camera " T_MDASH " rewind it first (SET)"
+                                        : "Still in the camera " T_MDASH " finish it first (SET)");
             else if (k == FK_LEFT) dk_ask = has_prints(r) || r->jpegs ? DEL_WHICH : DEL_WHOLE;   /* no prints: no choice */
             else if (is_waiting(r) && k == FK_SET) marked[dk_sel] ^= 1;
             else if (has_prints(r)) ui_go(SCR_PRINTS, r->number, GO_FADE);
@@ -417,6 +454,16 @@ static void dark_sheet()
                  fos_port_get(FS_STAMP) ? ", dated" : "", names[size], eta);
         snprintf(alt, sizeof(alt), "Size: %s", names[size]);
         ui_sheet3(dk_sheet.x, t, b, "Develop again", alt, "Cancel");
+        return;
+    }
+    if (dk_said == ASK_REWIND)
+    {
+        /* the Roll page's question, without its choice of what comes next: the roll stays here */
+        int left = r->exposures - r->shot;
+        snprintf(t, sizeof(t), ui_realistic() ? "Rewind roll %03d?" : "Finish roll %03d?", r->number);
+        if (left > 0) snprintf(b, sizeof(b), "%d frame%s stay%s unexposed. It then waits here to be developed.", left, left == 1 ? "" : "s", left == 1 ? "s" : "");
+        else snprintf(b, sizeof(b), "It then waits here to be developed.");
+        ui_sheet3(dk_sheet.x, t, b, ui_realistic() ? "Rewind" : "Finish", 0, "Cancel");
         return;
     }
     if (dk_said == ASK_DEVELOP)
