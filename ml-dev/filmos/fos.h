@@ -78,11 +78,7 @@ extern int fos_nfilms;
 /* blob: the file's contents, kept while the films are used; 1 when usable */
 int fos_films_load(const uint8_t *blob, int size);
 
-/* M-Film Core shows only the films whose colour comes from spektrafilm (films/spektra.py KEYS, the same
- * list as fos_spektra_keys): fos_films_only(fos_spektra_keys) at start. The others stay loaded, so a roll
- * of one of them still develops; they are only left off the shelf. NULL: every film is shown */
-extern const char *const fos_spektra_keys[];
-void fos_films_only(const char *const *keys);
+/* 1 when film is one of the films (every film is on the shelf, M-Film Core too) */
 int fos_film_shown(int film);
 /* the canister labels drawn for every stock (tools/gencans.py), read from the
  * card's ML/DATA as each canister is painted; without it, the painted ones */

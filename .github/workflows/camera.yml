@@ -177,7 +177,7 @@ jobs:
       matrix:
         include:
           - { platform: 6D.116,   flags: --no-darkroom, suffix: -nodark }
-          # M-Film Core: ML cut down to what M-Film uses, the film OS built in, the spektrafilm films only
+          # M-Film Core: ML cut down to what M-Film uses, the film OS built in, all 79 films
           - { platform: EOSM.202, flags: --core,        suffix: -core }
           # Flash probe (ml-dev/FLASH-PROBE.txt): the usual build, and Canon's flash properties logged to the
           # card, for someone with a pop-up flash to find what tells that a flash is ready. Another camera is
