@@ -42,7 +42,7 @@ export class SonyApp extends EventTarget {
     this.st = loadState();
     this.m.storeState = this.st;
     this.m.displayInfo = model + ' \u00b7 web simulator';
-    this.m.dBootLine = 'SONY \u00b7 FULL 0.1.3 BETA';
+    this.m.dBootLine = 'SONY \u00b7 FULL 0.1.0';
     this.view = new SonyView(canvas, this.m);
     this.timers = {};
     this.saving = false;
