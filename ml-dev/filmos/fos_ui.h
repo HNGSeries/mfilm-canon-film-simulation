@@ -106,6 +106,7 @@ void ui_aperture(int cx, int cy, int R, int open, int angle);
 void shelf_enter(int arg);
 void shelf_leave();
 void shelf_key(int key);
+void shelf_released(int key);       /* a press of the rear dial ended (the star held, below) */
 int  shelf_update(int dt);
 void shelf_draw();
 
@@ -163,5 +164,9 @@ void ui_cans_exposures(int exposures);
  * or taken off (1 starred, 0 unstarred, -1 not: FOS_NFAV are already) */
 int fos_fav_list(int *out);
 int fos_fav_toggle(int film);
+/* the star is DOWN held (FOS_STAR_HOLD, fos_gfx.h): a camera with no trash button. Then the shelf's
+ * DOWN waits for the button let go to be the next shelf, and held until the first repeat it stars the
+ * film in the middle instead. The simulator sets it to try it (FOS_STAR_HOLD=1) */
+extern int fos_star_hold;
 
 #endif

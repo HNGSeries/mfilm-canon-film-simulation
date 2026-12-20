@@ -22,6 +22,16 @@ NO_DARKROOM = "--no-darkroom" in sys.argv[1:]
 # --module: the film OS is a module (ML/modules/filmos.mo, built by build_fork.sh) loaded after boot;
 # autoexec.bin keeps only the three hooks (filmhook.c), ~190 KB less at boot
 MODULE = "--module" in sys.argv[1:]
+# --core: M-Film Core, Magic Lantern cut down to what M-Film uses (its boot, the camera's functions, keys,
+# screen, card and RAW): every ML feature M-Film doesn't use left out (CORE_FEATURES), ~144 KB less at
+# boot on the EOS M, room enough for the film OS built in
+CORE = "--core" in sys.argv[1:]
+# --flash-probe: a test build that also writes what Canon's flash properties do to ML/FLASHLOG.TXT
+# (flashprobe.c, in autoexec.bin whichever way the film OS is built). Never in a release.
+FLASH_PROBE = "--flash-probe" in sys.argv[1:]
+# --retract-probe: a test build that tries to pull the EF 50mm f/1.8 STM in when the camera is turned off
+# (retract.c, called from filmroll.c: only where the film OS is in autoexec.bin). Never in a release.
+RETRACT_PROBE = "--retract-probe" in sys.argv[1:]
 ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
 root = Path(ARGS[0])
 PLATFORMS = ARGS[1:] or ["EOSM.202"]
@@ -163,10 +173,51 @@ LEAN_FEATURES = ["ZEBRA", "ZEBRA_FAST", "FOCUS_PEAK", "GHOST_IMAGE", "SPOTMETER"
                  "FOCUS_PEAK_DISP_FILTER"]   # (on the 650D and 700D: needs FOCUS_PEAK)
 
 
+# Core: the features left out. What stays is what the film OS needs or ML doesn't build without:
+# EXPO_ISO*, WHITE_BALANCE, EXPO_SHUTTER/APERTURE, PICSTYLE (loading a roll sets them), EXPSIM,
+# EXPO_OVERRIDE (movtweaks' bv_auto), LV_DISPLAY_GAIN (lens.c's expsim), FPS_OVERRIDE/RAMPING
+# (fps-engio's timers), GLOBAL_DRAW (the fork's overlay hook), POWERSAVE_LIVEVIEW, BEEP
+CORE_FEATURES = ["ANALOG_GAIN", "DIGITAL_GAIN", "AGC_TOGGLE", "WIND_FILTER", "INPUT_SOURCE", "MIC_POWER",
+                 "HEADPHONE_MONITORING", "HEADPHONE_OUTPUT_VOLUME", "AUDIO_METERS", "EXPO_LOCK", "EXPO_PRESET", "ZEBRA",
+                 "ZEBRA_FAST", "FOCUS_PEAK", "MAGIC_ZOOM", "MAGIC_ZOOM_FULL_SCREEN", "CROPMARKS", "GHOST_IMAGE",
+                 "SPOTMETER", "FALSE_COLOR", "HISTOGRAM", "WAVEFORM", "VECTORSCOPE", "OVERLAYS_IN_PLAYBACK_MODE",
+                 "RAW_HISTOGRAM", "RAW_SPOTMETER", "RAW_ZEBRAS", "NITRATE", "REC_INDICATOR", "MOVIE_LOGGING",
+                 "MOVIE_RESTART", "REC_NOTIFY", "MOVIE_REC_KEY", "SHUTTER_LOCK", "GRADUAL_EXPOSURE", "HDR_VIDEO",
+                 "VIGNETTING_CORRECTION", "SHUTTER_FINE_TUNING", "HDR_BRACKETING", "INTERVALOMETER", "BULB_TIMER", "BULB_TIMER_SHOW_PREVIOUS_PIC",
+                 "LCD_SENSOR_REMOTE", "LCD_SENSOR_SHORTCUTS", "AUDIO_REMOTE_SHOT", "MOTION_DETECT", "FLASH_TWEAKS", "FLASH_NOFLASH",
+                 "SNAP_SIM", "RACK_FOCUS", "FOCUS_STACKING", "DIGIC_FOCUS_PEAKING", "LV_BRIGHTNESS_CONTRAST", "LV_SATURATION",
+                 "LV_CRAZY_COLORS", "COLOR_SCHEME", "CLEAR_OVERLAYS", "DEFISHING_PREVIEW", "ANAMORPHIC_PREVIEW", "LEVEL_INDICATOR",
+                 "SCREEN_LAYOUT", "IMAGE_POSITION", "UPSIDE_DOWN", "IMAGE_ORIENTATION", "AUTO_MIRRORING_HACK", "FORCE_HDMI_VGA",
+                 "IMAGE_REVIEW_PLAY", "LV_BUTTON_PROTECT", "LV_BUTTON_RATE", "LV_BUTTON_RATE_UPDOWN", "LV_ZOOM_SETTINGS", "LV_ZOOM_SHARP_CONTRAST",
+                 "LV_ZOOM_AUTO_EXPOSURE", "LV_FOCUS_BOX_AUTOHIDE", "STICKY_HALFSHUTTER", "WARNINGS_FOR_BAD_SETTINGS", "LV_DISPLAY_PRESETS", "FLEXINFO",
+                 "SCREENSHOT", "DONT_CLICK_ME", "SHOW_TASKS", "SHOW_CPU_USAGE", "SHOW_GUI_EVENTS", "SHOW_IMAGE_BUFFERS_INFO",
+                 "SHOW_EDMAC_INFO", "CROP_MODE_HACK", "EYEFI_TRICKS"]
+
+
+def core_keys():
+    """Core has no module loader (build_fork.sh makes it with CONFIG_MODULES=n), but the film OS's key hook
+    and raw.c call two functions of module.c: src/corekeys.c is module_translate_key, cut out of
+    module.c as it is in this checkout, and a module_exec_cbr with no modules to call."""
+    text = (root / "src/module.c").read_text()
+    a = text.index("/* translate camera specific key to portable module key */")
+    b = text.index("int module_translate_key(int key, int dest)")
+    b = text.index("\n}\n", b) + 3
+    out = ("/* M-Film Core: made by ml-dev/fork/apply_fork.py from src/module.c, don't edit */\n"
+           '#include "dryos.h"\n#include "module.h"\n#include "gui.h"\n\n'
+           + text[a:b] +
+           "\n/* no modules: nothing to call back */\nint module_exec_cbr(unsigned int type)\n{\n    return CBR_RET_CONTINUE;\n}\n")
+    p = root / "src/corekeys.c"
+    if not p.exists() or p.read_text() != out:
+        p.write_text(out)
+        print("  src/corekeys.c: made from module.c")
+
+
 def film_os_objects():
     """The film OS's objects in autoexec.bin. (build_fork.sh --module builds the same list into filmos.mo.)"""
-    objs = ["filmroll", "fos_gfx", "fos_film", "fos_ui", "fos_shelf", "fos_pages", "fos_hud", "fos_print"]
+    objs = ["filmroll", "fos_gfx", "fos_film", "fos_ui", "fos_shelf", "fos_spr", "fos_pages", "fos_hud", "fos_print", "fos_lang"]
     objs += ["fos_nodark"] if NO_DARKROOM else ["fos_dark", "fos_dev", "fos_lab", "fos_looks", "fos_jpeg"]
+    if CORE:
+        objs += ["corekeys"]
     return objs
 
 
@@ -193,7 +244,26 @@ def platform(name):
     elif not MODULE and mark in text:
         p.write_text(text.replace(mark, ""))
         print(f"  platform/{name}/features.h: film OS built in")
-    if name in LEAN:
+    p = root / f"platform/{name}/features.h"
+    text = p.read_text()
+    mark = "\n/* film-mode fork: lens retract probe (build_fork.sh --retract-probe) */\n#define FEATURE_FILMOS_RETRACT\n"
+    if RETRACT_PROBE and mark not in text:
+        p.write_text(text.rstrip("\n") + "\n" + mark)
+        print(f"  platform/{name}/features.h: lens retract probe")
+    elif not RETRACT_PROBE and mark in text:
+        p.write_text(text.replace(mark, ""))
+        print(f"  platform/{name}/features.h: lens retract probe taken out")
+    p = root / f"platform/{name}/features.h"
+    core_block = r"\n+/\* film-mode fork: core, only what M-Film uses \*/\n(?:#(?:undef|define) FEATURE_\w+\n)+\n*"
+    if not CORE and re.search(core_block, p.read_text()):
+        p.write_text(re.sub(core_block, "\n", p.read_text()))
+        print(f"  platform/{name}/features.h: core taken out")
+    if CORE:
+        if "film-mode fork: core" not in p.read_text():
+            undef = "#define FEATURE_FILMOS_CORE\n" + "".join(f"#undef FEATURE_{f}\n" for f in CORE_FEATURES)
+            p.write_text(p.read_text().rstrip("\n") + "\n\n/* film-mode fork: core, only what M-Film uses */\n" + undef)
+            print(f"  platform/{name}/features.h: core")
+    elif name in LEAN:
         p = root / f"platform/{name}/features.h"
         if "film-mode fork: lean" not in p.read_text():
             keep = LEAN_KEEP.get(name, ())
@@ -203,9 +273,15 @@ def platform(name):
     # our objects. Rewritten every time (older versions of this fork
     # listed only filmroll.o), so the list always matches the sources.
     # (no fos_font: the fonts go on the card as ML/DATA/FOSFONT.BIN, see fos_gfx.h)
+    if CORE:
+        core_keys()
     FOS_OBJS = film_os_objects()
     if MODULE:
         FOS_OBJS = ["filmhook"]     # the film OS itself is the module (build_fork.sh)
+    if FLASH_PROBE:
+        FOS_OBJS = FOS_OBJS + ["flashprobe"]
+    if RETRACT_PROBE:
+        FOS_OBJS = FOS_OBJS + ["retract"]
     p = root / f"platform/{name}/Makefile"
     lines = p.read_text().split("\n")
     out, skip = [], False
@@ -244,6 +320,7 @@ def unplatform(name):
     p = root / f"platform/{name}/features.h"
     text = p.read_text()
     text = re.sub(r"\n+/\* film-mode fork: lean, to fit at boot \*/\n(?:#undef FEATURE_\w+\n)+\n*", "\n", text)
+    text = re.sub(r"\n+/\* film-mode fork: core, only what M-Film uses \*/\n(?:#(?:undef|define) FEATURE_\w+\n)+\n*", "\n", text)
     text = re.sub(r"\n+/\* film-mode fork: the film OS is a module \(build_fork\.sh --module\) \*/\n#define FEATURE_FILMOS_MODULE\n+", "\n", text)
     text = re.sub(r"\n+/\* film camera mode \(src/filmroll\.c\) \*/\n#define FEATURE_FILMROLL\n+", "\n", text)
     if text != p.read_text():

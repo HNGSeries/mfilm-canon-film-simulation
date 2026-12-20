@@ -1,13 +1,17 @@
 # film OS simulator: make && ./out/sim scenes/shelf.txt out/frames/shelf
-SRC = sim.c port_files.c fonts.c films.c ../fos_gfx.c ../fos_film.c ../fos_ui.c ../fos_shelf.c ../fos_pages.c ../fos_hud.c ../fos_print.c \
-      ../fos_dark.c ../fos_dev.c ../fos_lab.c ../fos_looks.c ../fos_jpeg.c
+SRC = sim.c port_files.c fonts.c films.c ../fos_gfx.c ../fos_film.c ../fos_ui.c ../fos_shelf.c ../fos_spr.c ../fos_pages.c ../fos_hud.c ../fos_print.c \
+      ../fos_dark.c ../fos_dev.c ../fos_lab.c ../fos_looks.c ../fos_jpeg.c ../fos_lang.c
 CFLAGS = -O2 -g -Wall -Wextra -Wno-unused-parameter -Wdouble-promotion -std=gnu99
 # M-Film's version, as the camera build gets it (VERSION at the top of the repository)
+# every line of text drawn can be listed (FOS_TEXT_TRACE=file, fitcheck.py)
+CFLAGS += -DFOS_TEXT_TRACE
+# and every text that did not fit the bytes it was written into (cutcheck.h: the simulator's builds)
+CUT = -include cutcheck.h
 CFLAGS += -DMFILM_VERSION='"$(shell tr -d " \r\n" < ../../../VERSION)"'
 
-out/sim: $(SRC) ../*.h out/FOSFONT.BIN out/FOSFILMS.BIN
+out/sim: $(SRC) ../*.h cutcheck.h out/FOSFONT.BIN out/FOSFILMS.BIN
 	mkdir -p out
-	$(CC) $(CFLAGS) -o $@ $(SRC) -lm
+	$(CC) $(CFLAGS) $(CUT) -o $@ $(SRC) -lm
 
 # the fonts, as the camera finds them on its card (ML/DATA/FOSFONT.BIN)
 out/FOSFONT.BIN: ../fos_font.c ../tools/fontblob.c ../fos_gfx.h
@@ -29,9 +33,19 @@ out/tables/TABLES.txt: out/devtest out/FOSFILMS.BIN ../tools/gentables.py ../too
 	python3 ../tools/gentables.py out/tables --films out/FOSFILMS.BIN --devtest out/devtest --plain
 
 # the same with the big UI of a low resolution screen (the 1100D's): make out/sim-big
-out/sim-big: $(SRC) ../*.h out/FOSFONT.BIN out/FOSFILMS.BIN
+out/sim-big: $(SRC) ../*.h cutcheck.h out/FOSFONT.BIN out/FOSFILMS.BIN
 	mkdir -p out
-	$(CC) $(CFLAGS) -DFOS_BIGUI -DFOS_KEY_DISP -o $@ $(SRC) -lm
+	$(CC) $(CFLAGS) $(CUT) -DFOS_BIGUI -DFOS_KEY_DISP -o $@ $(SRC) -lm
+
+# bytes out of uncached memory a word at a time (../fos_wcopy.h, the camera's card reads): ./out/wcopytest
+out/wcopytest: wcopytest.c ../fos_wcopy.h Makefile
+	@mkdir -p out
+	$(CC) $(CFLAGS) $(SAN) -o $@ wcopytest.c
+
+# a canister drawn against its sprite put (cardtest checks they match): ./out/sprbench draw|put|none N
+out/sprbench: sprbench.c $(SRC) ../*.h out/FOSFONT.BIN out/FOSFILMS.BIN
+	mkdir -p out
+	$(CC) $(CFLAGS) -I.. -o $@ sprbench.c $(filter-out sim.c,$(SRC)) -lm
 
 clean:
 	rm -rf out
@@ -65,7 +79,7 @@ SAN = -fsanitize=address,undefined,float-cast-overflow,float-divide-by-zero \
       $(shell $(CC) -fsanitize=bounds-strict -x c -c /dev/null -o /dev/null 2>/dev/null && echo -fsanitize=bounds-strict)
 out/sim-san: $(SRC) ../*.h out/FOSFONT.BIN out/FOSFILMS.BIN Makefile
 	mkdir -p out
-	$(CC) $(CFLAGS) $(SAN) -o $@ $(SRC) -lm
+	$(CC) $(CFLAGS) $(CUT) $(SAN) -o $@ $(SRC) -lm
 out/devtest-san: $(DEV) ../*.h out/FOSFILMS.BIN Makefile
 	mkdir -p out
 	$(CC) $(CFLAGS) $(SAN) -DFOS_DEV_TEST -o $@ $(DEV) -lm

@@ -118,13 +118,14 @@ jobs:
           git -C "$HOME/ml/magiclantern_simplified" checkout -q ed3e7c0dfacfdeaf3349dee73edf9e3621217462
           arm-none-eabi-gcc --version | head -1
       - name: Build
-        # the film OS as a module (ML/modules/filmos.mo, loaded after boot): on every camera since 0.2
-        run: bash ml-dev/build_fork.sh ${{ matrix.platform }}
+        # the film OS as a module (ML/modules/filmos.mo, loaded after boot) on every camera since 0.2, but the
+        # EOS M: from 0.3.0 its zip is M-Film Core (ML cut down to what M-Film uses, the film OS built in)
+        run: bash ml-dev/build_fork.sh ${{ matrix.platform }} ${{ matrix.platform == 'EOSM.202' && '--core' || '' }}
       - name: Zip
         id: zip
         run: |
           p=${{ matrix.platform }}
-          if [ "$p" = EOSM.202 ]; then d=ml-dev/out/fork; else d=ml-dev/out/fork-$p; fi
+          if [ "$p" = EOSM.202 ]; then d=ml-dev/out/fork-$p-core; else d=ml-dev/out/fork-$p; fi
           cp ml-dev/CAMERA-README.txt "$d/M-FILM-README.txt"
           # the licence and the notices travel with the binaries (GPL-2.0 section 1; the credit and the
           # CC BY-SA 4.0 notice of Pat David's tables, which 53 of the colour tables in ML/ are made from,
@@ -155,7 +156,7 @@ jobs:
         if: ${{ matrix.platform == 'EOSM.202' }}
         run: |
           mkdir tables
-          cp ml-dev/out/fork/ML/DARKROOM/LOOK*.LUT ml-dev/out/TABLES.txt tables/
+          cp ml-dev/out/fork-EOSM.202-core/ML/DARKROOM/LOOK*.LUT ml-dev/out/TABLES.txt tables/
           cp LICENSE tables/LICENSE.txt
           cp THIRD_PARTY.md tables/THIRD_PARTY.txt
           cp ml-dev/films/spektra/SPEKTRAFILM_LICENSE.txt tables/SPEKTRAFILM_LICENSE.txt
@@ -177,6 +178,17 @@ jobs:
       matrix:
         include:
           - { platform: 6D.116,   flags: --no-darkroom, suffix: -nodark }
+          # Flash probe (ml-dev/FLASH-PROBE.txt): the usual build, and Canon's flash properties logged to the
+          # card, for someone with a pop-up flash to find what tells that a flash is ready. Another camera is
+          # one more line. To be taken out once the flash symbol has its signal.
+          - { platform: 550D.109,  flags: --flash-probe, suffix: -flashprobe }
+          - { platform: 600D.102,  flags: --flash-probe, suffix: -flashprobe }
+          - { platform: 1100D.105, flags: --flash-probe, suffix: -flashprobe }
+          - { platform: 700D.115,  flags: --flash-probe, suffix: -flashprobe }
+          - { platform: 100D.101,  flags: --flash-probe, suffix: -flashprobe }
+          # Lens retract probe (ml-dev/RETRACT-PROBE.txt): M-Film Core, and the EF 50mm f/1.8 STM pulled in
+          # when the camera is turned off. Untried on a camera: only for someone who was told what it may do.
+          - { platform: EOSM.202,  flags: --retract-probe, suffix: -retract }
     runs-on: ubuntu-24.04
     name: camera ${{ matrix.platform }}${{ matrix.suffix }} (for testing)
     steps:
@@ -200,6 +212,8 @@ jobs:
           p=${{ matrix.platform }}
           d=ml-dev/out/fork-$p${{ matrix.suffix }}
           cp ml-dev/CAMERA-README.txt "$d/M-FILM-README.txt"
+          if [ "${{ matrix.suffix }}" = "-flashprobe" ]; then cp ml-dev/FLASH-PROBE.txt "$d/FLASH-PROBE.txt"; fi
+          if [ "${{ matrix.suffix }}" = "-retract" ]; then cp ml-dev/RETRACT-PROBE.txt "$d/RETRACT-PROBE.txt"; fi
           # the licence and the notices travel with the binaries (GPL-2.0 section 1; the credit and the
           # CC BY-SA 4.0 notice of Pat David's tables, which 53 of the colour tables in ML/ are made from,
           # and Film-Luts' own MIT notice; spektrafilm's licence, unchanged, and what M-Film changed, for the 20
@@ -260,7 +274,8 @@ jobs:
             and for now it's for M2s that already start Magic Lantern: for both, see TESTING.md). How far testers have got on
             each camera, and what's still wrong, is in the README's camera table: see TESTING.md before you put it
             on a camera nobody has tried yet. Every zip has the in-camera darkroom. The film OS is a module on
-            every camera (ML/modules/filmos.mo, loaded after boot): one zip a camera.
+            every camera (ML/modules/filmos.mo, loaded after boot) but the EOS M, whose zip is M-Film Core: Magic
+            Lantern cut down to what M-Film uses, the film OS built in, no Magic Lantern menu. One zip a camera.
 
             ${{ steps.darkrooms.outputs.blurb }}
 

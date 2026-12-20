@@ -131,6 +131,20 @@ deletes "Delete roll: whole roll across IMG_9999, again" delete_whole \
     ./DCIM/100CANON/IMG_9999.CR2 ./DCIM/100CANON/ROLL_008.TXT ./DCIM/101CANON/ROLL_008.TXT
 # the roll in the camera (006 here): nothing goes
 deletes "Delete roll: never the roll in the camera" delete_loaded ""
+# The roll in the camera rewound from the Darkroom page (SET on it): asked first, and MENU leaves it in
+# the camera; SET and SET again rewinds it, once.  No file goes, and it then waits to be developed
+# with the others.
+rlog=out/cardtest-rewind.log
+listing $dcard > out/del-before.txt
+FOS_CARD=$dcard/ "$sim" scenes/darkroom_rewind.txt - > "$rlog" 2>&1
+listing $dcard > out/del-after.txt
+if [ "$(grep -c 'action 1 (0, 0)' "$rlog")" = 1 ] && grep -qE 'darkroom: roll 006 rewound from the list, [1-9][0-9]* to develop' "$rlog" \
+   && cmp -s out/del-before.txt out/del-after.txt; then
+    echo "ok    Darkroom: the roll in the camera rewound from the list, once, and it waits"
+else
+    echo "FAIL  Darkroom: the roll in the camera was not rewound from the list as asked"; grep -E 'action|rewound' "$rlog" || true; fail=1
+fi
+rm -f "$rlog"
 # the whole roll (007) once its prints are gone: straight to "sure?"; Canon's _MG_ names
 deletes "Delete roll: whole roll in Adobe RGB" delete_whole \
     ./DCIM/100CANON/_MG_0505.CR2 ./DCIM/100CANON/_MG_0507.CR2 ./DCIM/100CANON/_MG_0508.CR2 ./DCIM/100CANON/ROLL_007.TXT
@@ -377,6 +391,19 @@ frame() {
     else echo "FAIL  $what: $(tail -1 "$out.log") (exit $rc)"; fail=1; fi
 }
 while read -r name want; do frame "A broken RAW: $name" "$want" "$b/$name.CR2" "$b/$name"; done < "$b/LIST.txt"
+# Canon's own decoder (M-Film Core's EOS M test): a stand-in that serves the frame's samples in the
+# picture's order, and the same four times over as a 16-bit decode would, is found there and only
+# there, and the print is the one developed without it
+develop -r "$b/good.u16" "$b/good.CR2" "$b/hw0.fop" > "$b/hw0.log" 2>&1
+for k in 1 4; do
+    FOS_HWDEC=$k develop -r "$b/good.u16" "$b/good.CR2" "$b/hw$k.fop" > "$b/hw$k.log" 2>&1
+    line=$(grep -m1 "Canon's decoder" "$b/hw$k.log")
+    n=$(echo "$line" | sed -n 's/.*of \([0-9]*\) samples.*/\1/p')
+    if [ $k = 1 ]; then want="$n in the picture's, 0 x4"; else want="0 in the picture's, $n x4"; fi
+    if [ -n "$n" ] && [ "$n" -gt 0 ] && echo "$line" | grep -qF "$want" && cmp -s "$b/hw0.fop" "$b/hw$k.fop"; then
+        echo "ok    Canon's decoder: a stand-in x$k is found in the picture's order, the print unchanged"
+    else echo "FAIL  Canon's decoder: stand-in x$k: ${line:-no line} ($(cmp "$b/hw0.fop" "$b/hw$k.fop" 2>&1))"; fail=1; fi
+done
 # two of the widest frames print right across, not only mkcr2's 1296 columns at the left
 expect "The widest frame: its picture worked out" "picture 260,16 16087x864"
 expect "The widest frame: from edge to edge"      "picture 0,16 16384x864"
@@ -473,21 +500,28 @@ else
 fi
 rm -f "$sagain"
 
-# The shelf on a camera that can't keep up. FOS_QUALITY=0 holds the canisters at their simplest, where
-# an EOS M's were in every shelf session of its log; while the shelf moves they are then drawn coarse,
-# every other column shown twice, and the frame it comes to rest on is whole. One film along and back
-# (scenes/shelf_coarse.txt): frames were coarse, the one left on the screen is not; and on a camera
-# that keeps up, none is.
-scoarse=out/cardtest-shelf-coarse.log
-FOS_CARD=out/cardp/ FOS_QUALITY=0 "$sim" scenes/shelf_coarse.txt - > "$scoarse" 2>&1
-FOS_CARD=out/cardp/ "$sim" scenes/shelf_coarse.txt - > "$scoarse.best" 2>&1
-if grep -qE "^coarse: [1-9][0-9]* frames, the last one shown whole$" "$scoarse" && ! grep -q "^coarse:" "$scoarse.best"; then
-    echo "ok    The shelf: coarse canisters only while it moves, on a camera that can't keep up"
+# The shelf's canisters are sprites (fos_spr.c): drawn once, then copied. A sprite put back on the
+# backdrop it was taken from must give the canister exactly as it was drawn, pixel for pixel.
+make -s out/sprbench
+sprb=out/cardtest-sprbench.log
+FOS_CARD=out/cardp/ FOS_FONT=out/FOSFONT.BIN FOS_FILMS=out/FOSFILMS.BIN ./out/sprbench none 0 > "$sprb" 2>&1
+if grep -q "^put == draw: yes$" "$sprb"; then
+    echo "ok    The shelf: a canister's sprite is the canister as drawn"
 else
-    echo "FAIL  The shelf: at its simplest, $(grep '^coarse:' "$scoarse" || echo 'no frame was coarse'); at its best, $(grep '^coarse:' "$scoarse.best" || echo 'no frame was coarse')"
+    echo "FAIL  The shelf: a canister's sprite differs from the canister as drawn"
     fail=1
 fi
-rm -f "$scoarse" "$scoarse.best"
+
+# The canister on its way to the middle of the shelf is the middle's sprite put smaller
+# (fos_spr_put_scaled). It must be that sprite's pixels picked row by row and column by column, at
+# every size, with a light and without, and never a pixel outside the clip.
+if grep -q "^scaled put == picked sprite: yes$" "$sprb"; then
+    echo "ok    The shelf: a sprite put smaller or larger is the sprite, picked"
+else
+    echo "FAIL  The shelf: $(grep '^scaled put differs' "$sprb" | head -1 || echo 'the scaled put was not checked')"
+    fail=1
+fi
+rm -f "$sprb"
 
 # The starred films (TRASH on the shelf, FOS_NFAV at most, in the order starred).  Starring two and
 # taking the second's star off again writes the pair of settings as it should; a sixth is refused and
@@ -518,7 +552,41 @@ if grep -qF "favorites 0x0 0x0" "$fav" && grep -qF "action 0 (1, " "$fav"; then
 else
     echo "FAIL  Favorites: the last star taken off left the shelf wrong"; fail=1
 fi
+# A camera with no trash button (the EOS M: fos_star_hold).  DOWN held stars the film and the shelf
+# stays; DOWN pressed is the next shelf once the button is let go, so the film starred there next is
+# another one; held on the first again its star comes off.  And where the star is TRASH, DOWN held
+# stars nothing.
+FOS_STAR_HOLD=1 FOS_CARD=out/cardp/ FOS_RECENT=0x0a0603 "$sim" scenes/favorites_hold.txt - > "$fav" 2>&1
+if [ "$(grep -oE 'favorites 0x[0-9a-f]+ 0x[0-9a-f]+' "$fav" | tr '\n' ' ')" = "favorites 0x1 0x0 favorites 0x601 0x0 favorites 0x6 0x0 " ]; then
+    echo "ok    Favorites: with no trash button, DOWN held stars and DOWN pressed is the next shelf"
+else
+    echo "FAIL  Favorites: DOWN held did not star as it should"; cat "$fav" | grep favorites; fail=1
+fi
+FOS_CARD=out/cardp/ FOS_RECENT=0x0a0603 "$sim" scenes/favorites_hold.txt - > "$fav" 2>&1
+if ! grep -qF "favorites" "$fav"; then
+    echo "ok    Favorites: with a trash button, DOWN held stars nothing"
+else
+    echo "FAIL  Favorites: DOWN held starred a film on a camera with a trash button"; fail=1
+fi
 rm -f "$fav"
+
+# Settings > Flash (Canon's Flash firing), where Magic Lantern can set it: under Film ISO, SET turns it
+# off and on again.  Where it can't (the simulator without FOS_FLASH), the item isn't there, and the
+# scenes that count their way down the list (lens_wrap and the others here) find what they did before.
+flog=out/cardtest-flash.log
+FOS_FLASH=1 FOS_CARD=out/cardp/ "$sim" scenes/flash.txt - > "$flog" 2>&1
+if [ "$(grep -oE 'flash firing (on|off)' "$flog" | tr '\n' ' ')" = "flash firing off flash firing on " ]; then
+    echo "ok    Flash: the Settings item turns Canon's Flash firing off and on"
+else
+    echo "FAIL  Flash: the Settings item did not set Canon's Flash firing"; grep -E 'flash' "$flog" || true; fail=1
+fi
+FOS_CARD=out/cardp/ "$sim" scenes/flash.txt - > "$flog" 2>&1
+if ! grep -qF "flash firing" "$flog"; then
+    echo "ok    Flash: no item where Magic Lantern can't set it"
+else
+    echo "FAIL  Flash: the item is there on a camera that can't set it"; fail=1
+fi
+rm -f "$flog"
 
 # Manual lens: SET steps the f-stop up and goes round past f/22, the Aperture to the Widest aperture,
 # the Widest aperture to f/0.95, as a choice's SET goes round; it stopped at f/22, and on a camera
@@ -539,6 +607,17 @@ else
     echo "FAIL  Manual lens: the aperture went"; echo "  got:  $got"; echo "  want: $want"; fail=1
 fi
 rm -f "$lens"
+
+# The camera copies what it reads from the card out of an uncached buffer a word at a time
+# (fos_wcopy.h, used by fork/src/filmroll.c): the same bytes as memcpy for every alignment of the
+# destination and every length, nothing written outside it, nothing read past the source's last word.
+make -s out/wcopytest
+if ./out/wcopytest 2>&1 | grep -q "^wcopy == memcpy: yes$"; then
+    echo "ok    Card reads: the copy in words gives what memcpy gives"
+else
+    echo "FAIL  Card reads: the copy in words differs from memcpy"
+    fail=1
+fi
 
 # Canon's snprintf doesn't know a precision on %s ("%.8s", "%.*s"): on the camera it prints the
 # format itself, and the darkroom's panel said ".*s" where a missing RAW's name should be (#244).

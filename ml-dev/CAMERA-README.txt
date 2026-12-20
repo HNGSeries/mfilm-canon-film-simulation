@@ -1,6 +1,6 @@
 M-Film for the camera (Film OS + Magic Lantern)
 ================================================
-M-Film by HNGSeries, built on Magic Lantern.
+M-Film by HNGSeries, built on Magic Lantern. Website: https://mfilm.app
 
 What is in here: autoexec.bin, the ML/ folder and ML-SETUP.FIR, for ONE camera model and
 ONE Canon firmware version (the zip's name says which, e.g. mfilm-650d-104-0.2.5.zip = EOS 650D,
@@ -11,8 +11,9 @@ The EOS M2's zip has no ML-SETUP.FIR either: none for the M2 can be traced to Ma
 developers. See "EOS M2" below.
 
 Testers have tried most cameras now. How far each one got, and what's still wrong, is in the
-camera table at https://github.com/HNGSeries/mfilm-canon-film-simulation#cameras
-If nobody has tried yours yet, read TESTING.md there before you use it.
+camera table at https://mfilm.app/cameras.html
+If nobody has tried yours yet, read TESTING.md before you use it:
+https://github.com/HNGSeries/mfilm-canon-film-simulation/blob/main/TESTING.md
 
 Install
   On an EOS M2, read "EOS M2" below first: its steps are different.
@@ -77,7 +78,7 @@ Develop on your computer: Darkrooms
   Plug the camera in (or put its card in a reader) and open it.
   Free: two rolls a day (up to 36 frames each), every film, full size, with a Google account.
   Darkrooms Full: unlimited rolls and Fast mode, US$14.99 once or US$2.99 a month.
-  https://github.com/HNGSeries/Darkrooms-app/releases/latest
+  https://mfilm.app/darkrooms.html
 
 If the camera doesn't start (black screen, card light stays on): take the battery out, take the
 card out, and the camera starts normally without it. Tell us (see TESTING.md).

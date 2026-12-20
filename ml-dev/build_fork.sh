@@ -13,8 +13,20 @@
 #                                 the film OS inside autoexec.bin, as every camera had it until 0.1.2 and
 #                                 some until 0.1.6: ~210 KB more at boot, more than most cameras can give
 #                                 -> ml-dev/out/fork-6D.116-builtin/
+#   build_fork.sh EOSM.202 --core
+#                                 M-Film Core: Magic Lantern cut down to what M-Film uses (apply_fork.py
+#                                 CORE_FEATURES) and the film OS built in, no ML modules on the card
+#                                 -> ml-dev/out/fork-EOSM.202-core/
 #   build_fork.sh 6D.116 --no-darkroom
 #                                 without the in-camera darkroom -> ml-dev/out/fork-6D.116-nodark/
+#   build_fork.sh 600D.102 --flash-probe
+#                                 the usual build, and Canon's flash properties written to ML/FLASHLOG.TXT as
+#                                 they change (fork/src/flashprobe.c): for someone with a pop-up flash to find
+#                                 what tells that a flash is ready -> ml-dev/out/fork-600D.102-flashprobe/
+#   build_fork.sh EOSM.202 --retract-probe
+#                                 M-Film Core, and the EF 50mm f/1.8 STM pulled in when the camera is turned off
+#                                 (fork/src/retract.c, ml-dev/RETRACT-PROBE.txt): untried on a camera, it may
+#                                 hang there -> ml-dev/out/fork-EOSM.202-retract/
 #
 # The cameras are the folders under platform/ in magiclantern_simplified; the
 # ones M-Film knows are listed in CAMERAS (ml-dev/cameras.txt).
@@ -24,17 +36,25 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 SRC="${ML_SRC:-$HOME/ml/magiclantern_simplified}"
 PLAT="${1:-EOSM.202}"
 NODARK=""
+CORE=""
+PROBE=""
+RETRACT=""
 MODULE="--module"
 for a in "${@:2}"; do
     case "$a" in
         --no-darkroom) NODARK="--no-darkroom" ;;
         --built-in)    MODULE="" ;;
+        --core)        CORE="--core"; MODULE="" ;;
+        --flash-probe) PROBE="--flash-probe" ;;
+        --retract-probe) RETRACT="--retract-probe"; CORE="--core"; MODULE="" ;;
         --module)      ;;               # what it does anyway (it was an option until 0.1.6)
         *) echo "unknown option $a"; exit 1 ;;
     esac
 done
 TAG="${NODARK:+-nodark}"
-[ -n "$MODULE" ] || TAG="$TAG-builtin"
+if [ -n "$CORE" ]; then TAG="$TAG-core"; elif [ -z "$MODULE" ]; then TAG="$TAG-builtin"; fi
+if [ -n "$PROBE" ]; then TAG="$TAG-flashprobe"; fi
+if [ -n "$RETRACT" ]; then TAG="${NODARK:+-nodark}-retract"; fi
 if [ "$PLAT" = "EOSM.202" ] && [ -z "$TAG" ]; then OUT="$HERE/out/fork"; else OUT="$HERE/out/fork-$PLAT$TAG"; fi
 LOG="${LOG:-$HOME/ml/build_fork_$PLAT$TAG.log}"
 
@@ -64,8 +84,8 @@ if [ -n "$APT" ]; then
     exit 1
 fi
 
-cp "$HERE"/fork/src/filmroll.{c,h} "$HERE"/fork/src/filmhook.c "$HERE"/filmos/fos*.{c,h} "$SRC/src/"
-sed -i 's/\r$//' "$SRC"/src/filmroll.{c,h} "$SRC"/src/filmhook.c "$SRC"/src/fos*.{c,h}
+cp "$HERE"/fork/src/filmroll.{c,h} "$HERE"/fork/src/filmhook.c "$HERE"/fork/src/flashprobe.c "$HERE"/fork/src/retract.c "$HERE"/filmos/fos*.{c,h} "$SRC/src/"
+sed -i 's/\r$//' "$SRC"/src/filmroll.{c,h} "$SRC"/src/filmhook.c "$SRC"/src/flashprobe.c "$SRC"/src/retract.c "$SRC"/src/fos*.{c,h}
 # M-Film's version, one for the camera and the program (VERSION at the top of the repository)
 VERSION=$(tr -d ' \r\n' < "$HERE/../VERSION")
 printf '#define MFILM_VERSION "%s"\n' "$VERSION" > "$SRC/src/fos_version.h"
@@ -85,11 +105,13 @@ if [ -e "${PATCHES[0]}" ]; then
         fi
     done
 fi
-python3 "$HERE/fork/apply_fork.py" "$SRC" "$PLAT" $NODARK $MODULE
+python3 "$HERE/fork/apply_fork.py" "$SRC" "$PLAT" $NODARK $MODULE $CORE $PROBE $RETRACT
 
 cd "$SRC/platform/$PLAT"
 make clean >/dev/null
-make -j"$(nproc)" FATAL_WARNINGS=y > "$LOG" 2>&1 || true
+# Core has no module loader (TCC): the film OS is built in and is all there is
+if [ -n "$CORE" ]; then NOMODS="CONFIG_TCC=n CONFIG_MODULES=n"; else NOMODS=""; fi
+make -j"$(nproc)" FATAL_WARNINGS=y $NOMODS > "$LOG" 2>&1 || true
 grep -E "error:|warning:" "$LOG" | grep -v "#warning FIXME" || true
 
 ZIP=$(ls -t build/*.zip 2>/dev/null | head -1 || true)
@@ -121,6 +143,10 @@ mkdir -p "$HERE/out" && echo "$USED" > "$HERE/out/.size-$PLAT$TAG"
 
 rm -rf "$OUT" && mkdir -p "$OUT"
 (cd "$OUT" && unzip -q "$SRC/platform/$PLAT/$ZIP")
+# Core: none of Magic Lantern's extras on the card (no modules, scripts or crop marks: nothing could use them)
+if [ -n "$CORE" ]; then
+    for D in modules scripts cropmks doc; do rm -rf "${OUT:?}/ML/$D"; done
+fi
 # modules that must never reach this camera's card (fork/ml-patches/<camera>/no-modules)
 NOMOD="$HERE/fork/ml-patches/$PLAT/no-modules"
 if [ -f "$NOMOD" ]; then
@@ -144,7 +170,7 @@ if [ -n "$MODULE" ]; then
     cp "$HERE"/fork/module/{Makefile,README.rst} "$HERE"/fork/src/filmroll.{c,h} "$HERE"/fork/src/filmos_mod.h \
        "$HERE"/filmos/fos*.{c,h} "$SRC"/src/fos_version.h "$MOD/"
     sed -i 's/\r$//' "$MOD"/*.c "$MOD"/*.h
-    OBJS="filmroll.o fos_gfx.o fos_film.o fos_ui.o fos_shelf.o fos_pages.o fos_hud.o fos_print.o"
+    OBJS="filmroll.o fos_gfx.o fos_film.o fos_ui.o fos_shelf.o fos_spr.o fos_pages.o fos_hud.o fos_print.o fos_lang.o"
     if [ -n "$NODARK" ]; then OBJS="$OBJS fos_nodark.o"; else OBJS="$OBJS fos_dark.o fos_dev.o fos_lab.o fos_looks.o fos_jpeg.o"; fi
     make -C "$MOD" FILMOS_PLATFORM="$PLAT" FILMOS_OBJS="$OBJS" FATAL_WARNINGS=y >> "$LOG" 2>&1 || { tail -40 "$LOG"; echo "the film OS module didn't build, see $LOG"; exit 1; }
     # Only the module's entry points stay global: the loader refuses a module that defines a name
@@ -207,6 +233,10 @@ python3 "$F/tools/genqr.py" "$HERE/donate.txt" "$OUT/ML/data/FOSQR.BIN"
 
 # the canister labels, drawn once from the art of M-Film for Sony (tools/gencans.py, cans/README.md)
 cp "$F/cans/FOSCANS.BIN" "$OUT/ML/data/FOSCANS.BIN"
+
+# the languages: a file each, made from lang/<code>.txt by tools/i18n/pack.py and kept in the repository
+mkdir -p "$OUT/ML/data/LANG"
+cp "$F"/lang/pack/*.BIN "$OUT/ML/data/LANG/"
 
 # every film's colour table: the camera makes none itself, and stops with
 # "no colour table" if one is missing or is not for its look. Mixed from

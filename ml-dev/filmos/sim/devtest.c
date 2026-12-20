@@ -65,6 +65,24 @@ void fos_dev_test_sample(int x, int y, int v)
     }
 }
 
+/* FOS_HWDEC: a stand-in for Canon's decoder (the camera's fos_port_ljpeg), serving the -r frame's
+ * samples in the picture's order, or x4 with FOS_HWDEC=4: the darkroom's check must find them all
+ * there and none in the JPEG's own order on a sliced frame */
+static int hw_decode(const char *path, int off, int len, int w, int h, int bpp, int *read_ms, int *dec_ms)
+{
+    (void) path; (void) off; (void) len; (void) bpp;
+    if (!getenv("FOS_HWDEC") || !raw || w != raw_w || h != raw_h) return -1;
+    *read_ms = 1; *dec_ms = 2;
+    return 0;
+}
+static int hw_px(int i)
+{
+    if (!raw || i < 0 || i >= raw_w * raw_h) return -1;
+    return raw[i] * atoi(getenv("FOS_HWDEC"));
+}
+static void hw_release(void) { }
+static const struct fos_hwdec hw_standin = { hw_decode, hw_px, hw_release };
+
 static int load_u16(const char *path)
 {
     FILE *f = fopen(path, "rb");
@@ -144,6 +162,7 @@ int main(int argc, char **argv)
     /* FOS_LUT_DIR: the film tables are there, as on the camera's card; FOS_MIX: mixed here instead */
     if (getenv("FOS_LUT_DIR")) fos_dev_cache(getenv("FOS_LUT_DIR"));
     if (getenv("FOS_MIX")) { fos_dev_cache(""); fos_dev_table(film); }
+    if (getenv("FOS_HWDEC")) fos_dev_hwdec(&hw_standin);
     int t0 = fos_port_ms(), steps = 0, p = 0;
     struct fos_dev *d = fos_dev_start(argv[a], argv[a + 1], film, 1, "2026-10-22 17:45", "2.8");
     /* FOS_JPEG: the full-colour frame as a JPEG too, as the camera writes it to DCIM */
