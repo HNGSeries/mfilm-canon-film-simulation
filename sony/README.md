@@ -1,7 +1,7 @@
 # M-Film Sony: published files
 
-M-Film Sony is an in-camera app for Sony PlayMemories Camera Apps bodies (a5000, a5100, a6000, a6300,
-a6500). Its source is `HNGSeries/mfilm-sony-film-simulation` (public since 2026-12-18); this folder holds what is
+M-Film Sony is an in-camera app for Sony PlayMemories Camera Apps bodies (a5000, a6000, a5100, a6300,
+a6500, the a7 and a7 II families, RX100 III-V, RX10 II-III, RX1R II, NEX-5R/5T/6, HX60/HX90/HX400/WX500). Its source is `HNGSeries/mfilm-sony-film-simulation` (public since 2026-12-18); this folder holds what is
 published, so mfilm.app can link to it:
 
 | Path | What |

@@ -36,6 +36,9 @@ function setMeta(title, desc, path) {
   c.href = url;
 }
 
+const SONY = CFG.sony.models;
+const SONY_N = SONY.reduce((a, m) => a + (m.k || 1), 0);   // bodies: one entry can list a family (k bodies)
+
 /* ---------- the three families (one entry per repo; add a fourth here) ---------- */
 const FAMILIES = {
   eos: {
@@ -56,12 +59,12 @@ const FAMILIES = {
   },
   sony: {
     key: 'sony', name: 'Sony', sys: 'PlayMemories Camera Apps', status: 'stable',
-    statusText: T('Ready on a5000', 'a5000 พร้อมใช้'), release: CFG.sony.version,
+    statusText: T('Ready on a5000, a6000', 'a5000, a6000 พร้อมใช้'), release: CFG.sony.version,
     releaseKind: T('release', 'release'),
     repo: GH(CFG.sony.release) + '/releases/tag/' + CFG.sony.tag, public: true,
     sim: 'sony',
-    blurb: T('An in-camera app for five Sony bodies, with all 79 films. One-click installer for Windows and Mac. Tested on the a5000; the a5100, a6000, a6300 and a6500 are waiting for their first real-camera test.',
-             'แอปในกล้องสำหรับ Sony 5 รุ่น ฟิล์มครบ 79 แบบ มีโปรแกรมติดตั้งคลิกเดียวทั้ง Windows และ Mac ทดสอบบน a5000 แล้ว ส่วน a5100, a6000, a6300, a6500 รอทดสอบบนกล้องจริง'),
+    blurb: T(`An in-camera app for ${SONY_N} Sony bodies, with all 79 films. One-click installer for Windows and Mac. Ready on the a5000 and a6000; the a5100, a6300, a6500, a7, RX, NEX and HX/WX are in beta.`,
+             `แอปในกล้องสำหรับ Sony ${SONY_N} รุ่น ฟิล์มครบ 79 แบบ มีโปรแกรมติดตั้งคลิกเดียวทั้ง Windows และ Mac พร้อมใช้บน a5000 และ a6000 ส่วน a5100, a6300, a6500, a7, RX, NEX และ HX/WX เป็น Beta`),
   },
 };
 
@@ -85,7 +88,6 @@ const RISK = {
   experimental: T('Experimental', 'ทดลอง'),
 };
 const PSHOT_FILMS = ['portra400', 'gold200', 'ektar100', 'superia400', 'hp5', 'trix400', 'cinestill800t', 'velvia50'];
-const SONY = CFG.sony.models;
 const SONY_FILMS = CFG.sony.films === 'all' ? FILMS.length : CFG.sony.films.length;
 const SHELF_TH = { 'Colour negative': 'ฟิล์มสีเนกาทีฟ', 'Slide and cross-processed': 'สไลด์และ cross-process', 'Black and white': 'ขาวดำ', 'Cinema': 'ฟิล์มภาพยนตร์' };
 /* Bangkok set: Mark's photos developed through the real M-Film v0.2.7 colour tables
@@ -247,7 +249,7 @@ function drawnBody(kind) {
 function modelsOf(fam) {
   if (fam === 'eos') return EOS.map(c => ({ id: c.id, n: c.n.replace(/^Canon /, ''), st: c.st, fw: c.fw }));
   if (fam === 'pshot') return PSHOT.map(c => ({ id: c.id, n: c.n, st: 'alpha' }));
-  return SONY.map(c => ({ id: c.id, n: c.n, st: c.st }));
+  return SONY.filter(c => SONY_BACKS[c.id]).map(c => ({ id: c.id, n: c.n, st: c.st }));   // the simulator has these bodies
 }
 
 /* the playable cameras: the real Canon EOS film OS (assets/sim/embed.js) and the M-Film Sony app's
@@ -424,8 +426,8 @@ const PAGE = {
         <li><b>${T('Check your camera', 'เช็กรุ่นกล้อง')}</b>${T('10 PowerShots, grouped by risk.', 'รองรับ 10 รุ่น แบ่งตามระดับความเสี่ยง')}</li>
         <li><b>${T('Help test it', 'ช่วยทดสอบ')}</b>${T('Own one? The alpha needs testers.', 'มีกล้องรุ่นนี้? เรากำลังหาคนช่วยทดสอบ')}</li>`;
       else guide.innerHTML = `
-        <li class="on"><b>${T('What exists', 'ตอนนี้มีอะไร')}</b>${T(`M-Film Sony ${CFG.sony.version}: all ${SONY_FILMS} films, film shelf, rolls, an in-camera darkroom. Five bodies.`, `M-Film Sony ${CFG.sony.version}: ฟิล์มครบ ${SONY_FILMS} แบบ ชั้นฟิล์ม ม้วนฟิล์ม และห้องมืดในกล้อง รองรับ 5 รุ่น`)}</li>
-        <li><b>${T('Where it stands', 'สถานะล่าสุด')}</b>${T('a5000: Beta, tested on a real camera. a5100, a6000, a6300, a6500: supported by the same build, not yet tested on a real camera. Compressed RAW only.', 'a5000: Beta (ทดสอบบนกล้องจริงแล้ว) ส่วน a5100, a6000, a6300, a6500: build เดียวกันรองรับ แต่ยังไม่ทดสอบบนกล้องจริง ล้างได้เฉพาะ RAW แบบบีบอัด')}</li>
+        <li class="on"><b>${T('What exists', 'ตอนนี้มีอะไร')}</b>${T(`M-Film Sony ${CFG.sony.version}: all ${SONY_FILMS} films, film shelf, rolls, an in-camera darkroom. ${SONY_N} bodies.`, `M-Film Sony ${CFG.sony.version}: ฟิล์มครบ ${SONY_FILMS} แบบ ชั้นฟิล์ม ม้วนฟิล์ม และห้องมืดในกล้อง รองรับ ${SONY_N} รุ่น`)}</li>
+        <li><b>${T('Where it stands', 'สถานะล่าสุด')}</b>${T('a5000 and a6000: ready, tested on real cameras. a5100, a6300, a6500, a7, RX, NEX, HX/WX: beta, supported by the same build, not yet tested on a real camera. Compressed RAW (JPEG on the HX/WX).', 'a5000 และ a6000: พร้อมใช้ ทดสอบบนกล้องจริงแล้ว ส่วน a5100, a6300, a6500, a7, RX, NEX, HX/WX: Beta build เดียวกันรองรับ แต่ยังไม่ทดสอบบนกล้องจริง ล้างได้เฉพาะ RAW แบบบีบอัด (HX/WX ล้างจาก JPEG)')}</li>
         <li><b>${T('Get it', 'โหลดไปใช้')}</b>${T('One-click installer for Windows and Mac, or install the app by hand.', 'มีโปรแกรมติดตั้งคลิกเดียวทั้ง Windows และ Mac หรือจะลงแอปเองก็ได้')} <a class="link" href="install.html?cam=sony">${T('Install →', 'ติดตั้ง →')}</a></li>`;
       const fs = s.films();
       chips.parentElement.hidden = !fs.length;
@@ -575,7 +577,7 @@ const PAGE = {
     function draw(anim) {
       $$('button', pick).forEach(b => b.setAttribute('aria-pressed', b.dataset.fam === fam));
       if (fam) setMeta(`Install M-Film on ${fam === 'sony' ? 'Sony a5000, a6000 and more' : FAMILIES[fam].name} · M-Film`,
-        `How to install M-Film, the film camera interface, on ${fam === 'sony' ? 'the Sony a5000, a5100, a6000, a6300 and a6500' : FAMILIES[fam].name} (${FAMILIES[fam].sys}), step by step.`,
+        `How to install M-Film, the film camera interface, on ${fam === 'sony' ? 'the Sony a5000, a6000, a5100, a6300, a6500, a7, RX100 and more' : FAMILIES[fam].name} (${FAMILIES[fam].sys}), step by step.`,
         `install.html?cam=${fam}`);
       eosGuide.hidden = fam !== 'eos';
       out.hidden = fam === 'eos';
@@ -650,7 +652,7 @@ function famCols(withLinks) {
   return Object.values(FAMILIES).map((f, i) => `<a class="fam" href="${withLinks ? '#' + f.key : 'cameras.html#' + f.key}">
     <span class="num">0${i + 1} · ${f.sys}</span><h3>${f.name}</h3>${famMark(f)}<p>${f.blurb}</p>
     <dl><dt>${T('Release', 'เวอร์ชัน')}</dt><dd>${f.release} <span class="faint">(${f.releaseKind})</span></dd>
-    <dt>${T('Cameras', 'กล้อง')}</dt><dd>${f.key === 'eos' ? EOS.length + T(' entries', ' รายการ') : f.key === 'pshot' ? PSHOT.length : SONY.length + T(' (a5000 tested)', ' (ทดสอบแล้ว: a5000)')}</dd>
+    <dt>${T('Cameras', 'กล้อง')}</dt><dd>${f.key === 'eos' ? EOS.length + T(' entries', ' รายการ') : f.key === 'pshot' ? PSHOT.length : SONY_N + T(' (a5000, a6000 tested)', ' (ทดสอบแล้ว: a5000, a6000)')}</dd>
     <dt>${T('Films', 'ฟิล์ม')}</dt><dd>${f.key === 'eos' ? FILMS.length : f.key === 'pshot' ? PSHOT_FILMS.length : SONY_FILMS}</dd>
     <dt>${T('Try in browser', 'ลองบนเว็บ')}</dt><dd>${f.sim in SIMS ? T('Playable', 'เล่นได้จริง') : f.sim === 'preview' ? T('Film preview', 'พรีวิวฟิล์ม') : T('Not yet', 'ยังไม่มี')}</dd></dl>
     <span class="go">${T('Details →', 'ดูรายละเอียด →')}</span></a>`).join('');
@@ -687,7 +689,7 @@ function psDownload() {
       <a class="btn ghost" href="${u(files.films)}">${T('Films zip', 'zip ฟิล์มเสริม')}</a></div>
     <p class="small" style="margin-top:14px"><a class="link" href="${u(files.module + '.sha256')}">${files.module}.sha256</a> · <a class="link" href="${u(files.films + '.sha256')}">${files.films}.sha256</a> · <a class="link" href="${GH(repo)}/releases/tag/${tag}">${T('Release page ↗', 'หน้า release ↗')}</a></p>`;
 }
-/* Sony: fixed names on the release (CFG.sony), so plain links. One installer for all five bodies. */
+/* Sony: fixed names on the release (CFG.sony), so plain links. One installer for every body. */
 function sonyOS() {
   const p = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || navigator.userAgent;
   return /win/i.test(p) ? 'win' : /mac/i.test(p) ? 'mac' : 'other';
@@ -700,11 +702,11 @@ function sonySteps() {
       <a class="btn ghost" href="${u(S.files.macIntel)}">${T('Mac, Intel chip', 'Mac ชิป Intel')}</a>`;
   return [
     `<h2>${T('Is your camera on the list?', 'กล้องของคุณอยู่ในรายการไหม')}</h2>
-     <p class="muted">${T(`M-Film Sony ${S.version} is an in-camera app (PlayMemories Camera Apps) with all ${SONY_FILMS} films, film shelf, rolls and an in-camera darkroom. One app, one installer, for all five bodies.`, `M-Film Sony ${S.version} เป็นแอปในกล้อง (PlayMemories Camera Apps) ฟิล์มครบ ${SONY_FILMS} แบบ มีชั้นฟิล์ม ม้วนฟิล์ม และห้องมืดในกล้อง แอปเดียว โปรแกรมติดตั้งเดียว ใช้ได้ทั้ง 5 รุ่น`)}</p>
+     <p class="muted">${T(`M-Film Sony ${S.version} is an in-camera app (PlayMemories Camera Apps) with all ${SONY_FILMS} films, film shelf, rolls and an in-camera darkroom. One app, one installer, for all ${SONY_N} bodies.`, `M-Film Sony ${S.version} เป็นแอปในกล้อง (PlayMemories Camera Apps) ฟิล์มครบ ${SONY_FILMS} แบบ มีชั้นฟิล์ม ม้วนฟิล์ม และห้องมืดในกล้อง แอปเดียว โปรแกรมติดตั้งเดียว ใช้ได้ทั้ง ${SONY_N} รุ่น`)}</p>
      <ul class="sony-models" style="margin:20px 0 0;padding:0;list-style:none;display:grid;gap:10px;max-width:70ch">
       ${SONY.map(m => `<li style="display:flex;gap:12px;align-items:baseline;flex-wrap:wrap"><b style="min-width:12ch">${m.n}</b>${stMark(m.st)}<span class="muted small">${T(m.note[0], m.note[1])}</span></li>`).join('')}</ul>
      <p class="tip" style="margin-top:18px">${T(S.limits[0], S.limits[1])} ${T('The a6100, a6400 and newer, the a7 III and newer, ZV and RX100 VA and newer cannot install apps at all.', 'a6100, a6400 ขึ้นไป, a7 III ขึ้นไป, ZV และ RX100 VA ขึ้นไป ลงแอปไม่ได้เลย')}</p>
-     <div class="warn"><b>${T('Ready on the a5000; beta on the other four.', 'a5000 พร้อมใช้ ส่วนอีก 4 รุ่นยังเป็น Beta')}</b><p>${T('If the camera hangs, take the battery out and put it back. Use a card with nothing on it you need.', 'ถ้ากล้องค้าง ให้ถอดแบตแล้วใส่ใหม่ และใช้การ์ดที่ไม่มีข้อมูลสำคัญ')}</p></div>`,
+     <div class="warn"><b>${T('Ready on the a5000 and a6000; beta on the others.', 'a5000 และ a6000 พร้อมใช้ ส่วนรุ่นอื่นยังเป็น Beta')}</b><p>${T('If the camera hangs, take the battery out and put it back. Use a card with nothing on it you need.', 'ถ้ากล้องค้าง ให้ถอดแบตแล้วใส่ใหม่ และใช้การ์ดที่ไม่มีข้อมูลสำคัญ')}</p></div>`,
 
     `<h2>${T('Download the installer', 'ดาวน์โหลดโปรแกรมติดตั้ง')}</h2>
      <p>${T('A portable program with the app built in: nothing to install on the computer. Pick your computer, then unzip the file.', 'โปรแกรมพกพาที่มีแอปอยู่ในตัวแล้ว ไม่ต้องติดตั้งลงคอม เลือกตามเครื่องของคุณ แล้วแตกไฟล์ zip')}</p>
@@ -720,7 +722,7 @@ function sonySteps() {
         ${T('<b>Mac</b>, the first time: if it can’t be opened, System Settings › Privacy &amp; Security › <b>Open Anyway</b>, then open it again. Quit Photos and Image Capture first.', '<b>Mac</b> ครั้งแรก: ถ้าเปิดไม่ได้ ไปที่ System Settings › Privacy &amp; Security › กด <b>Open Anyway</b> แล้วเปิดอีกครั้ง ปิดแอป Photos และ Image Capture ก่อน')}</p></li>
       <li>${T('Connect the camera with a USB cable that carries data, straight into the computer.', 'เสียบสาย USB จากกล้องเข้าคอมตรงๆ (ใช้สายที่ส่งข้อมูลได้ ไม่ผ่าน hub)')}</li>
       <li>${T('Wait about a minute, until it says <b>Done!</b> in green. Then unplug the camera.', 'รอราว 1 นาที จนขึ้น <b>Done!</b> สีเขียว แล้วถอดสาย')}</li></ol>
-     <p class="tip">${T('The installer names your camera. On the a5100, a6000, a6300 and a6500 it says the app is not yet tested on that body and installs anyway. On any other PlayMemories camera it stops and asks: press “Install anyway” only if you want to try.', 'โปรแกรมจะบอกว่าเสียบกล้องรุ่นไหน ถ้าเป็น a5100, a6000, a6300, a6500 จะบอกว่ายังไม่เคยทดสอบบนรุ่นนี้แล้วลงต่อเลย ถ้าเป็นกล้อง PlayMemories รุ่นอื่นจะหยุดถามก่อน กด “Install anyway” เฉพาะถ้าอยากลอง')}</p>
+     <p class="tip">${T('The installer names your camera. On a beta camera it says the app is not yet tested on that body and installs anyway. On a PlayMemories camera that is not on the list (such as the QX1) it stops and asks: press “Install anyway” only if you want to try.', 'โปรแกรมจะบอกว่าเสียบกล้องรุ่นไหน ถ้าเป็นรุ่น Beta จะบอกว่ายังไม่เคยทดสอบบนรุ่นนี้แล้วลงต่อเลย ถ้าเป็นกล้อง PlayMemories ที่ไม่อยู่ในรายการ (เช่น QX1) จะหยุดถามก่อน กด “Install anyway” เฉพาะถ้าอยากลอง')}</p>
      <p class="small">${T('Not found? Check the camera is on and set to MTP (Mass Storage works on Windows too), unplug and plug in again, press “Try again”. Still stuck: press “Copy log” and send it to us.', 'ไม่เจอกล้อง? เช็กว่ากล้องเปิดอยู่และตั้งเป็น MTP (บน Windows ใช้ Mass Storage ก็ได้) ถอดสายแล้วเสียบใหม่ กด “Try again” ถ้ายังไม่ได้ กด “Copy log” แล้วส่งมาให้เรา')}</p>`,
 
     `<h2>${T('Or install it yourself', 'หรือติดตั้งเอง')}</h2>
@@ -744,7 +746,7 @@ function sonySteps() {
      <p class="small muted">${T('New version later: run the new installer the same way; your rolls and settings stay. Removing it: MENU › Application List › Application Management.', 'มีเวอร์ชันใหม่: ใช้โปรแกรมติดตั้งตัวใหม่แบบเดิม ม้วนและค่าที่ตั้งไว้ยังอยู่ครบ ถ้าจะลบแอป: MENU › Application List › Application Management')}</p>`,
 
     `<h2>${T('Tell us how it went', 'บอกผลให้เรารู้')}</h2>
-     <p>${T('Especially on the a5100, a6000, a6300 and a6500: send the file <code>MFILM/MFILM.LOG</code> from the card, worked or not. It says which camera and firmware it ran on.', 'โดยเฉพาะ a5100, a6000, a6300, a6500: ส่งไฟล์ <code>MFILM/MFILM.LOG</code> จากการ์ดมาให้เรา ได้หรือไม่ได้ก็ตาม ในไฟล์บอกรุ่นกล้องและเฟิร์มแวร์ที่ใช้')}</p>
+     <p>${T('Especially on a beta camera: send the file <code>MFILM/MFILM.LOG</code> from the card, worked or not. It says which camera and firmware it ran on.', 'โดยเฉพาะรุ่น Beta: ส่งไฟล์ <code>MFILM/MFILM.LOG</code> จากการ์ดมาให้เรา ได้หรือไม่ได้ก็ตาม ในไฟล์บอกรุ่นกล้องและเฟิร์มแวร์ที่ใช้')}</p>
      <div style="display:flex;gap:12px;flex-wrap:wrap"><a class="btn" href="${FAMILIES.eos.repo}/issues/new/choose">${T('Send a report ↗', 'ส่งรายงาน ↗')}</a><a class="btn ghost" href="${CFG.site.instagram}">Instagram ↗</a></div>`,
   ];
 }
