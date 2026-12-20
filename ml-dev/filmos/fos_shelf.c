@@ -1195,7 +1195,7 @@ static int shelf_shown(int g, int recent)
 {
     if (g == G_FAV) return nfavs > 0;
     if (g == G_RECENT) return recent;
-    /* a shelf none of whose films is shown (M-Film Core has no B&W film yet) has no tab */
+    /* a shelf with none of the films has no tab */
     for (int i = 0; i < fos_nfilms; i++)
         if (fos_films[i].group == g && fos_film_shown(i)) return 1;
     return 0;

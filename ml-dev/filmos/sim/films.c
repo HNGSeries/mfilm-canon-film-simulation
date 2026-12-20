@@ -21,6 +21,4 @@ void sim_films()
         free(blob);
     }
     fclose(f);
-    /* FOS_CORE=1: the shelf as M-Film Core has it, the spektrafilm films only */
-    if (getenv("FOS_CORE") && atoi(getenv("FOS_CORE"))) fos_films_only(fos_spektra_keys);
 }
