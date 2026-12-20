@@ -9,7 +9,7 @@ The film looks are made in the style of real film stocks (Kodak Portra, Gold, Ek
 - [Which cameras run M-Film](https://mfilm.app/cameras.html): every Canon EOS, Canon PowerShot and Sony model, ready, beta or planned, with its firmware
 - [Install on Canon EOS](https://mfilm.app/install.html?cam=eos): Magic Lantern cameras such as the EOS M, 100D, 600D, 650D, 6D and 5D Mark III
 - [Install on Canon PowerShot](https://mfilm.app/install.html?cam=pshot): CHDK cameras, alpha
-- [Install on Sony](https://mfilm.app/install.html?cam=sony): a5000 (ready), a5100, a6000, a6300 and a6500 (beta), with a one-click installer for Windows and Mac. Sony cameras without PlayMemories Camera Apps (a6400, a6600, a7 III, ZV-E10) can't run it
+- [Install on Sony](https://mfilm.app/install.html?cam=sony): a5000 and a6000 (ready); a5100, a6300, a6500, the a7 and a7 II families, RX100 III-V, RX10 II-III, RX1R II, NEX-5R/5T/6 and HX60/HX90/HX400/WX500 (beta), with a one-click installer for Windows and Mac. Sony cameras without PlayMemories Camera Apps (a6400, a6600, a7 III, ZV-E10) can't run it
 
 ## Films
 

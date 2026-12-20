@@ -150,14 +150,14 @@ jobs:
           VER=$(echo "$apk" | sed -E 's/^mfilm-sony-(.*)\.apk$/\1/')
           case "$apk" in *beta*) pre=--prerelease; full= ;; *) pre=--prerelease=false; full=" Full" ;; esac
           notes=$(printf '%s\n' \
-            "M-Film Sony $VER$full (PlayMemories Camera Apps) for the Sony a5000, a5100, a6000, a6300 and a6500. Ready on the a5000; beta on the other four. Installs over any earlier 0.1.x: rolls, prints and settings stay." \
+            "M-Film Sony $VER$full (PlayMemories Camera Apps) for every Sony with PlayMemories Camera Apps M-Film knows: a5000, a6000, a5100, a6300, a6500, the a7 and a7 II families, RX100 III-V, RX10 II-III, RX1R II, NEX-5R/5T/6, HX60/HX90/HX400/WX500. Ready on the a5000 and a6000; beta on the others. Installs over any earlier 0.1.x: rolls, prints and settings stay." \
             "" \
             "Install guide: https://mfilm.app/install.html?cam=sony" \
             "" \
             "- One-click installer: MFilm-Sony-Installer-Windows.zip, -Mac-Apple-Silicon.zip, -Mac-Intel.zip. Unzip, open it, set the camera's USB Connection to MTP, plug it in." \
             "- By hand: $apk with pmca-console from Sony-PMCA-RE (https://github.com/ma1co/Sony-PMCA-RE/releases): pmca-console install -f $apk" \
             "" \
-            "Tested on a real a5000. The a5100, a6000, a6300 and a6500 are supported by this build but not yet tested on a real camera.")
+            "Tested on a real a5000 and a6000. The other cameras are supported by this build but not yet tested on a real camera.")
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" pub/* --clobber
             gh release edit "$TAG" --title "M-Film Sony ${TAG#sony-v}$full" --notes "$notes" $pre --latest=false
