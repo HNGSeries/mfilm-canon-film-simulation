@@ -10,20 +10,21 @@ Film OS 2: a faster shelf and darkroom, the film OS in 25 languages, and on the 
 
 - **M-Film Core on the EOS M** ([#284](../../pull/284)). The EOS M's zip is Magic Lantern cut down to what M-Film
   uses, with the film OS built in instead of loaded as a module. The camera starts straight into M-Film; there is
-  no Magic Lantern menu. On an EOS M the shelf went from 13.5 to 28 frames a second, and a Medium print from 72-89 s
-  a frame to 55-58 s. Every other camera keeps the full Magic Lantern build, with the rest of what is new here.
+  no Magic Lantern menu. On an EOS M the shelf went from 13.5 to 20-28 frames a second, and a Medium print from
+  72-89 s a frame to 48-50 s. Every other camera keeps the full Magic Lantern build, with the rest of what is new here.
 - **The shelf draws each canister once** ([#284](../../pull/284)) and then only copies it, so a turn of the dial is
-  a fraction of the work it was. The canister in the middle stands larger again. Not tried on a camera yet
-  except the EOS M's Core build, and the larger middle canister not even there.
+  a fraction of the work it was. The canister in the middle stands larger again. Tried on the EOS M's Core
+  build; not yet with the module build on the other cameras.
 - **Faster developing** ([#284](../../pull/284)): the grain is built in two passes, and the RAW is read without a
-  seek before every piece. The copy out of Canon's card buffer now goes in words instead of bytes (6 to 8.5 s of a
-  frame on the EOS M); that last part is not tried on a camera yet.
+  seek before every piece. The copy out of Canon's card buffer goes in words instead of bytes: on an EOS M it
+  took 6 to 8.5 s of a frame, now 1.5 s.
 - **25 languages** ([#284](../../pull/284)): *Settings → Language*, the EOS M's own menu languages: English, German,
   French, Dutch, Danish, Portuguese, Finnish, Italian, Ukrainian, Norwegian, Swedish, Spanish, Greek, Russian,
   Polish, Czech, Hungarian, Romanian, Turkish, Arabic, Thai, Chinese (Simplified and Traditional), Korean and
   Japanese, film descriptions included. *Auto* shows English for now. The viewfinder's words stay English. The
-  translations are not checked by native speakers yet. Not tried on a camera yet.
-- **All 79 films** on every camera, Core too ([#288](../../pull/288)).
+  translations are not checked by native speakers yet. Tried on an EOS M, every language up to Chinese
+  (Simplified); Chinese (Traditional), Korean and Japanese not yet.
+- **All 79 films** on every camera, Core too ([#288](../../pull/288)). Tried on an EOS M.
 - **Rewind from the Darkroom** ([#284](../../pull/284)): SET on the roll in the camera asks to rewind it, and it
   then waits in the list to be developed. Tried on an EOS M.
 - **EOS M: hold DOWN to star a film** ([#284](../../pull/284)); the EOS M has no TRASH key while the film OS is
