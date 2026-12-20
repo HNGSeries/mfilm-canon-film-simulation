@@ -130,7 +130,10 @@ enum
                            Film ISO: Locked); -1 where Magic Lantern can't set the ISO: not shown */
     FS_FAV, FS_FAV2,    /* the starred films, in the order starred: film + 1 in each byte, 0 = none; FS_FAV holds
                            the first four (the first in the low byte), FS_FAV2 the fifth */
-    FS_COUNT
+    FS_COUNT,
+    /* read-only port queries (not settings — keep after FS_COUNT because
+     * ports size their settings[FS_COUNT] arrays with FS_COUNT) */
+    FS_NO_LV            /* 1 when LiveView is off and IX_CLEAR would expose raw YUV noise */
 };
 #define FOS_SCR_STEPS 6
 
