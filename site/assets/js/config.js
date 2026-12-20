@@ -53,26 +53,26 @@ window.MF_CONFIG = {
   },
 
   /* Sony (PlayMemories Camera Apps). Data from Sonny, 2026-12-15 (MFilm-Sony/web-data-sony-0.1.3-beta.md).
-     Public since 2026-12-17: one fixed pre-release in this repo (made by .github/workflows/sony.yml from sony/),
+     Public since 2026-12-17 (0.1.0 Full since 2026-12-20): one fixed release in this repo (made by .github/workflows/sony.yml from sony/),
      so its files are linked by name. The app's source stays private. */
   sony: {
-    version: '0.1.3 Beta',
+    version: '0.1.0 Full',
     public: true,
     release: 'HNGSeries/mfilm-canon-film-simulation',   // where the files are published
-    tag: 'sony-v0.1.3-beta',
+    tag: 'sony-v0.1.0',
     files: {
       win: 'MFilm-Sony-Installer-Windows.zip',
       macArm: 'MFilm-Sony-Installer-Mac-Apple-Silicon.zip',
       macIntel: 'MFilm-Sony-Installer-Mac-Intel.zip',
-      apk: 'mfilm-sony-0.1.3-beta.apk',
+      apk: 'mfilm-sony-0.1.0.apk',
       sums: 'SHA256SUMS.txt',
     },
     pmca: 'https://github.com/ma1co/Sony-PMCA-RE/releases/latest',   // pmca-console, for installing by hand
     films: 'all',                     // the same 79 films as the EOS shelf ('all'), or a list of keys
     models: [
-      { id: 'ILCE-5000', n: 'Sony a5000 (ILCE-5000)', st: 'beta',
-        note: ['Beta: runs on a real a5000 (firmware 1.10); the one-click installer was checked on it.',
-               'Beta: รันบน a5000 จริงแล้ว (เฟิร์มแวร์ 1.10) และลองโปรแกรมติดตั้งคลิกเดียวกับกล้องจริงแล้ว'] },
+      { id: 'ILCE-5000', n: 'Sony a5000 (ILCE-5000)', st: 'working',
+        note: ['Full version: made and tested on a real a5000 (firmware 1.10), the one-click installer included.',
+               'ตัวเต็ม: ทำและทดสอบบน a5000 จริง (เฟิร์มแวร์ 1.10) รวมถึงโปรแกรมติดตั้งคลิกเดียว'] },
       { id: 'ILCE-5100', n: 'Sony a5100 (ILCE-5100)', st: 'testing',
         note: ['Supported by this build and tested on a PC with its RAW files; not yet run on a real camera. Please tell us how it goes.',
                'build นี้รองรับ และทดสอบกับไฟล์ RAW ของรุ่นนี้บนคอมแล้ว แต่ยังไม่เคยรันบนกล้องจริง ลองแล้วช่วยบอกผลด้วย'] },
