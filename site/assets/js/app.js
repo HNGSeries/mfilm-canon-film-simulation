@@ -253,7 +253,7 @@ function modelsOf(fam) {
 /* the playable cameras: the real Canon EOS film OS (assets/sim/embed.js) and the M-Film Sony app's
    screens (assets/sim/sony/embed.js). One per stage, put in when the stage is on screen (lazy) or at
    once, and taken out when the visitor picks another body or family */
-const SIMS = { wasm: '../sim/embed.js?v=28', sony: '../sim/sony/embed.js?v=28' };
+const SIMS = { wasm: '../sim/embed.js?v=29', sony: '../sim/sony/embed.js?v=29' };
 const simModules = {};
 const loadSim = kind => simModules[kind] || (simModules[kind] = import(SIMS[kind]));
 function unmountSim(host) {
@@ -766,5 +766,5 @@ Promise.all([getJson(CFG.data.photos), needShots ? getJson(CFG.data.darkroomShot
   $$('.n-films').forEach(e => e.textContent = FILMS.length);
   $$('h1 .th, h2 .th, h3 .th').forEach(e => { if (e.innerHTML.includes(' ๆ')) e.innerHTML = MAI(e.innerHTML); });
   watch();
-  import('./downloads.js?v=28').catch(e => console.error(e));
+  import('./downloads.js?v=29').catch(e => console.error(e));
 });

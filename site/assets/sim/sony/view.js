@@ -59,7 +59,7 @@ export class UiModel {
       exposureLive: true, expMode: Exp.MODE_M, focusSlot: Exp.SLOT_SS, apertureKnown: true, ssNum: 1, ssDen: 125,
       apertureX100: 560, iso: 400, ev: 0, badgeFlash: false, expPill: false, isoLocked: false,
       storeState: null, demoMode: false, saving: false, jpegOnly: false, storageFmt: 'rawjpeg', batteryPct: 82,
-      cardFreeMb: 29100, heapShort: '6.2/24MB', versionText: '0.1.3 Beta', uiPerf: '', bannerText: null, bannerKind: BANNER.INFO,
+      cardFreeMb: 29100, heapShort: '6.2/24MB', versionText: '0.1.0', uiPerf: '', bannerText: null, bannerKind: BANNER.INFO,
       dCanFilm: new Array(CAR_SLOTS).fill(null), dCanStar: new Array(CAR_SLOTS).fill(false),
       dFrameNo: [], dFrameFile: [], dFrameInfo: [], dSet: [], dSlot: ['--', 'f/--', 'ISO --', '\u00b10.0'],
     });
