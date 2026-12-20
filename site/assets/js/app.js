@@ -55,9 +55,9 @@ const FAMILIES = {
              'PowerShot ที่รัน CHDK 1.7.0 เป็นรุ่นทดสอบสำหรับผู้ทดสอบ ทดสอบบน PC แล้ว แต่ยังไม่เคยรันบนกล้องจริง'),
   },
   sony: {
-    key: 'sony', name: 'Sony', sys: 'PlayMemories Camera Apps', status: 'alpha',
-    statusText: T('Beta', 'Beta'), release: CFG.sony.version,
-    releaseKind: T('beta', 'beta'),
+    key: 'sony', name: 'Sony', sys: 'PlayMemories Camera Apps', status: 'stable',
+    statusText: T('Ready on a5000', 'a5000 พร้อมใช้'), release: CFG.sony.version,
+    releaseKind: T('release', 'release'),
     repo: GH(CFG.sony.release) + '/releases/tag/' + CFG.sony.tag, public: true,
     sim: 'sony',
     blurb: T('An in-camera app for five Sony bodies, with all 79 films. One-click installer for Windows and Mac. Tested on the a5000; the a5100, a6000, a6300 and a6500 are waiting for their first real-camera test.',
@@ -683,7 +683,7 @@ function psDownload() {
       <a class="btn ghost" href="${u(files.films)}">${T('Films zip', 'zip ฟิล์มเสริม')}</a></div>
     <p class="small" style="margin-top:14px"><a class="link" href="${u(files.module + '.sha256')}">${files.module}.sha256</a> · <a class="link" href="${u(files.films + '.sha256')}">${files.films}.sha256</a> · <a class="link" href="${GH(repo)}/releases/tag/${tag}">${T('Release page ↗', 'หน้า release ↗')}</a></p>`;
 }
-/* Sony: fixed names on the pre-release (CFG.sony), so plain links. One installer for all five bodies. */
+/* Sony: fixed names on the release (CFG.sony), so plain links. One installer for all five bodies. */
 function sonyOS() {
   const p = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || navigator.userAgent;
   return /win/i.test(p) ? 'win' : /mac/i.test(p) ? 'mac' : 'other';
@@ -700,7 +700,7 @@ function sonySteps() {
      <ul class="sony-models" style="margin:20px 0 0;padding:0;list-style:none;display:grid;gap:10px;max-width:70ch">
       ${SONY.map(m => `<li style="display:flex;gap:12px;align-items:baseline;flex-wrap:wrap"><b style="min-width:12ch">${m.n}</b>${stMark(m.st)}<span class="muted small">${T(m.note[0], m.note[1])}</span></li>`).join('')}</ul>
      <p class="tip" style="margin-top:18px">${T(S.limits[0], S.limits[1])} ${T('The a6100, a6400 and newer, the a7 III and newer, ZV and RX100 VA and newer cannot install apps at all.', 'a6100, a6400 ขึ้นไป, a7 III ขึ้นไป, ZV และ RX100 VA ขึ้นไป ลงแอปไม่ได้เลย')}</p>
-     <div class="warn"><b>${T('This is a beta.', 'นี่คือรุ่น Beta')}</b><p>${T('If the camera hangs, take the battery out and put it back. Use a card with nothing on it you need.', 'ถ้ากล้องค้าง ให้ถอดแบตแล้วใส่ใหม่ และใช้การ์ดที่ไม่มีข้อมูลสำคัญ')}</p></div>`,
+     <div class="warn"><b>${T('Ready on the a5000; beta on the other four.', 'a5000 พร้อมใช้ ส่วนอีก 4 รุ่นยังเป็น Beta')}</b><p>${T('If the camera hangs, take the battery out and put it back. Use a card with nothing on it you need.', 'ถ้ากล้องค้าง ให้ถอดแบตแล้วใส่ใหม่ และใช้การ์ดที่ไม่มีข้อมูลสำคัญ')}</p></div>`,
 
     `<h2>${T('Download the installer', 'ดาวน์โหลดโปรแกรมติดตั้ง')}</h2>
      <p>${T('A portable program with the app built in: nothing to install on the computer. Pick your computer, then unzip the file.', 'โปรแกรมพกพาที่มีแอปอยู่ในตัวแล้ว ไม่ต้องติดตั้งลงคอม เลือกตามเครื่องของคุณ แล้วแตกไฟล์ zip')}</p>

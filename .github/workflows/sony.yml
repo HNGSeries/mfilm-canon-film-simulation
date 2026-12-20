@@ -5,13 +5,13 @@ name: M-Film Sony
 # The app's source is private (HNGSeries/mfilm-sony-film-simulation); sony/installer/ is a copy of its
 # installer/ folder, and sony/apk/ holds the signed APK that is published.
 #   push / pull request: build and self-test only.
-#   Actions > M-Film Sony > Run workflow (on main): also put the files on the pre-release named by "tag".
+#   Actions > M-Film Sony > Run workflow (on main): also put the files on the release named by "tag" (never "latest").
 
 on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Pre-release tag to publish to, e.g. sony-v0.1.3-beta (empty = build only)'
+        description: 'Release tag to publish to, e.g. sony-v0.1.0 (empty = build only)'
         required: false
         default: ''
   push:
@@ -144,11 +144,13 @@ jobs:
           cp sony/apk/mfilm-sony-*.apk pub/
           (cd pub && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt)
           ls -l pub art
-      - name: Pre-release, never latest (the Canon EOS v* releases keep that)
+      - name: Release, never latest (the Canon EOS v* releases keep that); a beta APK makes a pre-release
         run: |
           apk=$(basename sony/apk/mfilm-sony-*.apk)
+          VER=$(echo "$apk" | sed -E 's/^mfilm-sony-(.*)\.apk$/\1/')
+          case "$apk" in *beta*) pre=--prerelease; full= ;; *) pre=--prerelease=false; full=" Full" ;; esac
           notes=$(printf '%s\n' \
-            "M-Film Sony (PlayMemories Camera Apps) for the Sony a5000, a5100, a6000, a6300 and a6500. Beta." \
+            "M-Film Sony $VER$full (PlayMemories Camera Apps) for the Sony a5000, a5100, a6000, a6300 and a6500. Ready on the a5000; beta on the other four. Installs over any earlier 0.1.x: rolls, prints and settings stay." \
             "" \
             "Install guide: https://mfilm.app/install.html?cam=sony" \
             "" \
@@ -158,9 +160,9 @@ jobs:
             "Tested on a real a5000. The a5100, a6000, a6300 and a6500 are supported by this build but not yet tested on a real camera.")
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" pub/* --clobber
-            gh release edit "$TAG" --notes "$notes" --prerelease
+            gh release edit "$TAG" --title "M-Film Sony ${TAG#sony-v}$full" --notes "$notes" $pre --latest=false
           else
-            gh release create "$TAG" pub/* --target "$GITHUB_SHA" --title "M-Film Sony ${TAG#sony-v}" \
-              --notes "$notes" --prerelease --latest=false
+            gh release create "$TAG" pub/* --target "$GITHUB_SHA" --title "M-Film Sony ${TAG#sony-v}$full" \
+              --notes "$notes" $pre --latest=false
           fi
           gh release view "$TAG" --json assets -q '.assets[] | "\(.name) \(.size)"'
