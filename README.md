@@ -71,6 +71,12 @@ the frame will get: with a slow film, or an adapted lens stopped down, it can be
 *Settings → Exposure simulation* and LiveView stays bright enough to focus, whatever the exposure.
 (Not on the 600D, 1100D and 1300D: Magic Lantern can't set it there.)
 
+### New in 0.3
+
+**0.3.0** is Film OS 2: a faster shelf and darkroom, the film OS in 25 languages (*Settings → Language*), and
+on the EOS M, M-Film Core, which starts straight into M-Film with no Magic Lantern menu
+([what's new](CHANGELOG.md#030)).
+
 ### New in 0.2
 
 **0.2.8** makes the film shelf faster: a new shelf and a roll's loading start sooner, and a camera that can't

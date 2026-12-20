@@ -625,10 +625,14 @@ function md(s) {
     .replace(/(^|[\s(,])#(\d+)/g, (_, p, n) => `${p}<a class="link" href="${repo}/issues/${n}">#${n}</a>`);
 }
 
-/* M-Film EOS v0.2.8: what a user gets (from the v0.2.6 to v0.2.8 release notes; "not tried on a camera" is their wording) */
+/* M-Film EOS v0.3.0: what a user gets (from the v0.2.6 to v0.3.0 release notes; "not tried on a camera" is their wording) */
 function whatsNew() {
   const untried = `<span class="st alpha"><i></i>${T('Not tried on a camera yet', 'ยังไม่ได้ลองบนกล้องจริง')}</span>`;
   const items = [
+    [T('M-Film Core on the EOS M', 'M-Film Core บน EOS M'), 'v0.3.0', T('The EOS M starts straight into M-Film, with no Magic Lantern menu. Shelf 13.5 → 28 frames a second, a Medium print 72-89 s → 55-58 s a frame.', 'EOS M เปิดแล้วเข้า M-Film เลย ไม่มีเมนู Magic Lantern ชั้นฟิล์ม 13.5 → 28 เฟรมต่อวินาที ล้างรูป Medium 72-89 → 55-58 วินาทีต่อเฟรม'), ''],
+    [T('25 languages', '25 ภาษา'), 'v0.3.0', T('Settings → Language: the EOS M’s menu languages, Thai, Chinese, Japanese, Korean and Arabic included.', 'Settings → Language: ตามภาษาเมนูของ EOS M รวมไทย จีน ญี่ปุ่น เกาหลี และอาหรับ'), untried],
+    [T('Rewind from the Darkroom', 'กรอฟิล์มจากหน้า Darkroom'), 'v0.3.0', T('SET on the roll in the camera rewinds it; it then waits in the list to be developed.', 'กด SET ที่ม้วนในกล้องเพื่อกรอ แล้วม้วนนั้นรอล้างในรายการ'), ''],
+    [T('Settings → Flash', 'Settings → Flash'), 'v0.3.0', T('Turns Canon’s flash firing on and off, on a camera that can.', 'เปิดปิดการยิงแฟลชของ Canon บนกล้องที่ทำได้'), untried],
     [T('A faster film shelf', 'ชั้นฟิล์มเร็วขึ้น'), 'v0.2.8', T('A new shelf and a roll’s loading start sooner. A camera that can’t keep up spins the shelf with simpler canisters, sharp again when it stops. The frame rate on a camera has not been measured yet.', 'เปลี่ยนชั้นและใส่ฟิล์มเริ่มเร็วขึ้น กล้องที่ช้าจะหมุนชั้นด้วยกลักแบบวาดเร็ว หยุดแล้วกลับมาคมเท่าเดิม ยังไม่ได้วัดความเร็วบนกล้องจริง'), ''],
     [T('An interrupted develop recovers', 'ล้างฟิล์มที่ค้างต่อได้'), 'v0.2.8', T('A develop cut off by a flat battery is found and finished, and a frame stopped halfway leaves no half picture behind.', 'ถ้าแบตหมดตอนกำลังล้าง Darkroom จะหาเฟรมที่ไม่ครบแล้วล้างใหม่ และเฟรมที่หยุดกลางคันจะไม่ทิ้งรูปครึ่งเดียวไว้'), ''],
     [T('79 films, four shelves', 'ฟิล์ม 79 แบบ ใน 4 ชั้น'), 'v0.2.6', T('COLOUR 30 · SLIDE 20 · B&W 22 · CINE 7, plus RECENT and FAVORITES tabs.', 'สี 30 · สไลด์ 20 · ขาวดำ 22 · ภาพยนตร์ 7 และแท็บ RECENT กับ FAVORITES'), ''],

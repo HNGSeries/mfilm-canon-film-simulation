@@ -21,7 +21,7 @@ window.MF_CONFIG = {
   eos: {
     repo: 'HNGSeries/mfilm-canon-film-simulation',
     tag: /^v\d/,
-    fallback: 'v0.2.8',
+    fallback: 'v0.3.0',
     films: 79,
   },
 
