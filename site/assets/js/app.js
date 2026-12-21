@@ -602,7 +602,7 @@ const PAGE = {
 };
 
 /* Darkrooms screenshots (assets/img/darkrooms/shots.json, scripts/develop-web-photos.py --darkrooms):
-   each <img data-shot="slot"> gets the real 0.3.4 capture when there is one, and loses its mockup tag.
+   each <img data-shot="slot"> gets the real app capture when there is one, and loses its mockup tag.
    A figure marked data-shot-only stays hidden until its capture exists. */
 function darkroomShots(shots) {
   $$('img[data-shot]').forEach(img => {
