@@ -72,13 +72,15 @@ first: the M2's card must not be formatted, and neither camera uses *Firmware ve
 
 ### Canon EOS 1300D
 
-> **Only Canon's internal build 4.4.6 of firmware 1.1.0.** Canon shipped 1.1.0 as two internal builds,
-> 4.4.6 and 4.4.7, and Canon's menu shows 1.1.0 for both. Magic Lantern's 1300D port is made for 4.4.6:
+> **Only Canon's internal build 4.4.6 of firmware 1.1.0.** Canon shipped 1.1.0 as at least two internal
+> builds, 4.4.6 and 4.4.7, and Canon's menu shows 1.1.0 for both. Magic Lantern's 1300D port is made for 4.4.6:
 > on 4.4.7 the screen stays black at power on and nothing is written to the card, not even
 > `ML/FILMROLL.LOG` ([#299](../../issues/299),
 > [magiclantern_simplified#310](https://github.com/reticulatedpines/magiclantern_simplified/issues/310)).
 > If that happens, take the battery out, take the M-Film card out, and put the battery back: the camera
 > starts without Magic Lantern again. 4.4.7 isn't supported, so keep the M-Film card out of that camera.
+> To stop it looking for a Magic Lantern card at all, connect it to mlinstall and choose
+> **Disable Boot Disk** ([Remove it](#4-remove-it)).
 
 The 1300D has no `ML-SETUP.FIR`: Magic Lantern doesn't make one for it. Step 2 above is done from a
 computer instead, with [mlinstall](https://github.com/petabyt/mlinstall) (free, GPL), as Magic
