@@ -226,6 +226,9 @@ her yönde sensörün yarısı, daha çok zoom
 The battery is low. Develop?
 Pil zayıf. Banyo edilsin mi?
 
+Continuous AF is on: the lens may hunt. Turn it off or set the lens to MF.
+Sürekli AF açık: objektif odak arayabilir. Kapatın ya da objektifi MF'ye alın.
+
 Develop %d roll?
 %d rulo banyo edilsin mi?
 

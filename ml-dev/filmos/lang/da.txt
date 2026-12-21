@@ -226,6 +226,9 @@ halvdelen af sensoren hver vej, mere zoom
 The battery is low. Develop?
 Batteriet er lavt. Fremkald?
 
+Continuous AF is on: the lens may hunt. Turn it off or set the lens to MF.
+Kontinuerlig AF er slået til: objektivet kan søge. Slå det fra, eller sæt objektivet på MF.
+
 Develop %d roll?
 Fremkald %d rulle?
 

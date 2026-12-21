@@ -226,6 +226,9 @@ half the sensor each way, more zoom
 The battery is low. Develop?
 电量不足。要冲洗吗？
 
+Continuous AF is on: the lens may hunt. Turn it off or set the lens to MF.
+连续自动对焦已开启:镜头可能来回对焦。请关闭或将镜头设为MF。
+
 Develop %d roll?
 冲洗 %d 卷胶卷？
 

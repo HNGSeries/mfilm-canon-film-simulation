@@ -226,6 +226,9 @@ half the sensor each way, more zoom
 The battery is low. Develop?
 Η μπαταρία είναι χαμηλή. Εμφάνιση;
 
+Continuous AF is on: the lens may hunt. Turn it off or set the lens to MF.
+Συνεχές AF ενεργό: ο φακός μπορεί να ψάχνει εστίαση. Κλείστε το ή βάλτε MF.
+
 Develop %d roll?
 Εμφάνιση %d ρολού;
 

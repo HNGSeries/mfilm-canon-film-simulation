@@ -226,6 +226,9 @@ metà del sensore per lato, più zoom
 The battery is low. Develop?
 La batteria è scarica. Sviluppare?
 
+Continuous AF is on: the lens may hunt. Turn it off or set the lens to MF.
+AF continuo attivo: l'obiettivo può cercare il fuoco. Disattivalo o metti l'obiettivo su MF.
+
 Develop %d roll?
 Sviluppare %d rullino?
 

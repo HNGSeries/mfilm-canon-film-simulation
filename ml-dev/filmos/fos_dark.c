@@ -456,6 +456,15 @@ static void dark_row(int i, int y)
     fos_text_r(cv, &fos_font_xs, DK_X + DK_W - 24, y + 36, b, c, OPAQUE, 48);
 }
 
+/* Before developing (the Develop and Develop again sheets), a battery at or below this many percent is
+ * said in the title: a roll takes minutes, and one the battery runs out on has frames to do again (#266).
+ * Where the battery only gives Canon's bars (the EOS M, most cameras), 30 is its low bar and 5 nearly
+ * flat (fos_port_battery), so this says it from the low bar on, not only when nearly flat (#295). */
+#define DEV_LOW_BATTERY 30
+/* and with Canon's Continuous AF on, the lens hunts all the while for a picture to focus on (#295) */
+/* i18n: sm */
+static const char *const caf_hint = N_("Continuous AF is on: the lens may hunt. Turn it off or set the lens to MF.");
+
 /* the Delete roll sheet */
 static void dark_sheet()
 {
@@ -470,8 +479,11 @@ static void dark_sheet()
         char eta[96], alt[96];
         int size = cur_size();
         format_eta(eta, sizeof(eta), r->shot, ms_per_frame[size], 0);
-        snprintf(t, sizeof(t), T("Develop roll %03d again?"), r->number);
-        if (fos_port_get(FS_STAMP))
+        int exact;
+        if (fos_port_battery(&exact) <= DEV_LOW_BATTERY) snprintf(t, sizeof(t), "%s", T("The battery is low. Develop?"));
+        else snprintf(t, sizeof(t), T("Develop roll %03d again?"), r->number);
+        if (fos_port_get(FS_CAF) == 1) snprintf(b, sizeof(b), "%s", T(caf_hint));
+        else if (fos_port_get(FS_STAMP))
             snprintf(b, sizeof(b), TN(r->shot, N_("New prints of its %d frame, as set now, dated " T_DOT " %s " T_DOT " %s"),
                                       N_("New prints of its %d frames, as set now, dated " T_DOT " %s " T_DOT " %s")), r->shot, T(names[size]), eta);
         else
@@ -509,10 +521,11 @@ static void dark_sheet()
                 frames += rolls[i].shot - (rolls[i].jpegs < rolls[i].developed ? rolls[i].jpegs : rolls[i].developed);
             }
         format_eta(eta, sizeof(eta), frames, ms_per_frame[size], 0);
-        if (fos_port_battery(&exact) <= 10) snprintf(t, sizeof(t), "%s", T("The battery is low. Develop?"));
+        if (fos_port_battery(&exact) <= DEV_LOW_BATTERY) snprintf(t, sizeof(t), "%s", T("The battery is low. Develop?"));
         else snprintf(t, sizeof(t), TN(n, N_("Develop %d roll?"), N_("Develop %d rolls?")), n);
-        snprintf(b, sizeof(b), TN(frames, N_("%d frame " T_DOT " %s: %s " T_DOT " %s"), N_("%d frames " T_DOT " %s: %s " T_DOT " %s")),
-                 frames, T(names[size]), T(what[size]), eta);
+        if (fos_port_get(FS_CAF) == 1) snprintf(b, sizeof(b), "%s", T(caf_hint));
+        else snprintf(b, sizeof(b), TN(frames, N_("%d frame " T_DOT " %s: %s " T_DOT " %s"), N_("%d frames " T_DOT " %s: %s " T_DOT " %s")),
+                      frames, T(names[size]), T(what[size]), eta);
         snprintf(alt, sizeof(alt), T("Size: %s"), T(names[size]));
         ui_sheet3(dk_sheet.x, t, b, T("Develop"), alt, T("Cancel"));
         return;
@@ -729,6 +742,11 @@ static void next_job()
                 for (int i = 0; i < nframes; i++) raws += !dm->frames[i].missing;
                 snprintf(msg, sizeof(msg), "darkroom: roll %03d (%s): %d frames, %d RAW files", cur_roll,
                          fos_films[cur_film].key, nframes, raws);
+                fos_port_log(msg);
+                /* what can stop it or bother the lens while it develops (#266, #295) */
+                int exact = 0, pct = fos_port_battery(&exact), caf = fos_port_get(FS_CAF);
+                snprintf(msg, sizeof(msg), "darkroom: battery %d%%%s, Continuous AF %s", pct, exact ? "" : " (Canon's bars)",
+                         caf == 1 ? "on, the lens may hunt" : caf == 0 ? "off" : "unknown");
                 fos_port_log(msg);
             }
             fos_lab_prepare(cur_roll);

@@ -226,6 +226,9 @@ halber Sensor je Seite, mehr Zoom
 The battery is low. Develop?
 Der Akku ist schwach. Entwickeln?
 
+Continuous AF is on: the lens may hunt. Turn it off or set the lens to MF.
+Kontinuierlicher AF ist an: das Objektiv kann pumpen. Ausschalten oder Objektiv auf MF.
+
 Develop %d roll?
 %d Rolle entwickeln?
 

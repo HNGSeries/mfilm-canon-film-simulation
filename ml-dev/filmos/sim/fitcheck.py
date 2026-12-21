@@ -34,7 +34,8 @@ import extract  # noqa: E402
 # The runs: lists of scenes run one after the other on one card, each a (scene, what it is run with).
 # A darkroom scene works on what the scenes before it left on the card, as in cardtest.sh.
 PROBLEMS = [                            # the card of mkcard.sh --problems
-    ("prints_none", {}), ("darkroom_problems", {}), ("delete_cancel", {}), ("darkroom_again", {}), ("prints", {}),
+    ("prints_none", {}), ("darkroom_problems", {}), ("delete_cancel", {}), ("darkroom_again", {}),
+    ("darkroom_again", {"FOS_CAF": "1", "FOS_BATT": "25"}), ("prints", {}),
     ("delete_prints", {}), ("delete_whole", {"FOS_KEEP": "IMG_9999"}), ("delete_whole", {}), ("delete_loaded", {}),
     ("darkroom_rewind", {}), ("darkroom_problems", {"FOS_SIZE": "0", "FOS_STAMP": "1"}), ("prints_sheetless", {}),
 ]

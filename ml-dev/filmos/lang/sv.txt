@@ -226,6 +226,9 @@ halva sensorn åt varje håll, mer zoom
 The battery is low. Develop?
 Batteriet är svagt. Framkalla?
 
+Continuous AF is on: the lens may hunt. Turn it off or set the lens to MF.
+Kontinuerlig AF är på: objektivet kan söka fokus. Stäng av det eller ställ objektivet på MF.
+
 Develop %d roll?
 Framkalla %d rulle?
 
