@@ -226,6 +226,9 @@ half the sensor each way, more zoom
 The battery is low. Develop?
 البطارية ضعيفة. تحميض؟
 
+Continuous AF is on: the lens may hunt. Turn it off or set the lens to MF.
+التركيز التلقائي المستمر مفعل: قد تبحث العدسة عن التركيز. أوقفه أو اضبط العدسة على MF.
+
 Develop %d roll?
 تحميض لفات: %d؟
 

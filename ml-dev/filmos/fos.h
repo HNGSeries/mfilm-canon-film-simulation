@@ -140,6 +140,9 @@ enum
                            has no file), or a FOS_LANG_ (fos_lang.h) + 1 */
     FS_CAM_LANG,        /* read only: the language of the camera's own menu as a FOS_LANG_, -1 where the port
                            can't tell */
+    FS_CAF,             /* read only: 1 while Canon's Continuous AF can move the lens (LiveView, the lens on AF,
+                           Continuous AF on in Canon's menu); with no picture to focus on, as while a roll
+                           develops, the lens hunts (#295) */
     FS_COUNT
 };
 #define FOS_SCR_STEPS 6

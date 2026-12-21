@@ -619,6 +619,17 @@ else
     fail=1
 fi
 
+# Arabic is drawn right to left, and a number or film name in it keeps its own order: the
+# Home's "800T · 14 of 36" (a CineStill 800T roll) came out as "T · 14800" when "800" and "T" were turned apart.
+make -s out/rtltest
+if ./out/rtltest 2>&1 | grep -q "^rtl == unicode: yes$"; then
+    echo "ok    Arabic: numbers and film names keep their order in a line read right to left"
+else
+    echo "FAIL  Arabic: a line read right to left is put in the wrong order"
+    ./out/rtltest | grep "^rtl differs" | head -5
+    fail=1
+fi
+
 # Canon's snprintf doesn't know a precision on %s ("%.8s", "%.*s"): on the camera it prints the
 # format itself, and the darkroom's panel said ".*s" where a missing RAW's name should be (#244).
 # The simulator's snprintf knows it, so only the sources can tell: none in what the camera builds

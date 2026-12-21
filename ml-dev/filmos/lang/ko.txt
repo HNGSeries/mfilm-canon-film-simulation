@@ -226,6 +226,9 @@ half the sensor each way, more zoom
 The battery is low. Develop?
 배터리가 부족합니다. 현상할까요?
 
+Continuous AF is on: the lens may hunt. Turn it off or set the lens to MF.
+연속 AF가 켜져 있어 렌즈가 초점을 계속 찾을 수 있습니다. 끄거나 렌즈를 MF로 두세요.
+
 Develop %d roll?
 롤 %d개를 현상할까요?
 

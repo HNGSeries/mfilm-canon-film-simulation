@@ -1010,13 +1010,15 @@ static __attribute__((noinline)) void rtl_visual(const char *s, char *out)
             for (int k = i; k < j; k++) kind[k] = K_L;
         i = j;
     }
-    /* from the end: a stretch or a number whole, anything else sign by sign */
+    /* from the end: a stretch or a number whole, anything else sign by sign. A number and the letters
+     * read left to right that it touches are one stretch ("800T", "400T·12"): Unicode puts both a
+     * level up, and what stands together at one level keeps its order */
     char *o = out;
     for (int i = n; i > 0; )
     {
         int j = i - 1, k = kind[j];
         if (k == K_L || k == K_EN)
-            while (j > 0 && kind[j - 1] == k) j--;
+            while (j > 0 && (kind[j - 1] == K_L || kind[j - 1] == K_EN)) j--;
         int len = at[i] - at[j];
         memcpy(o, s + at[j], (size_t) len);
         if (k != K_L && k != K_EN && len == 1)

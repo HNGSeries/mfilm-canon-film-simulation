@@ -255,6 +255,8 @@ int  fos_port_get(int s)
     if (s == FS_FLASH && !getenv("FOS_FLASH")) return -1;
     /* exposure simulation: FOS_NOEXPSIM=1 is a camera Magic Lantern can't set it on (600D, 1100D, 1300D) */
     if (s == FS_EXPSIM && getenv("FOS_NOEXPSIM")) return -1;
+    /* Canon's Continuous AF moving the lens: FOS_CAF=1, as a camera in LiveView with it on (#295) */
+    if (s == FS_CAF) return getenv("FOS_CAF") ? atoi(getenv("FOS_CAF")) : 0;
     /* the camera's own language: FOS_CAM_LANG=th, as a camera whose menu is in Thai; not known without */
     if (s == FS_CAM_LANG)
     {

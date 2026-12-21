@@ -226,6 +226,9 @@ de halve sensor per zijde, meer zoom
 The battery is low. Develop?
 De accu is bijna leeg. Ontwikkelen?
 
+Continuous AF is on: the lens may hunt. Turn it off or set the lens to MF.
+Continue AF staat aan: het objectief kan blijven zoeken. Zet het uit of het objectief op MF.
+
 Develop %d roll?
 %d rolletje ontwikkelen?
 

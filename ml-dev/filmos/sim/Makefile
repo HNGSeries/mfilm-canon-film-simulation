@@ -42,6 +42,11 @@ out/wcopytest: wcopytest.c ../fos_wcopy.h Makefile
 	@mkdir -p out
 	$(CC) $(CFLAGS) $(SAN) -o $@ wcopytest.c
 
+# a line of Arabic in the order it is seen (../fos_gfx.c rtl_visual) against Unicode's rules: ./out/rtltest
+out/rtltest: rtltest.c ../fos_gfx.c ../*.h Makefile
+	@mkdir -p out
+	$(CC) $(CFLAGS) -Wno-unused-function $(SAN) -o $@ rtltest.c
+
 # a canister drawn against its sprite put (cardtest checks they match): ./out/sprbench draw|put|none N
 out/sprbench: sprbench.c $(SRC) ../*.h out/FOSFONT.BIN out/FOSFILMS.BIN
 	mkdir -p out

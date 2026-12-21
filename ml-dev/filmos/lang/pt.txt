@@ -226,6 +226,9 @@ metade do sensor por lado, mais zoom
 The battery is low. Develop?
 A bateria está fraca. Revelar?
 
+Continuous AF is on: the lens may hunt. Turn it off or set the lens to MF.
+AF contínuo ativado: a objetiva pode procurar foco. Desative-o ou ponha a objetiva em MF.
+
 Develop %d roll?
 Revelar %d rolo?
 

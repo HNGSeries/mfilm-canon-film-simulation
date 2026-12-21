@@ -57,6 +57,7 @@
 #ifdef CONFIG_BATTERY_INFO
 #include <battery.h>
 #endif
+extern int is_continuous_af();  /* focus.c: LiveView, the lens on AF and Continuous AF on (#295) */
 #ifdef MODULE
 /* built as ML/modules/filmos.mo (build_fork.sh --module): the core keeps
  * these three names for its shim (filmhook.c), the module's own go by others */
@@ -1733,6 +1734,7 @@ int fos_port_get(int s)
     if (s == FS_EXPSIM) return expsim_get();
     if (s == FS_FLASH) return flash_get();
     if (s == FS_CAM_LANG) return cam_lang();
+    if (s == FS_CAF) return is_continuous_af() ? 1 : 0;
 #ifndef CONFIG_PROP_REQUEST_CHANGE
     if (s == FS_ISO_LOCK) return -1;                    /* the 1300D: Magic Lantern can't set the ISO */
 #endif

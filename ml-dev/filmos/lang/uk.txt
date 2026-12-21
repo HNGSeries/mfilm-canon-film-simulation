@@ -226,6 +226,9 @@ half the sensor each way, more zoom
 The battery is low. Develop?
 Батарея розряджена. Проявити?
 
+Continuous AF is on: the lens may hunt. Turn it off or set the lens to MF.
+Безперервний AF увімк.: об'єктив шукає фокус. Вимкніть або ввімкніть MF.
+
 Develop %d roll?
 Проявити %d плівку?
 

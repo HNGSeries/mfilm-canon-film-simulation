@@ -226,6 +226,9 @@ polovina snímače na každou stranu, větší zoom
 The battery is low. Develop?
 Baterie je slabá. Vyvolat?
 
+Continuous AF is on: the lens may hunt. Turn it off or set the lens to MF.
+Kontinuální AF zapnuto: objektiv může hledat ostření. Vypněte jej nebo dejte MF.
+
 Develop %d roll?
 Vyvolat %d svitek?
 
