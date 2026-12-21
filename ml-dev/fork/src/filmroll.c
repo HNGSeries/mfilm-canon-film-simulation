@@ -2602,6 +2602,33 @@ static void load_films()
     dbg("films: %d (%d bytes, %s)", fos_nfilms, size, blob ? "loaded" : "not usable");
 }
 
+#ifdef CONFIG_1300D
+/* #299 diagnostic: the 1300D's 1.1.0 comes as at least two Canon builds, 4.4.6 and 4.4.7
+ * (magiclantern_simplified#310). Magic Lantern's boot check (fw-signature.h) sums only the first
+ * 256 KB at 0xFE0C0000 (SIG_LEN 0x10000 words), which is the same on both, but the stubs past it
+ * are not, so 4.4.7 boots into a black screen. This logs the same 256 KB sum and a sum of every
+ * 1 MB of ROM from 0xFE000000 up to past the Canon font data (0xFF2449A8+) that ML reads, read
+ * only, so a camera that boots gives the values a check for its own build can compare against. */
+static void rom_fingerprint_log()
+{
+    dbg("rom: begin");
+    uint32_t s = 0;
+    /* 0xFE0C0000 to 0xFE100000: 0x10000 words = 256 KB, the same as compute_signature(SIG_START, SIG_LEN) in reboot.c */
+    for (const volatile uint32_t *p = (const volatile uint32_t *) 0xFE0C0000; p < (const volatile uint32_t *) 0xFE100000; p++)
+        s += *p;
+    dbg("rom: sig FE0C0000+256K %08x (ML expects 3d8461b5)", s);
+
+    for (uint32_t a = 0xFE000000; a < 0xFF400000; a += 0x100000)
+    {
+        s = 0;
+        for (const volatile uint32_t *p = (const volatile uint32_t *) a; p < (const volatile uint32_t *) (a + 0x100000); p++)
+            s += *p;
+        dbg("rom: %08x+1M %08x", a, s);
+        msleep(10);
+    }
+}
+#endif
+
 /* the film OS is the camera's start screen */
 static void startup_task()
 {
@@ -2616,6 +2643,10 @@ static void startup_task()
     }
     msleep(300);
 
+#ifdef CONFIG_1300D
+    if (ml_started)
+        rom_fingerprint_log();
+#endif
     DBG_STATE("startup check");
     if (!ml_started || !shooting_screen())
     {
