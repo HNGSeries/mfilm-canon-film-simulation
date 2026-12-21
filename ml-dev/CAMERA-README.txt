@@ -39,6 +39,9 @@ Taking the card out
   battery out and put it back, and it starts again.
 
 1300D
+  Only Canon's internal build 4.4.6 of firmware 1.1.0. Canon's menu shows 1.1.0 for both builds,
+  4.4.6 and 4.4.7. On 4.4.7 the screen stays black at power on: take the battery out, take this card
+  out, and put the battery back. 4.4.7 isn't supported, so keep this card out of that camera.
   In step 2, copy everything but the folder mlinstall-for-your-computer. Step 3 is done from a computer
   instead, with mlinstall (by petabyt, GPL-2.0), which is in that folder: its README.txt says which file is
   for Windows, Mac or Linux.

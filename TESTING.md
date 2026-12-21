@@ -72,6 +72,14 @@ first: the M2's card must not be formatted, and neither camera uses *Firmware ve
 
 ### Canon EOS 1300D
 
+> **Only Canon's internal build 4.4.6 of firmware 1.1.0.** Canon shipped 1.1.0 as two internal builds,
+> 4.4.6 and 4.4.7, and Canon's menu shows 1.1.0 for both. Magic Lantern's 1300D port is made for 4.4.6:
+> on 4.4.7 the screen stays black at power on and nothing is written to the card, not even
+> `ML/FILMROLL.LOG` ([#299](../../issues/299),
+> [magiclantern_simplified#310](https://github.com/reticulatedpines/magiclantern_simplified/issues/310)).
+> If that happens, take the battery out, take the M-Film card out, and put the battery back: the camera
+> starts without Magic Lantern again. 4.4.7 isn't supported, so keep the M-Film card out of that camera.
+
 The 1300D has no `ML-SETUP.FIR`: Magic Lantern doesn't make one for it. Step 2 above is done from a
 computer instead, with [mlinstall](https://github.com/petabyt/mlinstall) (free, GPL), as Magic
 Lantern's developers suggest. From 0.2.4 the 1300D's zip carries it, in the folder `mlinstall-for-your-computer`
@@ -89,10 +97,9 @@ Magic Lantern's 1300D port is new (October 2026) and marked experimental by its 
 4. Card back in the camera, camera on, then step 4 above.
 
 Good to know before you start:
-- **Two firmwares called 1.1.0.** Canon shipped the 1300D's 1.1.0 in two builds, and Magic Lantern may
-  not tell them apart ([magiclantern_simplified#310](https://github.com/reticulatedpines/magiclantern_simplified/issues/310)).
-  If the camera hangs at power on: battery out, put the old card back. Tell us either way: `ML/FILMROLL.LOG`
-  and Magic Lantern's crash log, if there is one, say which build yours is.
+- **Two builds called 1.1.0** (the note above). Magic Lantern can't tell them apart yet, so it starts on
+  4.4.7 too and hangs there. If yours starts and shows the film shelf, it is most likely 4.4.6: tell us,
+  and attach `ML/FILMROLL.LOG`.
 - **Loading a roll doesn't change the camera's settings here.** Magic Lantern can't change ISO, white
   balance or picture style on the 1300D yet, so set ISO yourself. The film's look comes when the roll is
   developed, in the camera or in Darkrooms.
