@@ -262,6 +262,12 @@ Dens %d billeder, aftryk og log. De kan ikke hentes tilbage.
 Prints only keeps the RAW files and the log.
 Kun aftryk beholder RAW-filerne og loggen.
 
+Its RAW files are not all on the card
+Ikke alle RAW-filer er på kortet
+
+Its RAW files are not all on the card: these prints can't be made again.
+Ikke alle RAW-filer er på kortet: disse aftryk kan ikke laves igen.
+
 Its JPEGs in DCIM go too.
 Dens JPEG'er i DCIM forsvinder også.
 

@@ -262,6 +262,12 @@ Its %d frames, prints and log. They can't come back.
 Prints only keeps the RAW files and the log.
 A Csak képek megtartja a RAW fájlokat és a naplót.
 
+Its RAW files are not all on the card
+Nincs minden RAW fájl a kártyán
+
+Its RAW files are not all on the card: these prints can't be made again.
+Nincs minden RAW fájl a kártyán: ezek a képek nem készíthetők el újra.
+
 Its JPEGs in DCIM go too.
 A DCIM-ben lévő JPEG-jei is törlődnek.
 

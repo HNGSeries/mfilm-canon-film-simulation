@@ -37,6 +37,8 @@ int fos_print_whole(const char *path)
     return ok;
 }
 
+int fos_print_settled() { return fos_bmp_head[FOS_BMP_META + 5]; }
+
 int fos_zoom_whole(const char *path)
 {
     struct fos_zoom z;

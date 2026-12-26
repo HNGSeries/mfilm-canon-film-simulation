@@ -64,6 +64,19 @@ static void set_roll_card(int roll, const char *card)
     }
 }
 
+/* a roll that is no longer listed: its place is free for another */
+static void drop_roll_card(int roll)
+{
+    for (int i = 0; i < nroll_cards; i++)
+        if (roll_card_numbers[i] == roll)
+        {
+            nroll_cards--;
+            roll_card_numbers[i] = roll_card_numbers[nroll_cards];
+            roll_cards[i] = roll_cards[nroll_cards];
+            return;
+        }
+}
+
 void fos_lab_print_path(char *buf, int size, int roll, int frame)
 {
     const char *card = roll_card(roll);
@@ -334,7 +347,7 @@ static void each_log(void (*fn)(void *, const char *, const char *, const char *
 
 /* ---------------------------------------------------------------- the catalogue */
 
-struct scan { struct fos_lab_roll *rolls; int n, max; struct fos_lab_roll *cur; };
+struct scan { struct fos_lab_roll *rolls; int n, max; struct fos_lab_roll *cur; int cam, full; };
 
 static void scan_header(void *ctx, const char *k, const char *v)
 {
@@ -363,19 +376,29 @@ static void scan_frame(void *ctx, int no, const char *file, const char *when, co
 
 static void scan_log(void *ctx, const char *card, const char *folder, const char *name, int number)
 {
-    set_roll_card(number, card);
     struct scan *s = ctx;
     struct fos_lab_roll *r = 0;
     for (int i = 0; i < s->n; i++)
         if (s->rolls[i].number == number) r = &s->rolls[i];
     if (!r)
     {
-        if (s->n >= s->max) return;
-        r = &s->rolls[s->n++];
+        if (s->n < s->max) r = &s->rolls[s->n++];
+        else
+        {
+            /* a full list: the oldest roll (the lowest number) makes room, or the one just shot would not be in
+             * it. Never the one in the camera. A roll left out stays out when its log in another folder comes:
+             * its number is lower than every one kept */
+            s->full = 1;
+            for (int i = 0; i < s->n; i++)
+                if (s->rolls[i].number != s->cam && (!r || s->rolls[i].number < r->number)) r = &s->rolls[i];
+            if (!r || (number != s->cam && number < r->number)) return;
+            drop_roll_card(r->number);
+        }
         memset(r, 0, sizeof(*r));
         r->number = number;
         r->exposures = 36;
     }
+    set_roll_card(number, card);
     char path[64];
     snprintf(path, sizeof(path), "%sDCIM/%s/%s", card, folder, name);
     s->cur = r;
@@ -399,6 +422,7 @@ static int print_entry(void *ctx, const char *name, int is_dir)
         char path[96];
         snprintf(path, sizeof(path), "%s/%s", p->dir, name);
         r->sheet = whole && fos_print_whole(path);
+        r->settled = r->sheet ? fos_print_settled() : 0;
     }
     else if (whole && name[0] == 'F' && strlen(name) == 7 && !strcmp(name + 3, ".BMP"))
     {
@@ -445,10 +469,16 @@ static int jpeg_folder(void *ctx, const char *name, int is_dir)
 
 int fos_lab_scan(struct fos_lab_roll *rolls, int max)
 {
-    struct scan s = { rolls, 0, max, 0 };
-    each_log(scan_log, &s);
     struct fos_roll cam;
     fos_port_roll(&cam);
+    struct scan s = { rolls, 0, max, 0, cam.loaded ? cam.number : -1, 0 };
+    each_log(scan_log, &s);
+    if (s.full)
+    {
+        char msg[80];
+        snprintf(msg, sizeof(msg), "lab: more than %d rolls on the card, the newest are listed", max);
+        fos_port_log(msg);
+    }
     for (int i = 0; i < s.n; i++)
     {
         struct fos_lab_roll *r = &rolls[i];
@@ -688,6 +718,32 @@ int fos_lab_frames(int roll, struct fos_lab_frame *frames, int max)
         }
     }
     return n;
+}
+
+/* the frame's print, whole by its size, on either card (fos_lab_scan counts them on both) */
+static int has_print(int roll, int no)
+{
+    const char *cards[2] = { fos_port_card(), other_card(fos_port_card()) };
+    for (int c = 0; c < 2 && cards[c]; c++)
+    {
+        char path[64];
+        snprintf(path, sizeof(path), "%sML/DARKROOM/R%03d/F%02d.BMP", cards[c], roll, no);
+        if (fos_port_size(path) == FOS_BMP_SIZE) return 1;
+    }
+    return 0;
+}
+
+void fos_lab_look(struct fos_lab_roll *r, struct fos_lab_frame *frames)
+{
+    if (r->looked) return;
+    int n = fos_lab_frames(r->number, frames, FOS_MAX_FRAMES);
+    r->looked = 1;
+    r->left = r->fixed = 0;
+    for (int i = 0; i < n; i++)
+    {
+        if (!frames[i].missing) r->left++;
+        else r->fixed += has_print(r->number, i + 1);
+    }
 }
 
 /* ---------------------------------------------------------------- deleting a roll */

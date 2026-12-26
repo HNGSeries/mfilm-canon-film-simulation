@@ -262,6 +262,12 @@ Jeho snímky (%d), fotky a záznam. Nelze je vrátit.
 Prints only keeps the RAW files and the log.
 Jen fotky ponechá soubory RAW a záznam.
 
+Its RAW files are not all on the card
+Na kartě nejsou všechny soubory RAW
+
+Its RAW files are not all on the card: these prints can't be made again.
+Na kartě nejsou všechny soubory RAW: tyto fotky nelze udělat znovu.
+
 Its JPEGs in DCIM go too.
 Smažou se i jeho JPEGy v DCIM.
 

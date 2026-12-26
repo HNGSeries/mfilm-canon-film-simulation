@@ -262,6 +262,12 @@ Its %d frames, prints and log. They can't come back.
 Prints only keeps the RAW files and the log.
 المطبوعات فقط تبقي ملفات RAW والسجل.
 
+Its RAW files are not all on the card
+ليست كل ملفات RAW على البطاقة
+
+Its RAW files are not all on the card: these prints can't be made again.
+ليست كل ملفات RAW على البطاقة: لا يمكن صنع هذه المطبوعات من جديد.
+
 Its JPEGs in DCIM go too.
 ستحذف ملفات JPEG في DCIM أيضا.
 
