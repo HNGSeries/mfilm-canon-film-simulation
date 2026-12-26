@@ -22,6 +22,10 @@
 #define BOX_X    (W / 2 - 64)
 #define BOX_Y    (VIEW_H / 2 - 64)
 
+/* the end-of-roll band: the middle of the picture, the whole width of it */
+#define END_Y   168
+#define END_H   88
+
 static uint8_t *vr;
 static int vp;
 static const struct fos_hud_palette *pal;
@@ -235,12 +239,55 @@ void fos_hud_draw(uint8_t *vram, int pitch, const struct fos_hud *h, const struc
     fos_hud_draw_rows(vram, pitch, 0, H, h, p);
 }
 
+/* text in two inks, for a band with a colour of its own: the glyph's ground is the band */
+static int text_on(const struct fos_font *f, int x, int y, const char *s, uint8_t ink, uint8_t ground, int track)
+{
+    uint8_t map[16];
+    map[0] = ground;
+    for (int i = 1; i < 16; i++)
+        map[i] = i < 5 ? ground : ink;
+    return fos_text_map(vr, vp, W, band_h, f, x, y - org_y, s, map, track);
+}
+
+/* The end of the roll, and a frame past it: a red band across the picture, flashing, in every
+ * viewfinder and on the plate. Magic Lantern's beep is a stub on the bodies it has no beeper for
+ * (the 6D and the EOS M among them), and the counter is easy to not look at. */
+static void end_band(const struct fos_hud *h, const struct fos_hud_palette *p)
+{
+    if (!h->warn || !h->blink) return;
+    fill(0, END_Y, W, END_H, p->red);
+    fill(0, END_Y, W, 3, p->dark_red);
+    fill(0, END_Y + END_H - 3, W, 3, p->dark_red);
+    char line[96];
+    const char *title;
+    if (h->warn == 1)
+    {
+        /* i18n: lg */
+        title = T("END OF ROLL");
+        /* i18n: sm */
+        snprintf(line, sizeof(line), T("%d frames " T_DOT " rewind or finish the roll"), h->exposures);
+    }
+    else
+    {
+        /* i18n: lg */
+        title = T("NOT ON THE ROLL");
+        /* i18n: sm */
+        snprintf(line, sizeof(line), "%s", T("past the last frame " T_DOT " this one is not developed"));
+    }
+    int w = fos_text_w(&fos_font_lg, title, 0);
+    text_on(&fos_font_lg, (W - w) / 2, END_Y + 20, title, p->black, p->red, 0);
+    w = fos_text_w(&fos_font_sm, line, 0);
+    text_on(&fos_font_sm, (W - w) / 2, END_Y + 58, line, p->black, p->red, 0);
+}
+
 /* the parts of screen row y the HUD draws on, as x0, x1 pairs: for the
  * classic one the focusing screen's box and the LED bar.
  * Returns how many numbers it put in x: 0, 2 or 4. fos_hud_clear wipes
  * these, and a camera that puts the HUD together off-screen copies them. */
 int fos_hud_spans(int style, int y, int x[4])
 {
+    /* the end-of-roll band owns its rows, the whole width, whatever the style draws on */
+    if (y >= END_Y && y < END_Y + END_H) { x[0] = 0; x[1] = W; return 2; }
     int n = 0;
     switch (style)
     {
@@ -427,6 +474,7 @@ void fos_hud_draw_rows(uint8_t *buf, int pitch, int y0, int rows, const struct f
         case FOS_HUD_CLEAN:   hud_clean(h, p); break;
         default:              hud_classic(h, p); break;
     }
+    end_band(h, p);
     band(vr, vp, 0, H, p);
 }
 
@@ -552,6 +600,7 @@ void fos_hud_plate_rows(uint8_t *buf, int pitch, int y0, int rows, const struct 
     const char *hint = FOS_KEY_TRASH "  Home     PLAY  Prints";
     int hw = fos_text_w(&fos_font_xs, hint, 24);
     text_gray(&fos_font_xs, W - 28 - hw, H - 22, hint, 36, 24);
+    end_band(h, p);
     band(vr, vp, 0, H, p);
 }
 

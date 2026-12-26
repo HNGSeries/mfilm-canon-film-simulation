@@ -170,6 +170,10 @@ asks, and remembers) or in *Settings → Print size*:
 - **Basic:** shoot, then develop. Stop early with *Finish roll* on the roll's page (the first row of Home).
 - **Realistic:** like a real film camera. Rewind the roll before it can be developed.
 - Either way the roll is the same on the card, so Darkrooms reads both.
+- **End of roll:** the viewfinder and the top plate flash a red band across the picture when the last
+  frame is taken, and again for each frame taken past the end, which the roll does not hold and the
+  darkroom does not develop. Magic Lantern's beep is a stub on the cameras it has no beeper for, so
+  the band is what says it there.
 
 ### On a DSLR: a top plate
 

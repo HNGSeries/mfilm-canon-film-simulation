@@ -1365,3 +1365,15 @@ Película de cine nocturna, azul tungsteno
 
 Kodak's new cine daylight stock
 La nueva película de cine luz día de Kodak
+
+END OF ROLL
+Fin del carrete
+
+%d frames · rewind or finish the roll
+%d fotos · rebobina o termina el carrete
+
+NOT ON THE ROLL
+No está en el carrete
+
+past the last frame · this one is not developed
+tras la última foto · no se revela

@@ -1365,3 +1365,15 @@ Pellicola cinema da notte, blu tungsteno
 
 Kodak's new cine daylight stock
 La nuova pellicola cinema daylight di Kodak
+
+END OF ROLL
+Fine rullino
+
+%d frames · rewind or finish the roll
+%d foto · riavvolgi o termina il rullino
+
+NOT ON THE ROLL
+Non è sul rullino
+
+past the last frame · this one is not developed
+oltre l'ultima foto · non viene sviluppata

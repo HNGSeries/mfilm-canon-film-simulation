@@ -273,6 +273,9 @@ struct fos_hud
     int flash;                  /* something just happened (a frame, the aperture, the wind): the clean
                                    viewfinder shows its count while this is set */
     int batt, batt_exact;       /* as fos_port_battery; batt < 0: not shown */
+    int warn;                   /* 0 none; 1 the roll's last frame was just taken; 2 a frame was
+                                   taken past the end, which the roll does not hold: a flashing band
+                                   across the picture */
 };
 
 struct fos_hud_palette

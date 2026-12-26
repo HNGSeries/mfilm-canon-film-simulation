@@ -1365,3 +1365,15 @@ Noční kinofilm, žárovková modř
 
 Kodak's new cine daylight stock
 Nový denní kinofilm Kodak
+
+END OF ROLL
+Konec svitku
+
+%d frames · rewind or finish the roll
+%d snímků · převinout nebo dokončit svitek
+
+NOT ON THE ROLL
+Na svitku není
+
+past the last frame · this one is not developed
+za posledním snímkem · tento se nevyvolá

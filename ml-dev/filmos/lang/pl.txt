@@ -1365,3 +1365,15 @@ Kinowy film nocny, żarowy błękit
 
 Kodak's new cine daylight stock
 Nowy kinowy film dzienny Kodaka
+
+END OF ROLL
+Koniec rolki
+
+%d frames · rewind or finish the roll
+%d klatek · zwiń lub zakończ rolkę
+
+NOT ON THE ROLL
+Nie ma na rolce
+
+past the last frame · this one is not developed
+po ostatniej klatce · nie zostanie wywołana

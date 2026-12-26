@@ -1365,3 +1365,15 @@ Elokuvan yöfilmi, keinovalon sini
 
 Kodak's new cine daylight stock
 Kodakin uusi päivänvalo-elokuvafilmi
+
+END OF ROLL
+Rullan loppu
+
+%d frames · rewind or finish the roll
+%d kuvaa · kelaa takaisin tai lopeta rulla
+
+NOT ON THE ROLL
+Ei rullalla
+
+past the last frame · this one is not developed
+viimeisen kuvan jälkeen · tätä ei kehitetä

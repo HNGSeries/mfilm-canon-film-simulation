@@ -1365,3 +1365,15 @@ Cine night film, tungsten blue
 
 Kodak's new cine daylight stock
 Kodak 新款電影日光片
+
+END OF ROLL
+底片到頭
+
+%d frames · rewind or finish the roll
+%d 張 · 回捲或完成底片
+
+NOT ON THE ROLL
+不在底片上
+
+past the last frame · this one is not developed
+超出最後一張 · 不會沖洗

@@ -1365,3 +1365,15 @@ Cine night film, tungsten blue
 
 Kodak's new cine daylight stock
 Kodak의 새 시네 데이라이트 필름
+
+END OF ROLL
+롤 끝
+
+%d frames · rewind or finish the roll
+%d컷 · 되감거나 롤 마치기
+
+NOT ON THE ROLL
+롤에 없음
+
+past the last frame · this one is not developed
+마지막 컷을 넘음 · 현상되지 않음

@@ -1365,3 +1365,15 @@ Bio-nattfilm, tungstenblått
 
 Kodak's new cine daylight stock
 Kodaks nya bio-dagsljusfilm
+
+END OF ROLL
+Rullen är slut
+
+%d frames · rewind or finish the roll
+%d bilder · spola tillbaka eller avsluta rullen
+
+NOT ON THE ROLL
+Inte på rullen
+
+past the last frame · this one is not developed
+efter sista bilden · framkallas inte
