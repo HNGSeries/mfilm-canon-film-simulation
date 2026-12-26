@@ -262,6 +262,12 @@ Dens %d bilder, kopier og logg. De kan ikke hentes tilbake.
 Prints only keeps the RAW files and the log.
 Bare kopier beholder RAW-filene og loggen.
 
+Its RAW files are not all on the card
+Ikke alle RAW-filene er på kortet
+
+Its RAW files are not all on the card: these prints can't be made again.
+Ikke alle RAW-filene er på kortet: disse kopiene kan ikke lages på nytt.
+
 Its JPEGs in DCIM go too.
 JPEG-ene i DCIM forsvinner også.
 

@@ -1,0 +1,11 @@
+# a developed roll with a RAW file gone (cardtest.sh, with FOS_HIDE): up to roll 008; RIGHT, Develop again, is
+# refused; LEFT, Delete roll, says that these prints can't be made again, for SET (prints only) too; MENU, nothing goes
+noroll
+open darkroom
+1300 up
+1500 up
+1900 right
+4600 left
+5400 set
+6300 menu
+7200 end

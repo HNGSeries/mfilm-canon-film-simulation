@@ -262,6 +262,12 @@ Its %d frames, prints and log. They can't come back.
 Prints only keeps the RAW files and the log.
 僅相片：RAW 檔案和記錄會保留。
 
+Its RAW files are not all on the card
+RAW 檔案不全在記憶卡上
+
+Its RAW files are not all on the card: these prints can't be made again.
+RAW 檔案不全在記憶卡上：這些相片無法重新沖洗。
+
 Its JPEGs in DCIM go too.
 DCIM 中的 JPEG 也會刪除。
 

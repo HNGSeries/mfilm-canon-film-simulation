@@ -1960,7 +1960,8 @@ static __attribute__((noinline)) int nearest(struct fos_dev *d, int cell)
 
 
 static int write_print(const char *path, int film, int frame, const char *when, const char *fstop,
-                       const uint8_t pal[][3], int npal, const uint8_t *px, const uint8_t *thumb, int x0, int w)
+                       const uint8_t pal[][3], int npal, const uint8_t *px, const uint8_t *thumb, int x0, int w,
+                       int settled)
 {
     uint8_t *h = fos_bmp_head;
     memset(h, 0, FOS_BMP_PIXELS);
@@ -1982,6 +1983,7 @@ static int write_print(const char *path, int film, int frame, const char *when, 
     uint8_t *m = h + FOS_BMP_META;
     memcpy(m, "FOP2", 4);
     m[4] = (uint8_t) film;
+    m[5] = (uint8_t) settled;
     m[6] = (uint8_t) frame; m[7] = (uint8_t) (frame >> 8);
     if (when) memcpy(m + 8, when, strlen(when) < 19 ? strlen(when) : 19);
     if (fstop) memcpy(m + 28, fstop, strlen(fstop) < 7 ? strlen(fstop) : 7);
@@ -3713,7 +3715,7 @@ static int dev_step(struct fos_dev *d, int budget_ms)
                 break;
             case ST_WRITE:
                 if (!write_print(d->print, d->film, d->frame, d->when, d->fstop, d->pal, d->npal, d->idx, d->thumb,
-                                 d->rows_axis_x ? d->ox0 : 0, d->rows_axis_x ? d->ow : W))
+                                 d->rows_axis_x ? d->ox0 : 0, d->rows_axis_x ? d->ow : W, 0))
                     return fail(d, /* i18n: xs */ N_("can't write the print"));
                 d->stage = ST_DONE;
                 return 1000;
@@ -3728,7 +3730,7 @@ static int dev_step(struct fos_dev *d, int budget_ms)
 
 /* ---------------------------------------------------------------- the contact sheet */
 
-int fos_dev_sheet(const char *sheet, int film, const char *const *prints, int frames)
+int fos_dev_sheet(const char *sheet, int film, const char *const *prints, int frames, int settled)
 {
     struct fos_dev *d = fos_dev_start("", sheet, film, 0, "", "");
     if (!d) return 0;
@@ -3759,7 +3761,7 @@ int fos_dev_sheet(const char *sheet, int film, const char *const *prints, int fr
     if (ok)
     {
         dither_rows(d, 0, H);
-        ok = write_print(sheet, film, 0, "", "", d->pal, d->npal, d->idx, d->thumb, 0, W);
+        ok = write_print(sheet, film, 0, "", "", d->pal, d->npal, d->idx, d->thumb, 0, W, settled);
     }
     fos_dev_free(d);
     return ok;

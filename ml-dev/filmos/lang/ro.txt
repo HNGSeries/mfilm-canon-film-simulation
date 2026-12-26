@@ -262,6 +262,12 @@ Its %d frames, prints and log. They can't come back.
 Prints only keeps the RAW files and the log.
 Doar pozele păstrează fișierele RAW și jurnalul.
 
+Its RAW files are not all on the card
+Nu toate fișierele RAW sunt pe card
+
+Its RAW files are not all on the card: these prints can't be made again.
+Nu toate fișierele RAW sunt pe card: aceste poze nu pot fi refăcute.
+
 Its JPEGs in DCIM go too.
 Se șterg și JPEG-urile din DCIM.
 

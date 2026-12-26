@@ -35,7 +35,7 @@ import extract  # noqa: E402
 # A darkroom scene works on what the scenes before it left on the card, as in cardtest.sh.
 PROBLEMS = [                            # the card of mkcard.sh --problems
     ("prints_none", {}), ("darkroom_problems", {}), ("delete_cancel", {}), ("darkroom_again", {}),
-    ("darkroom_again", {"FOS_CAF": "1", "FOS_BATT": "25"}), ("prints", {}),
+    ("darkroom_again", {"FOS_CAF": "1", "FOS_BATT": "25"}), ("darkroom_lost", {"FOS_HIDE": "IMG_9998.CR2"}), ("prints", {}),
     ("delete_prints", {}), ("delete_whole", {"FOS_KEEP": "IMG_9999"}), ("delete_whole", {}), ("delete_loaded", {}),
     ("darkroom_rewind", {}), ("darkroom_problems", {"FOS_SIZE": "0", "FOS_STAMP": "1"}), ("prints_sheetless", {}),
 ]

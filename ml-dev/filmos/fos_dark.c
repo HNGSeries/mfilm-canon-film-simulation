@@ -14,7 +14,7 @@
 #include "fos_dev.h"
 #include <string.h>
 
-#define MAX_ROLLS 48
+#define MAX_ROLLS FOS_MAX_ROLLS
 
 /* The darkroom's lists live in memory taken while the film OS is up, not
  * in autoexec.bin: on the EOS M every byte of that is taken from Canon's
@@ -75,8 +75,13 @@ static int roll_index(int number)
 /* developed: every frame has its print and the contact sheet is there;
  * waiting: shot, out of the camera, and a print or the sheet missing
  * (developing again skips the prints already made) */
-/* developed: every frame printed, and every print in DCIM as a JPEG */
-static int is_developed(const struct fos_lab_roll *r) { return r->sheet && r->developed >= r->shot && r->jpegs >= r->developed; }
+/* developed: every frame printed, and every print in DCIM as a JPEG. A frame whose RAW was deleted before it was
+ * developed never gets a print: the sheet then says how many there can be (settled), and the roll doesn't wait for ever */
+static int is_developed(const struct fos_lab_roll *r)
+{
+    int due = r->settled && r->settled < r->shot ? r->settled : r->shot;
+    return r->sheet && r->developed >= due && r->jpegs >= r->developed;
+}
 /* Basic mode: a finished roll still in the camera waits too; developing it finishes it (fos_port_action) */
 static int finished_in_camera(const struct fos_lab_roll *r) { return r->in_camera && !ui_realistic() && r->shot >= r->exposures; }
 static int is_waiting(const struct fos_lab_roll *r)
@@ -87,6 +92,14 @@ static int has_prints(const struct fos_lab_roll *r) { return r->sheet || r->deve
 /* a developed roll out of the camera can be developed again, its prints made anew from its RAW files: after
  * Date stamp was turned on, at another size (M-Film for Sony's MOVIE in its darkroom) */
 static int can_again(const struct fos_lab_roll *r) { return !r->in_camera && is_developed(r) && r->shot > 0; }
+
+/* ... if every print it has can be made again: one whose RAW file has been deleted, or moved to a computer, is the
+ * only one there is. The card is read for it, once for each roll until the next scan */
+static int again_loses(int i)
+{
+    fos_lab_look(&rolls[i], dm->frames);
+    return rolls[i].fixed || !rolls[i].left;
+}
 
 /* about how long a frame takes at each print size: a guess, until one has
  * been developed at that size. The bigger print is finished pixel by pixel,
@@ -352,6 +365,7 @@ void dark_key(int k)
             break;
         case FK_SET: case FK_RIGHT: case FK_LEFT:
             if (!r) break;
+            if (k == FK_RIGHT && can_again(r) && again_loses(dk_sel)) { ui_toast(T("Its RAW files are not all on the card")); break; }
             if (k == FK_RIGHT && can_again(r)) { dk_ask = ASK_AGAIN; break; }
             /* SET on the roll in the camera: rewind it here, sure? (Basic: a finished one waits already,
              * and SET marks it.) Nothing shot on it yet: nothing to develop, the Roll page unloads it */
@@ -394,6 +408,7 @@ static void dark_delete()
     if (again && !left)
     {
         rescan();
+        dark_bake_due = 0;          /* the background is the developing page's from here */
         dark_queue_clear();
         dark_queue_add(number);
         ui_go(SCR_DEVELOP, 0, GO_FADE);
@@ -477,18 +492,18 @@ static void dark_sheet()
         /* i18n: sm md */
         static const char *const names[FOS_SIZES] = { N_("Small"), N_("Medium"), N_("Large") };
         char eta[96], alt[96];
-        int size = cur_size();
-        format_eta(eta, sizeof(eta), r->shot, ms_per_frame[size], 0);
+        int size = cur_size(), frames = r->developed < r->shot ? r->developed : r->shot;       /* one without a RAW gets none */
+        format_eta(eta, sizeof(eta), frames, ms_per_frame[size], 0);
         int exact;
         if (fos_port_battery(&exact) <= DEV_LOW_BATTERY) snprintf(t, sizeof(t), "%s", T("The battery is low. Develop?"));
         else snprintf(t, sizeof(t), T("Develop roll %03d again?"), r->number);
         if (fos_port_get(FS_CAF) == 1) snprintf(b, sizeof(b), "%s", T(caf_hint));
         else if (fos_port_get(FS_STAMP))
-            snprintf(b, sizeof(b), TN(r->shot, N_("New prints of its %d frame, as set now, dated " T_DOT " %s " T_DOT " %s"),
-                                      N_("New prints of its %d frames, as set now, dated " T_DOT " %s " T_DOT " %s")), r->shot, T(names[size]), eta);
+            snprintf(b, sizeof(b), TN(frames, N_("New prints of its %d frame, as set now, dated " T_DOT " %s " T_DOT " %s"),
+                                      N_("New prints of its %d frames, as set now, dated " T_DOT " %s " T_DOT " %s")), frames, T(names[size]), eta);
         else
-            snprintf(b, sizeof(b), TN(r->shot, N_("New prints of its %d frame, as set now " T_DOT " %s " T_DOT " %s"),
-                                      N_("New prints of its %d frames, as set now " T_DOT " %s " T_DOT " %s")), r->shot, T(names[size]), eta);
+            snprintf(b, sizeof(b), TN(frames, N_("New prints of its %d frame, as set now " T_DOT " %s " T_DOT " %s"),
+                                      N_("New prints of its %d frames, as set now " T_DOT " %s " T_DOT " %s")), frames, T(names[size]), eta);
         snprintf(alt, sizeof(alt), T("Size: %s"), T(names[size]));
         ui_sheet3(dk_sheet.x, t, b, T("Develop again"), alt, T("Cancel"));
         return;
@@ -535,8 +550,11 @@ static void dark_sheet()
     else snprintf(t, sizeof(t), which ? T("Delete roll %03d?") : T("Delete all of roll %03d?"), r->number);
     snprintf(b, sizeof(b), TN(r->shot, N_("Its %d frame, prints and log. They can't come back."),
                               N_("Its %d frames, prints and log. They can't come back.")), r->shot);
+    /* prints that can't be made again: said before they can go */
+    int only = (which || prints) && has_prints(r) && again_loses(dk_sel);
     /* which part: SET, INFO; then sure? SET */
-    ui_sheet3(dk_sheet.x, t, which ? T("Prints only keeps the RAW files and the log.") : prints ? T("Its JPEGs in DCIM go too.") : b,
+    ui_sheet3(dk_sheet.x, t, only ? T("Its RAW files are not all on the card: these prints can't be made again.")
+                             : which ? T("Prints only keeps the RAW files and the log.") : prints ? T("Its JPEGs in DCIM go too.") : b,
               which ? T("Prints only") : T("Delete"), which ? T("Whole roll") : 0, which ? T("Cancel") : T("Keep"));
 }
 
@@ -882,8 +900,17 @@ static void next_job()
             fos_lab_print_path(dm->paths[i], sizeof(dm->paths[i]), cur_roll, i + 1);
             pp[i] = dm->paths[i];
         }
+        /* the sheet says how many prints there are, if no RAW file is left to be developed: see is_developed */
+        int settled = 0;
+        for (int i = 0; i < nframes && settled >= 0; i++)
+        {
+            const struct fos_lab_frame *f = &dm->frames[i];
+            if (fos_print_whole(pp[i])) settled++;
+            else if (!f->missing || cur_gone) settled = -1;
+        }
+        if (settled < 0) settled = 0;
         fos_lab_print_path(path, sizeof(path), cur_roll, 0);
-        if (!fos_dev_sheet(path, cur_film, pp, nframes)) fos_port_log("darkroom: can't write the contact sheet");
+        if (!fos_dev_sheet(path, cur_film, pp, nframes, settled)) fos_port_log("darkroom: can't write the contact sheet");
         rolls_done++;
         qi++;
         roll_ready = 0;

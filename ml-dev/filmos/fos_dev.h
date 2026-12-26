@@ -125,6 +125,7 @@ void fos_print_free(struct fos_print *p);
 int  fos_print_thumb(const char *path, uint8_t *thumb);         /* FOS_THUMB_W x FOS_THUMB_H RGB */
 /* the darkroom's files, whole (1) or cut short by a power cut, or not there (0) */
 int  fos_print_whole(const char *path);     /* a print: its headers, and its full size */
+int  fos_print_settled();                   /* the contact sheet fos_print_whole has just looked at: see fos_lab_roll */
 int  fos_zoom_whole(const char *path);      /* a zoom file: its header, and every row */
 int  fos_jpeg_whole(const char *path);      /* a JPEG: FF D8 first, FF D9 last */
 
@@ -183,11 +184,13 @@ int fos_dev_preview(const struct fos_dev *d, uint8_t *lum, int w, int h);
 #define FOS_SHEET_FW 108
 #define FOS_SHEET_FH 72
 #define FOS_SHEET_MAX 36            /* six strips of six: frames past these aren't on it */
-int fos_dev_sheet(const char *sheet, int film, const char *const *prints, int frames);
+/* settled: what fos_print_settled says of it */
+int fos_dev_sheet(const char *sheet, int film, const char *const *prints, int frames, int settled);
 
 /* ---------------------------------------------------------------- the rolls on the card (fos_lab.c) */
 
 #define FOS_MAX_FRAMES 40
+#define FOS_MAX_ROLLS 48            /* the newest are listed (fos_lab_scan) */
 
 struct fos_lab_roll
 {
@@ -199,6 +202,9 @@ struct fos_lab_roll
     int shot;                   /* frames in its logs */
     int developed;              /* frames with a print */
     int sheet;                  /* its contact sheet is there */
+    int settled;                /* the sheet says: with this many prints, all that could be developed was (0: it doesn't) */
+    int looked, left, fixed;    /* fos_lab_look: how many of its pictures are on the card still, and how many of its
+                                 * prints have no RAW file any more to be made from again */
     int jpegs;                  /* JPEGs in its folder in DCIM */
     int in_camera;              /* still loaded: rewind it before developing */
     char loaded[17];            /* "2026-10-22 17:45" */
@@ -230,6 +236,8 @@ int  fos_lab_dcim_dir(char *buf, int size, int roll, int film, const char *when)
  * the logs. frames: room for FOS_MAX_FRAMES to work in. Returns how many
  * files or folders couldn't be removed; -1 for the roll in the camera */
 int  fos_lab_delete(int roll, int whole, struct fos_lab_frame *frames);
+/* look for the roll's pictures on the card (left and fixed), once for each scan: every frame's file is tried */
+void fos_lab_look(struct fos_lab_roll *r, struct fos_lab_frame *frames);
 
 
 /* Canon's own lossless JPEG decoder, for a port that has one (M-Film Core on the EOS M, a test):

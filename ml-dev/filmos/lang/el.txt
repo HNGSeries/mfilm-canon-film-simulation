@@ -262,6 +262,12 @@ Its %d frames, prints and log. They can't come back.
 Prints only keeps the RAW files and the log.
 Μόνο εκτυπώσεις: μένουν τα RAW και το αρχείο.
 
+Its RAW files are not all on the card
+Δεν είναι όλα τα RAW στην κάρτα
+
+Its RAW files are not all on the card: these prints can't be made again.
+Δεν είναι όλα τα RAW στην κάρτα: αυτές οι εκτυπώσεις δεν ξαναγίνονται.
+
 Its JPEGs in DCIM go too.
 Φεύγουν και τα JPEG του στο DCIM.
 

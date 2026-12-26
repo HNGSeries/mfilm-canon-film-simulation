@@ -3,6 +3,7 @@
 noroll
 open darkroom
 1300 up
+1500 up
 1900 right
 3000 set
 60000 end

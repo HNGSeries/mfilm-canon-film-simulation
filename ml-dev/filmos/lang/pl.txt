@@ -262,6 +262,12 @@ Jej klatki (%d), odbitki i dziennik. Nie da się ich odzyskać.
 Prints only keeps the RAW files and the log.
 Tylko odbitki: pliki RAW i dziennik zostają.
 
+Its RAW files are not all on the card
+Nie wszystkie pliki RAW są na karcie
+
+Its RAW files are not all on the card: these prints can't be made again.
+Nie wszystkie pliki RAW są na karcie: tych odbitek nie da się powtórzyć.
+
 Its JPEGs in DCIM go too.
 Jej pliki JPEG w DCIM też znikną.
 

@@ -1,0 +1,8 @@
+# the darkroom on a card with more rolls than it lists (cardtest.sh): mark the one it opens on, the newest
+# waiting, and develop that
+noroll
+open darkroom
+1500 set
+2000 info
+2900 set
+12000 end

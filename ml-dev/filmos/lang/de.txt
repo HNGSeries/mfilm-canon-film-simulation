@@ -262,6 +262,12 @@ Its %d frames, prints and log. They can't come back.
 Prints only keeps the RAW files and the log.
 Nur Abzüge: RAW-Dateien und Protokoll bleiben.
 
+Its RAW files are not all on the card
+Nicht alle RAW-Dateien sind auf der Karte
+
+Its RAW files are not all on the card: these prints can't be made again.
+Nicht alle RAWs sind auf der Karte: Diese Abzüge sind nicht ersetzbar.
+
 Its JPEGs in DCIM go too.
 Auch die JPEGs in DCIM werden gelöscht.
 
