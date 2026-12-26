@@ -257,6 +257,8 @@ int  fos_port_get(int s)
     if (s == FS_EXPSIM && getenv("FOS_NOEXPSIM")) return -1;
     /* Canon's Continuous AF moving the lens: FOS_CAF=1, as a camera in LiveView with it on (#295) */
     if (s == FS_CAF) return getenv("FOS_CAF") ? atoi(getenv("FOS_CAF")) : 0;
+    /* LiveView off, as on a DSLR shot through its viewfinder: FOS_NO_LV=1 */
+    if (s == FS_NO_LV) return getenv("FOS_NO_LV") ? 1 : 0;
     /* the camera's own language: FOS_CAM_LANG=th, as a camera whose menu is in Thai; not known without */
     if (s == FS_CAM_LANG)
     {
