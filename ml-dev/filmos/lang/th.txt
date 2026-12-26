@@ -262,6 +262,12 @@ Its %d frames, prints and log. They can't come back.
 Prints only keeps the RAW files and the log.
 เฉพาะรูป: ไฟล์ RAW และบันทึกยังอยู่
 
+Its RAW files are not all on the card
+ไฟล์ RAW ของม้วนนี้อยู่ในการ์ดไม่ครบ
+
+Its RAW files are not all on the card: these prints can't be made again.
+ไฟล์ RAW อยู่ในการ์ดไม่ครบ รูปชุดนี้ล้างใหม่ไม่ได้
+
 Its JPEGs in DCIM go too.
 JPEG ใน DCIM ก็ถูกลบด้วย
 

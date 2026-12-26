@@ -262,6 +262,12 @@ Sen %d kuvaa, vedokset ja loki. Niitä ei saa takaisin.
 Prints only keeps the RAW files and the log.
 Vain vedokset säilyttää RAW-tiedostot ja lokin.
 
+Its RAW files are not all on the card
+Kaikki RAW-tiedostot eivät ole kortilla
+
+Its RAW files are not all on the card: these prints can't be made again.
+Kaikki RAW-tiedostot eivät ole kortilla: näitä vedoksia ei voi tehdä uudelleen.
+
 Its JPEGs in DCIM go too.
 Myös sen JPEGit DCIM-kansiossa poistuvat.
 

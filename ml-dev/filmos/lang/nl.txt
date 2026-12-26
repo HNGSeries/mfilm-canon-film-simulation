@@ -262,6 +262,12 @@ De %d opnamen, afdrukken en log. Ze komen niet terug.
 Prints only keeps the RAW files and the log.
 Alleen afdrukken bewaart de RAW-bestanden en de log.
 
+Its RAW files are not all on the card
+Niet alle RAW-bestanden staan op de kaart
+
+Its RAW files are not all on the card: these prints can't be made again.
+Niet alle RAW's staan op de kaart: deze afdrukken kunnen niet opnieuw.
+
 Its JPEGs in DCIM go too.
 De JPEG's in DCIM gaan ook weg.
 

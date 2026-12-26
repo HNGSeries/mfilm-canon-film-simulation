@@ -262,6 +262,12 @@ Its %d frames, prints and log. They can't come back.
 Prints only keeps the RAW files and the log.
 Лише відбитки: файли RAW і журнал залишаться.
 
+Its RAW files are not all on the card
+Не всі файли RAW є на карті
+
+Its RAW files are not all on the card: these prints can't be made again.
+Не всі файли RAW є на карті: ці відбитки не можна зробити знову.
+
 Its JPEGs in DCIM go too.
 Її JPEG у DCIM теж зникнуть.
 

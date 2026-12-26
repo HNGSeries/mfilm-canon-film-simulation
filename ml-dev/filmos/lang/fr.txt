@@ -262,6 +262,12 @@ Its %d frames, prints and log. They can't come back.
 Prints only keeps the RAW files and the log.
 Tirages seuls garde les fichiers RAW et le journal.
 
+Its RAW files are not all on the card
+Ses RAW ne sont pas tous sur la carte
+
+Its RAW files are not all on the card: these prints can't be made again.
+Ses RAW ne sont pas tous sur la carte : ces tirages ne pourront être refaits.
+
 Its JPEGs in DCIM go too.
 Ses JPEG dans DCIM partent aussi.
 

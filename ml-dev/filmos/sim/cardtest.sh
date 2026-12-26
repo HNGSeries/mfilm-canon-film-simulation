@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The darkroom on a card of problem rolls (mkcard.sh --problems): it develops
+# First gatetest (when the film OS opens at all, fos_gate.h). Then the darkroom on a card of problem rolls (mkcard.sh --problems): it develops
 # what it can, and says why it can't the rest; Delete roll takes exactly
 # what it says, and what it couldn't is still there to delete again; a card
 # that can't take long folder names keeps no empty ones (#65); a roll
@@ -16,7 +16,9 @@ case "${1:-}" in
     --sanitize) san=-san ;;
     *) echo "usage: $0 [--sanitize]" >&2; exit 2 ;;
 esac
-make -s "out/sim$san" "out/devtest$san" out/mkcr2
+make -s "out/sim$san" "out/devtest$san" out/mkcr2 out/gatetest
+# first, when the film OS opens at all (movie mode, LiveView; #211, #219)
+./out/gatetest
 sim=./out/sim$san devtest=./out/devtest$san
 # what the sanitizers say: a report's first line, the summary at its end, or that they broke down
 san_report='runtime error: |(ERROR|SUMMARY): [A-Za-z]+Sanitizer|Sanitizer:? (CHECK failed|has encountered a fatal error)'
@@ -83,10 +85,30 @@ else
 fi
 rm -f "$alog"
 
+# Roll 007's frame 2 was deleted on the camera before it was developed: once its three others are, the roll is
+# developed, and Develop all finds nothing to do on it. (It waited for ever: 3 OF 4 DEVELOPED.)
+FOS_CARD=out/cardp/ "$sim" scenes/darkroom_problems.txt - > "$alog" 2>&1
+grep -qF "darkroom: roll 006" "$alog" && ! grep -qF "darkroom: roll 007" "$alog" \
+    && echo "ok    A frame deleted before developing: the roll doesn't wait for ever" \
+    || { echo "FAIL  A frame deleted before developing: roll 007 is waiting still"; fail=1; }
+rm -f "$alog"
+
+# Develop again with a RAW file gone since (roll 008's first): the print there is can't be made again, so it is
+# refused and nothing goes
+listing() { (cd "$1" && find . | grep -v '/LOOK[0-9]*\.LUT$' | sort); }
+listing out/cardp > out/del-before.txt
+FOS_HIDE=IMG_9998.CR2 FOS_CARD=out/cardp/ "$sim" scenes/darkroom_lost.txt - > "$alog" 2>&1
+listing out/cardp > out/del-after.txt
+if cmp -s out/del-before.txt out/del-after.txt && ! grep -qE "deleted prints|frame [0-9]+ developed" "$alog"; then
+    echo "ok    Develop again: refused where a print has no RAW file any more, nothing goes"
+else
+    echo "FAIL  Develop again: prints without a RAW file cleared: $(comm -23 out/del-before.txt out/del-after.txt | tr '\n' ' ')"; fail=1
+fi
+rm -f "$alog"
+
 # Delete roll, on the card just developed: the files that go are exactly
 # the ones listed, and nothing else changes. (The rolls were developed at the
 # simulator's print size, medium: each print has its zoom file, Fnn.ZOM.)
-listing() { (cd "$1" && find . | grep -v '/LOOK[0-9]*\.LUT$' | sort); }
 dcard=out/cardp
 deletes() {     # deletes <what> <scene> <path that goes>...   (on $dcard)
     local what=$1 scene=$2; shift 2
@@ -158,8 +180,8 @@ n=$(grep -c "lab: can't remove" "$log" || true)
 
 # A card that makes a long-named folder but can't write into it (a 550D's
 # exFAT card, #65): the prints go in SEP0906-style folders, and no empty
-# long-named one is left, however often the rolls are developed (6 and 7
-# are developed again: they have frames that can't be)
+# long-named one is left, however often the rolls are developed (6 is
+# developed again: it was shot as JPEG)
 long_dirs() { find "$1/DCIM" -mindepth 1 -maxdepth 1 -type d -name '* *' | wc -l | tr -d ' '; }    # (BSD wc pads)
 CARD=out/cardl ./mkcard.sh --problems >/dev/null
 for i in 1 2; do FOS_CARD=out/cardl/ FOS_LONG_DIRS_EMPTY=1 "$sim" scenes/darkroom_problems.txt - >> "$log" 2>&1; done
@@ -188,15 +210,33 @@ expect "Delete roll, no folder removal: the folders counted" "lab: roll 008: del
 # A roll developed again finds its folder whichever of the day's names it
 # has: here "Oct1002 Ektar100 2", the first name free again (another roll
 # of that day deleted since). No second folder, no frame developed again.
+# (Its contact sheet gone, so that it waits: every frame that can be is developed.)
 CARD=out/cardg ./mkcard.sh --problems >/dev/null
 FOS_CARD=out/cardg/ "$sim" scenes/darkroom_problems.txt - >> "$log" 2>&1
 mv "out/cardg/DCIM/Oct1002 Ektar100" "out/cardg/DCIM/Oct1002 Ektar100 2"
+rm out/cardg/ML/DARKROOM/R007/SHEET.BMP
 FOS_CARD=out/cardg/ "$sim" scenes/darkroom_problems.txt - > out/cardtest-gap.log 2>&1
 cat out/cardtest-gap.log >> "$log"
 grep -qF "darkroom: JPEGs in out/cardg/DCIM/Oct1002 Ektar100 2" out/cardtest-gap.log && [ ! -e "out/cardg/DCIM/Oct1002 Ektar100" ] \
     && echo "ok    A gap in the day's names: its own folder" || { echo "FAIL  A gap in the day's names: not its own folder"; fail=1; }
 grep -qE "roll 007 frame [0-9]+ developed" out/cardtest-gap.log \
     && { echo "FAIL  A gap in the day's names: frames developed again"; fail=1; } || echo "ok    A gap in the day's names: nothing developed again"
+
+# More rolls on the card than the darkroom lists (48): the newest are there, the one just shot first, whatever
+# order the card gives them in. (The first 48 read were kept: from the 49th on, the new roll was not in the list.)
+# Roll 008's logs are in two folders, and its number is the lowest but one: left out, it stays out
+CARD=out/cardn ./mkcard.sh --problems >/dev/null
+for n in $(seq 20 69); do
+    printf 'roll = %03d\nfilm = gold200\nexposures = 12\nloaded = 2026-11-01 09:%02d:00\n\n1  IMG_9998.CR2  2026-11-01 09:%02d:30  f/2.8\n' \
+        "$n" $((n - 20)) $((n - 20)) > "out/cardn/DCIM/100CANON/ROLL_$(printf %03d "$n").TXT"
+done
+mlog=out/cardtest-many.log
+FOS_CARD=out/cardn/ "$sim" scenes/darkroom_newest.txt - > "$mlog" 2>&1
+cat "$mlog" >> "$log"
+grep -qF "lab: more than 48 rolls on the card, the newest are listed" "$mlog" && grep -qF "darkroom: roll 069 (gold200): 1 frames, 1 RAW files" "$mlog" \
+    && [ "$(grep -c 'darkroom: roll [0-9]* (' "$mlog")" = 1 ] \
+    && echo "ok    More than 48 rolls: the newest is listed and develops" || { echo "FAIL  More than 48 rolls: roll 069 is not in the list"; fail=1; }
+rm -f "$mlog"
 
 # The battery ran out while developing (#266): what it was writing is there but not whole, 0 bytes
 # (the size goes in the folder when a file is closed) or cut short. The darkroom opens, and so do the

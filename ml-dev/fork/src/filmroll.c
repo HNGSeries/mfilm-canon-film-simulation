@@ -69,6 +69,7 @@ extern int is_continuous_af();  /* focus.c: LiveView, the lens on AF and Continu
 #include "fos.h"
 #include "fos_dev.h"
 #include "fos_wcopy.h"
+#include "fos_gate.h"
 
 #include <stdarg.h>
 
@@ -137,8 +138,155 @@ static char loaded_at[20];
 static int recent_valid = 0;
 static int last_shot_ms = -100000;      /* when poll_frames last saw a new frame */
 static volatile int last_key_ms = 0;    /* when a button other than the shutter was last pressed (handle_filmroll_keys) */
+static volatile int notify_until = 0;   /* our message box is up until then: the plate leaves it be (plate_overdrawn) */
+
+/* a message box over the plate, for ms: noted, so the plate's check doesn't
+ * fight it for the rows it covers (#253) */
+static void film_notify_quiet(int ms)
+{
+    /* ML counts the box down 50 ms a pass, but each pass is msleep(50) plus the
+     * FONT_LARGE draw, so it stays up longer than ms (6 s is about 6.3-7.2 s):
+     * a fifth more, and the moment ML takes to wipe it */
+    int until = get_ms_clock() + ms + ms / 5 + 500;
+    notify_until = until ? until : 1;
+}
 
 /* ---------------------------------------------------------------- debug log */
+
+/* Each line goes to the card at once: the file opened, written and closed.
+ * While Canon is writing a frame to the card, that can wait until the card
+ * is free. A line logged between Canon taking its screen back and the plate
+ * going back over it (hold_again, vram_moved, overdrawn: each logs before
+ * the repaint) would hold the repaint until the frame was written. That fits
+ * what a 50D showed (#240): Canon's screen over the plate for about a second
+ * after a shot, the plate back when the card light went out, and in the log
+ * one such line each time. Not tried on a camera. On the 50D the lines are
+ * kept in memory while a frame is being saved, and written once the card is
+ * free (dbg_flush_step, from the main loop); the other cameras write at
+ * once, as before. */
+#ifdef CONFIG_50D
+#define DBG_KEEP_WHILE_SAVING 1
+#else
+#define DBG_KEEP_WHILE_SAVING 0
+#endif
+
+static void dbg_write(const char *line)
+{
+    FILE *f = FIO_CreateFileOrAppend("ML/FILMROLL.LOG");
+    if (!f)
+        return;
+    my_fprintf(f, "%s\n", line);
+    FIO_CloseFile(f);
+}
+
+#if DBG_KEEP_WHILE_SAVING
+#define DBG_KEPT 32                     /* lines, 6 KB from malloc the first time */
+#define DBG_LINE 192
+static char *dbg_kept;
+static volatile int dbg_n = 0, dbg_lost = 0, dbg_first_ms = 0;
+static int dbg_light_ms = 0, dbg_light_on = 0, dbg_light_looks = 0;
+
+/* Canon still busy with the last frame: taking it (job_state), just after a
+ * new file (Canon may not have started writing yet), or, in the 20 s after
+ * one, the card light on now or a moment ago (it blinks while the card is
+ * written). Only after a shot: the darkroom reads and writes the card for
+ * seconds on end, and its lines go to the card as they come, as before. */
+static int canon_saving()
+{
+    int now = get_ms_clock();
+    int light = (MEM(CARD_LED_ADDRESS) & (LEDON ^ LEDOFF)) == (LEDON & (LEDON ^ LEDOFF));
+    if (dbg_n)
+    {
+        dbg_light_looks++;
+        if (light) dbg_light_on++;
+    }
+    if (light) dbg_light_ms = now ? now : 1;
+    int since_shot = now - last_shot_ms;
+    return lens_info.job_state != 0 || since_shot < 1500
+        || (since_shot < 20000 && dbg_light_ms && now - dbg_light_ms < 300);
+}
+
+/* 1 if the line was kept for later */
+static int dbg_keep(const char *line)
+{
+    if (!canon_saving())
+        return 0;
+    if (!dbg_kept)
+    {
+        static int no_memory = 0;
+        if (no_memory) return 0;
+        dbg_kept = malloc(DBG_KEPT * DBG_LINE);
+        if (!dbg_kept) { no_memory = 1; return 0; }
+    }
+    uint32_t old = cli();
+    if (dbg_n < DBG_KEPT)
+    {
+        if (!dbg_n)
+        {
+            dbg_first_ms = get_ms_clock();
+            dbg_light_looks = dbg_light_on = 0;
+        }
+        snprintf(dbg_kept + dbg_n * DBG_LINE, DBG_LINE, "%s", line);
+        dbg_n++;
+    }
+    else dbg_lost++;
+    sei(old);
+    return 1;
+}
+
+/* the lines kept, oldest first, then how long they waited */
+static void dbg_flush()
+{
+    static volatile int flushing = 0;
+    uint32_t old = cli();
+    int mine = dbg_n && !flushing;
+    if (mine) flushing = 1;
+    sei(old);
+    if (!mine) return;
+
+    int kept = 0, lost = 0, waited = get_ms_clock() - dbg_first_ms, looks = dbg_light_looks, on = dbg_light_on;
+    char line[DBG_LINE];
+    FILE *f = FIO_CreateFileOrAppend("ML/FILMROLL.LOG");
+    for (;;)
+    {
+        /* one at a time, as another task may keep one more meanwhile */
+        old = cli();
+        int more = kept < dbg_n;
+        if (more) memcpy(line, dbg_kept + kept * DBG_LINE, DBG_LINE);
+        else
+        {
+            dbg_n = 0;
+            lost = dbg_lost;
+            dbg_lost = 0;
+            flushing = 0;
+        }
+        sei(old);
+        if (!more) break;
+        kept++;
+        if (f) my_fprintf(f, "%s\n", line);
+    }
+    if (f)
+    {
+        my_fprintf(f, "%7d  log: the %d line%s above kept for %d ms while Canon saved a frame; card light on in %d of %d looks\n",
+                   get_ms_clock(), kept, kept == 1 ? "" : "s", waited, on, looks);
+        if (lost) my_fprintf(f, "%7d  log: %d line%s lost, no room to keep them\n", get_ms_clock(), lost, lost == 1 ? "" : "s");
+        FIO_CloseFile(f);
+    }
+}
+
+/* from the main loop: the lines kept, once Canon has finished with the card,
+ * or after 20 s whatever it says */
+static void dbg_flush_step()
+{
+    if (dbg_n && (!canon_saving() || get_ms_clock() - dbg_first_ms > 20000))
+        dbg_flush();
+}
+#else
+static int canon_saving() { return 0; }
+static int dbg_keep(const char *line) { (void) line; return 0; }
+static void dbg_flush() {}
+static void dbg_flush_step() {}
+#endif
 
 /* field-test trace in ML/FILMROLL.LOG; turn off in System once things work */
 static void dbg(const char *fmt, ...)
@@ -153,11 +301,10 @@ static void dbg(const char *fmt, ...)
     vsnprintf(buf + n, sizeof(buf) - n, fmt, ap);
     va_end(ap);
 
-    FILE *f = FIO_CreateFileOrAppend("ML/FILMROLL.LOG");
-    if (!f)
+    if (dbg_keep(buf))
         return;
-    my_fprintf(f, "%s\n", buf);
-    FIO_CloseFile(f);
+    dbg_flush();                        /* anything kept goes first */
+    dbg_write(buf);
 }
 
 /* The camera waiting for a picture, the screen the film OS opens from.
@@ -169,23 +316,33 @@ static void dbg(const char *fmt, ...)
 #else
 #define FOS_LV_ONLY 0
 #endif
-/* Movie mode as the film OS sees it. On the 50D the movie switch is a menu
- * setting (Live View function settings -> Movie display): once it is on,
- * is_movie_mode() is true for every LiveView frame, recording or not, so the
- * HUD never drew there (#211). Only a recording keeps the screen from the film
- * OS on the 50D. Canon's settings (expsim_step) still follow is_movie_mode(). */
+/* Movie mode as the film OS sees it (fos_gate.h). On the 50D the movie switch
+ * is a menu setting (Live View function settings -> Movie display): once it is
+ * on, is_movie_mode() is true for every LiveView frame, recording or not, so
+ * the HUD never drew there (#211); only a recording counts. On the 5D Mark III,
+ * 6D and 70D the stills/movie switch counts in LiveView only: a 5D Mark III
+ * said movie at start-up with the switch on stills and LiveView off, and the
+ * film OS never opened (#219). Canon's settings (expsim_step) still follow
+ * is_movie_mode(). */
+#if defined(CONFIG_50D)
+#define FOS_MOVIE_KIND FOS_MOVIE_MENU
+#elif defined(CONFIG_5D3) || defined(CONFIG_6D) || defined(CONFIG_70D)
+#define FOS_MOVIE_KIND FOS_MOVIE_SWITCH
+#else
+#define FOS_MOVIE_KIND FOS_MOVIE_MODE
+#endif
 static int film_movie_mode()
 {
 #ifdef CONFIG_50D
-    return RECORDING ? 1 : 0;
+    return fos_movie_blocks(FOS_MOVIE_KIND, lv, is_movie_mode(), RECORDING);
 #else
-    return is_movie_mode();
+    return fos_movie_blocks(FOS_MOVIE_KIND, lv, is_movie_mode(), 0);
 #endif
 }
 
 static int shooting_screen()
 {
-    return (lv || !FOS_LV_ONLY) && display_idle() && !film_movie_mode();
+    return fos_shooting_screen(FOS_LV_ONLY, lv, display_idle(), film_movie_mode());
 }
 
 /* Canon's screen is held while the HUD or the plate is up (hud_step), so
@@ -204,8 +361,11 @@ static int shooting_screen()
 #define FOS_TWO_DIALS 0
 #endif
 
-#define DBG_STATE(what) dbg("%s: ml=%d lv=%d idle=%d movie=%d/%d mode=%d gui=%d", what, \
-                            ml_started, lv, display_idle(), film_movie_mode(), is_movie_mode(), shooting_mode, CURRENT_GUI_MODE)
+/* movie=film OS/Magic Lantern; lvms: Canon's LiveView movie setting that Magic
+ * Lantern reads the stills/movie switch from (0 off, 2 movie) */
+#define DBG_STATE(what) dbg("%s: ml=%d lv=%d idle=%d movie=%d/%d lvms=%d mode=%d gui=%d", what, \
+                            ml_started, lv, display_idle(), film_movie_mode(), is_movie_mode(), lv_movie_select, \
+                            shooting_mode, CURRENT_GUI_MODE)
 
 /* ---------------------------------------------------------------- log file */
 
@@ -226,6 +386,7 @@ static void log_append(const char *text)
     FILE *f = FIO_CreateFileOrAppend(log_path);
     if (!f)
     {
+        film_notify_quiet(3000);
         NotifyBox(3000, "filmroll: can't write %s", log_path);
         return;
     }
@@ -479,6 +640,7 @@ static void film_capture_check()
     int review_off = image_review_time == 0;
     if (raw && review_off) return;
     dbg("capture: quality %x, review %d", pic_quality, image_review_time);
+    film_notify_quiet(6000);
     NotifyBox(6000, "Film: in Canon's menu set %s%s%s", raw ? "" : "Image quality RAW",
               !raw && !review_off ? " and " : "", review_off ? "" : "Image review Off");
 }
@@ -595,6 +757,7 @@ static void record_frame(int file_number)
     {
         dbg("frame %d: quality %x, no RAW", frames_shot, pic_quality);
         beep();
+        film_notify_quiet(5000);
         NotifyBox(5000, "Frame %d is a JPEG: the darkroom can't develop it. Set Image quality RAW", frames_shot);
     }
 
@@ -762,7 +925,9 @@ static int hold_again(const char *who)
         return 0;
     }
     canon_gui_disable_front_buffer();
-    if (times++ % 50 == 0) dbg("%s: Canon took its screen back, held again (seen %d time%s so far)", who, times, times == 1 ? "" : "s");
+    /* every time while a frame is being saved on the 50D, where those lines wait in memory (#240) */
+    if (times++ % 50 == 0 || (DBG_KEEP_WHILE_SAVING && canon_saving()))
+        dbg("%s: Canon took its screen back, held again (seen %d time%s so far)", who, times, times == 1 ? "" : "s");
     return 1;
 }
 
@@ -1054,7 +1219,7 @@ static int vram_moved(const uint8_t *vram)
 {
     static int times = 0;
     if (vram == vram_shown) return 0;
-    if (vram_shown && times++ % 50 == 0)
+    if (vram_shown && (times++ % 50 == 0 || (DBG_KEEP_WHILE_SAVING && canon_saving())))
         dbg("screen: Canon put its other buffer on the screen, %x -> %x (seen %d time%s so far)",
             (uint32_t) (uintptr_t) vram_shown, (uint32_t) (uintptr_t) vram, times, times == 1 ? "" : "s");
     vram_shown = vram;
@@ -1097,7 +1262,7 @@ static int overdrawn(struct overdraw_check *o, const uint8_t *vram, uint8_t *sta
         dbg("%s: drawn over for 2 s on end (rows %d-%d), not checking for %d s", o->what, *y0, *y1, o->rest / 1000);
         return 0;
     }
-    if (o->times++ % 50 == 0)
+    if (o->times++ % 50 == 0 || (DBG_KEEP_WHILE_SAVING && canon_saving()))
         dbg("%s: Canon drew over rows %d-%d (%d of them), put back; seen %d time%s so far, logged every 50th",
             o->what, *y0, *y1, n, o->times, o->times == 1 ? "" : "s");
     return n;
@@ -2126,7 +2291,12 @@ static int plate_overdrawn()
     /* not up, or about to be drawn or put back anyway: the main loop's check
      * between hud_steps calls hud_step, whose own check would otherwise find
      * the same rows again, count them twice and read the screen twice */
-    if (!plate_on_screen || hud_dirty || hud_stale) return 0;
+    if (!plate_on_screen || !hud_showing || hud_dirty || hud_stale) return 0;
+    /* one of our own messages up over it (film_notify): left to be read,
+     * rather than painted over and drawn again in turn (#253); its rows are
+     * put back once it has gone */
+    if (notify_until && get_ms_clock() - notify_until < 0) return 0;
+    notify_until = 0;
     uint8_t *vram = bmp_vram();
     int y0, y1;
     if (!vram || !overdrawn(&check, vram, stale, &y0, &y1)) return 0;
@@ -2211,7 +2381,35 @@ static void hud_step()
      * screen back then (and taking it again) flashed Canon's screen, and its
      * picture of the frame, over ours (#17). The film OS's pages take the
      * screen at once, and so does anything that isn't a blink. */
-    static int canon_held = 0, gone_since = 0;
+    static int canon_held = 0, gone_since = 0, was_dark = 0;
+    /* The display off by itself, with no Canon screen asked for: the eye
+     * sensor below the viewfinder (the 700D's turns it off as the camera comes
+     * up to the eye), or Canon's own power saving. The plate only went
+     * because the display did, and comes back with it. Giving Canon its
+     * screen back meanwhile, and wiping the plate, left Canon's settings
+     * screen there when the display came on again, until ours was drawn
+     * over it: the screen flashed between the two (#253). So the hold and
+     * the plate are kept while it is off. A button still gives Canon its
+     * screen at once, as does the film OS. */
+    /* LiveView just turned on from the plate (its button): Canon's LiveView
+     * screen wasn't asked for either. Ours comes back on it once LiveView has
+     * settled, a second or so later; giving Canon its screen back meanwhile
+     * showed Canon's overlays over the live picture until ours wiped them, and
+     * the plate stayed over it until then where Canon didn't draw (#253). So
+     * the hold is kept for that long, and the plate wiped off the picture. A
+     * button pressed once LiveView is on, or a Canon screen, still gets
+     * Canon's screen back. */
+    static int lv_seen = 0, lv_on_at = 0;
+#if !FOS_LV_ONLY
+    int dark = canon_held && !lv && !DISPLAY_IS_ON && CURRENT_GUI_MODE == 0 && !ui_running;
+    if (lv && !lv_seen) { int t = get_ms_clock(); lv_on_at = t ? t : 1; }
+    lv_seen = lv;
+    int lv_starting = canon_held && lv && lv_on_at && get_ms_clock() - lv_on_at < 3000 &&
+                      CURRENT_GUI_MODE == 0 && !ui_running;
+#else
+    int dark = 0, lv_starting = 0;
+    (void) lv_seen; (void) lv_on_at;
+#endif
     if (canon_handover && !ui_running)      /* once the film OS has gone, or the hold would be dropped below */
     {
         canon_handover = 0;
@@ -2221,6 +2419,7 @@ static void hud_step()
     if (visible && HUD_HOLDS)
     {
         gone_since = 0;
+        was_dark = 0;
         if (!canon_held)
         {
             canon_gui_disable_front_buffer();
@@ -2248,9 +2447,20 @@ static void hud_step()
         if (!gone_since)
         {
             gone_since = now ? now : 1;
-            if (!visible) dbg("hud: ours gone, Canon's screen still held (lv %d idle %d on %d gui %d job %d half %d)",
-                lv, display_idle(), DISPLAY_IS_ON, CURRENT_GUI_MODE, lens_info.job_state, get_halfshutter_pressed());
+            /* how long since the last frame and the last button: the screen
+             * going off by itself a few seconds after a shot on the 50D (#240) */
+            if (!visible) dbg("hud: ours gone, Canon's screen still held (lv %d idle %d on %d gui %d job %d half %d; shot %d ms ago, button %d ms ago)",
+                lv, display_idle(), DISPLAY_IS_ON, CURRENT_GUI_MODE, lens_info.job_state, get_halfshutter_pressed(),
+                now - last_shot_ms, last_key_ms ? now - last_key_ms : -1);
         }
+        /* on again without ours (a Canon screen came up with it): the
+         * usual wait from here, as if ours had only just gone */
+        if (was_dark && !dark)
+        {
+            gone_since = now ? now : 1;
+            dbg("hud: display on again, ours not back yet (idle %d gui %d)", display_idle(), CURRENT_GUI_MODE);
+        }
+        was_dark = dark;
         /* and while a frame is being taken and saved (job_state), or just was:
          * the screen comes back to ours by itself, so Canon's needn't show for
          * the second or so in between (#17) */
@@ -2259,29 +2469,36 @@ static void hud_step()
         /* a button (Q, MENU, INFO, the dial...) pressed as ours went, or since: that's
          * Canon's screen being asked for, not a blink, so it gets it at once */
         int asked = last_key_ms && last_key_ms - gone_since > -200;
+        /* the button that turned LiveView on isn't one: only one pressed after */
+        if (lv_starting && asked && last_key_ms - lv_on_at < 300) asked = 0;
+        int ours_coming = dark || lv_starting;
         /* however long that takes: a slow card kept the 6D saving for more than
          * the 4 s this waited at most, and Canon's screen showed until it was
          * done (#17). 20 s at most, should the camera never say it has finished. */
         int longest = saving ? 20000 : 4000;
         int unasked = visible && !HUD_HOLDS;        /* the EOS M's setting turned off */
-        if (ui_running || asked || unasked || (now - gone_since > 700 && !shooting) || now - gone_since > longest)
+        if (ui_running || asked || unasked ||
+            (!ours_coming && ((now - gone_since > 700 && !shooting) || now - gone_since > longest)))
         {
             dbg("hud: Canon's screen given back after %d ms%s", now - gone_since,
                 ui_running ? " (to the film OS)" : asked ? " (a button)" : unasked ? " (not hidden any more)" :
                 now - gone_since > longest ? " (waited long enough)" : "");
             canon_held = 0;
             gone_since = 0;
+            was_dark = dark = 0;            /* the plate below is wiped now */
             if (!ui_running) { vram_shown = 0; canon_gui_enable_front_buffer(1); }
             if (unasked) hud_dirty = 1;
         }
     }
 
-    /* the plate off (LiveView on, or a Canon menu over it): hand the screen back */
-    if (plate_drawn && !plate)
+    /* the plate off (LiveView on, or a Canon menu over it): hand the screen
+     * back; not while the display is only off, and the plate kept for it */
+    if (plate_drawn && !plate && !dark)
     {
 #if !FOS_LV_ONLY
         uint8_t *vram = bmp_vram();
-        if (vram && display_idle() && !ui_running) fos_hud_plate_clear(vram, BMPPITCH, &hud_pal);
+        /* and off the live picture while LiveView starts with the screen still ours */
+        if (vram && (display_idle() || (canon_held && lv)) && !ui_running) fos_hud_plate_clear(vram, BMPPITCH, &hud_pal);
 #endif
         plate_drawn = 0;
 #if !FOS_LV_ONLY
@@ -2711,6 +2928,7 @@ static void filmroll_task()
         else if (plate_overdrawn())
             hud_step();                     /* Canon drew over the plate: at once */
 #endif
+        dbg_flush_step();                   /* the lines kept while Canon saved a frame (the 50D, #240) */
 
         int now = get_ms_clock();
         if (now - last_alive > 60000)

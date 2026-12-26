@@ -616,13 +616,13 @@ function darkroomShots(shots) {
   });
 }
 
-/* cameras.txt notes: `code`, *emphasis*, [text](TESTING.md#…) and #issue numbers (same idea as site/js/sections.js) */
+/* cameras.txt notes: `code`, **bold**, *emphasis*, [text](TESTING.md#…) and #issue numbers (same idea as site/js/sections.js) */
 function md(s) {
   if (!s) return '—';
   const esc = s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
   const repo = FAMILIES.eos.repo;
   return esc.replace(/`([^`]+)`/g, '<code>$1</code>')
-    .replace(/\*([^*]+)\*/g, '<em>$1</em>')
+    .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/\*([^*]+)\*/g, '<em>$1</em>')
     .replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, t, u) => `<a class="link" href="${/^https?:/.test(u) ? u : repo + '/blob/main/' + u}">${t}</a>`)
     .replace(/(^|[\s(,])#(\d+)/g, (_, p, n) => `${p}<a class="link" href="${repo}/issues/${n}">#${n}</a>`);
 }

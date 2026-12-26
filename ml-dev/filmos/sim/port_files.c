@@ -19,6 +19,9 @@ void *fos_port_open(const char *path, int write)
      * file can be written into it (a 550D's exFAT card, #65) */
     const char *base = strrchr(path, '/'), *dir = base;
     while (dir && dir > path && dir[-1] != '/') dir--;
+    /* FOS_HIDE=text: a file whose path has text in it isn't on the card (a RAW deleted since) */
+    const char *hide = getenv("FOS_HIDE");
+    if (hide && !write && strstr(path, hide)) return 0;
     if (write && base && dir && getenv("FOS_LONG_DIRS_EMPTY") && long_name(dir, (int) (base - dir))) return 0;
     return fopen(path, write ? "wb" : "rb");
 }

@@ -262,6 +262,12 @@ As %d fotos dele, as cópias e o registro. Não há como recuperar.
 Prints only keeps the RAW files and the log.
 Só cópias mantém os arquivos RAW e o registro.
 
+Its RAW files are not all on the card
+Nem todos os RAW estão no cartão
+
+Its RAW files are not all on the card: these prints can't be made again.
+Nem todos os RAW estão no cartão: estas cópias não podem ser refeitas.
+
 Its JPEGs in DCIM go too.
 Os JPEGs dele em DCIM também vão.
 

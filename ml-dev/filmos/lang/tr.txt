@@ -262,6 +262,12 @@ Its %d frames, prints and log. They can't come back.
 Prints only keeps the RAW files and the log.
 Yalnızca baskılar: RAW dosyaları ve kayıt kalır.
 
+Its RAW files are not all on the card
+RAW dosyalarının hepsi kartta değil
+
+Its RAW files are not all on the card: these prints can't be made again.
+RAW dosyalarının hepsi kartta değil: bu baskılar yeniden yapılamaz.
+
 Its JPEGs in DCIM go too.
 DCIM'deki JPEG'leri de gider.
 

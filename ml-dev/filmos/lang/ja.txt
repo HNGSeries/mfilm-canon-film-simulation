@@ -262,6 +262,12 @@ Its %d frames, prints and log. They can't come back.
 Prints only keeps the RAW files and the log.
 プリントのみ: RAWファイルとログは残ります。
 
+Its RAW files are not all on the card
+RAWファイルの一部がカードにありません
+
+Its RAW files are not all on the card: these prints can't be made again.
+RAWファイルの一部がカードにありません: これらのプリントは作り直せません。
+
 Its JPEGs in DCIM go too.
 DCIMのJPEGも消えます。
 

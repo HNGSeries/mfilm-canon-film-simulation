@@ -34,7 +34,7 @@ From the [latest release](../../releases/latest) (or the newest run under *Actio
 | Canon EOS 650D / Rebel T4i / Kiss X6i | 1.0.4 | `mfilm-650d-104-<version>.zip` |
 | Canon EOS 700D / Rebel T5i / Kiss X7i | 1.1.5 | `mfilm-700d-115-<version>_BETA.zip` |
 | Canon EOS 1100D / Rebel T3 / Kiss X50 | 1.0.5 | `mfilm-1100d-105-<version>.zip` |
-| Canon EOS 1200D / Rebel T5 / Kiss X70 | 1.0.2 | `mfilm-1200d-102-<version>_BETA.zip` |
+| Canon EOS 1200D / Rebel T5 / Kiss X70 | 1.0.2 | `mfilm-1200d-102-<version>.zip` |
 | Canon EOS 1300D / Rebel T6 / Kiss X80 | 1.1.0 | `mfilm-1300d-110-<version>_BETA.zip` |
 | Canon EOS M2 | 1.0.3 | `mfilm-eosm2-103-<version>_BETA.zip` |
 <!-- cameras:end -->
@@ -105,7 +105,13 @@ Good to know before you start:
 - **Loading a roll doesn't change the camera's settings here.** Magic Lantern can't change ISO, white
   balance or picture style on the 1300D yet, so set ISO yourself. The film's look comes when the roll is
   developed, in the camera or in Darkrooms.
-- **No trash button:** a short press of **Av** opens Home.
+- **The buttons have other names here.** INFO is **DISP**, and there is no trash button: a short press
+  of **Av** opens Home (0.2.4 still shows INFO and TRASH on screen; releases after it show DISP and
+  AV). Av opens Home only with the dial on
+  **P, Tv, Av or M**: on the green Auto square and the scene modes Magic Lantern doesn't see the Av
+  button at all. In Canon's menu it doesn't work either: leave the menu first (MENU or a half-press of
+  the shutter), then Av. MENU on M-Film's Home goes back to the camera, and MENU again on the shooting
+  screen opens Canon's own menu.
 - **Don't add Magic Lantern's RAW video modules** (`mlv_lite` and the like) to the card: Magic Lantern
   has reports of them damaging 1300Ds for good
   ([magiclantern_simplified#199](https://github.com/reticulatedpines/magiclantern_simplified/pull/199)).
@@ -137,7 +143,7 @@ Go through these and note what happens (a photo of the screen helps a lot):
 - [ ] **Colours** look right (shelf canisters: Portra yellow, Ektar red; Settings → Advanced → Screen colour has a chart).
 - [ ] **Buttons**: the dial and arrows move along the shelf, SET loads a film, MENU goes back,
       half-shutter returns to the camera. Which buttons do nothing?
-- [ ] **Trash** (a short Av press on the 1300D) opens Home; **PLAY** opens the prints instead of Canon's playback.
+- [ ] **Trash** (a short Av press on the 1100D and 1300D, with the dial on P, Tv, Av or M) opens Home; **PLAY** opens the prints instead of Canon's playback.
 - [ ] Load a roll and shoot a few frames **through the viewfinder**, and a few in **LiveView**.
       Does the frame count go up? Is the HUD drawn in LiveView?
 - [ ] *Settings → Viewfinder*: try **Minimal**, **Rangefinder** and **Clean**. Is each drawn whole, and does
@@ -184,6 +190,27 @@ card, so nothing is being written to the camera while it waits.
   written whole.
 - If the firmware is right and it still stays on *Loading*, tell us: the camera, the zip, the card's size
   and whether the card light blinks ([#87](../../issues/87)).
+
+### If the installer says the Canon firmware is the wrong version
+
+"Incorrect firmware version", though *Firmware ver.* shows the number in the table
+([#322](../../issues/322)). This comes from Magic Lantern's installer, before M-Film starts. It checks the
+Canon firmware **in the camera**, not the files on the card, so copying M-Film again doesn't change it.
+- Check that the zip is the one for your camera.
+- What it asks for is Canon's own firmware installed again, the same version, with Canon's updater. We
+  haven't tried this on every camera: it helped a 550D ([#48](../../issues/48)). Only use Canon's official
+  file for your exact camera and version, with a full battery and the M-Film card out.
+- If it says so again after that, stop there, and send us a photo of the message and of the *Firmware ver.*
+  screen, and the zip's name.
+
+### If the camera says "Error loading 'ML/MODULES/...sym': File does not exist"
+
+A file is missing from `ML/modules` on the card, and without it Magic Lantern loads no modules, M-Film
+included ([#320](../../issues/320)). Your pictures and rolls aren't affected.
+- Copy `DCIM` and `ML/FILMROLL.LOG` to the computer first.
+- From the zip of the **same M-Film version**, copy the files in `ML/modules` into `ML/modules` on the card.
+  Don't replace the whole `ML` folder: `ML/DARKROOM` has your prints, `ML/SETTINGS` your settings.
+- Eject the card on the computer before taking it out.
 
 ### If the camera says "ML directory not found"
 
