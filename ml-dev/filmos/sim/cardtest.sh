@@ -628,6 +628,29 @@ else
 fi
 rm -f "$flog"
 
+# The end of the roll is seen and not only counted: the HUD and the plate flash a red band across the
+# picture when the last frame is taken and again for each frame taken past it. The camera's beep for
+# that frame is a stub on the bodies Magic Lantern has no beeper for (the 6D and the EOS M among them),
+# so this is the warning that shows. Counted in pixels over the made-up LiveView picture.
+gcc -O2 -std=gnu99 -o out/hudtest hudtest.c fonts.c ../fos_gfx.c ../fos_film.c ../fos_hud.c -lm
+redband()
+{
+    ./out/hudtest "$1" > /dev/null 2>&1
+    python3 - <<'PY'
+from PIL import Image
+im = Image.open('out/hud.ppm')
+px = im.load()
+print(sum(1 for x in range(im.width) for y in (200, 220) if px[x, y][0] > 200 and px[x, y][1] < 60))
+PY
+}
+plainband=$(redband 1); endband=$(redband w1); pastband=$(redband w2); plateband=$(redband pw1)
+if [ "$plainband" -eq 0 ] && [ "$endband" -gt 1000 ] && [ "$pastband" -gt 1000 ] && [ "$plateband" -gt 1000 ]; then
+    echo "ok    End of roll: the viewfinder and the plate flash a band across the picture"
+else
+    echo "FAIL  End of roll: no band where it should be (plain $plainband, end $endband, past $pastband, plate $plateband)"; fail=1
+fi
+rm -f out/hudtest out/hud.ppm
+
 # Manual lens: SET steps the f-stop up and goes round past f/22, the Aperture to the Widest aperture,
 # the Widest aperture to f/0.95, as a choice's SET goes round; it stopped at f/22, and on a camera
 # with SET alone there was no way back (#269). A Widest past the Aperture takes it along, and Left and

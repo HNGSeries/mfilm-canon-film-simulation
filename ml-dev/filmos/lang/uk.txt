@@ -1365,3 +1365,15 @@ Cine night film, tungsten blue
 
 Kodak's new cine daylight stock
 Нова денна кіноплівка Kodak
+
+END OF ROLL
+Кінець плівки
+
+%d frames · rewind or finish the roll
+%d кадрів · перемотайте або завершіть плёнку
+
+NOT ON THE ROLL
+Не на плёнці
+
+past the last frame · this one is not developed
+за останнім кадром · не проявиться

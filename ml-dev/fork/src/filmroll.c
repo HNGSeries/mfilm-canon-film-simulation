@@ -123,6 +123,8 @@ static CONFIG_INT("filmroll.needwind",  need_wind,        0);
 static char log_path[64];
 
 static volatile int leds_until = 0;     /* keep LEDs lit until this ms clock */
+static volatile int end_warn_until = 0; /* the end-of-roll band stays up until this ms clock */
+static volatile int end_warn_kind = 0;  /* 1 the last frame was just taken, 2 a frame past the end */
 static volatile int hud_dirty = 1;
 
 #define ROLL_FINISHED (roll_loaded && frames_shot >= roll_exposures)
@@ -704,6 +706,8 @@ static void load_roll(int film, int exposures)
     }
     frames_shot = 0;
     need_wind = 0;
+    end_warn_until = 0;
+    end_warn_kind = 0;
     last_file_number = get_shooting_card()->file_number;
     roll_loaded = 1;
     update_log_path();
@@ -728,6 +732,8 @@ static void rewind_roll()
     log_append(line);
     roll_loaded = 0;
     need_wind = 0;
+    end_warn_until = 0;
+    end_warn_kind = 0;
     hud_dirty = 1;
     dbg("roll %03d rewound at %d/%d", roll_number, frames_shot, roll_exposures);
 }
@@ -736,7 +742,11 @@ static void record_frame(int file_number)
 {
     if (frames_shot >= roll_exposures)
     {
+        /* the frame is written to the card and not onto the roll: say so, not only count it */
+        end_warn_until = get_ms_clock() + 4000;
+        end_warn_kind = 2;
         beep();
+        hud_dirty = 1;
         return;
     }
 
@@ -775,6 +785,8 @@ static void record_frame(int file_number)
     {
         need_wind = 0;
         beep_times(2);
+        end_warn_until = get_ms_clock() + 6000;     /* the end of the roll, seen and not only counted */
+        end_warn_kind = 1;
         end_due = get_ms_clock() + 1500;        /* then ask: develop it now? */
         return;
     }
@@ -2324,6 +2336,7 @@ static void hud_draw(int lit, int blink, int plate, int all, int only_stale)
     h.frame = frames_shot + 1;
     h.exposures = roll_exposures;
     h.finished = ROLL_FINISHED;
+    h.warn = get_ms_clock() - end_warn_until < 0 ? end_warn_kind : 0;
     h.need_wind = need_wind;
     h.focus_screen = focus_screen;
     h.film = fos_films[COERCE(roll_film, 0, fos_nfilms - 1)].name;

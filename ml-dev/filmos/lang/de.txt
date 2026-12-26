@@ -1365,3 +1365,15 @@ Kino-Nachtfilm, Kunstlichtblau
 
 Kodak's new cine daylight stock
 Kodaks neuer Kino-Tageslichtfilm
+
+END OF ROLL
+Rolle zu Ende
+
+%d frames · rewind or finish the roll
+%d Bilder · Rolle zurückspulen oder beenden
+
+NOT ON THE ROLL
+Nicht auf der Rolle
+
+past the last frame · this one is not developed
+nach dem letzten Bild · wird nicht entwickelt

@@ -1365,3 +1365,15 @@ Film ciné de nuit, bleu tungstène
 
 Kodak's new cine daylight stock
 Le nouveau film ciné lumière du jour de Kodak
+
+END OF ROLL
+Fin de pellicule
+
+%d frames · rewind or finish the roll
+%d vues · rembobinez ou terminez la pellicule
+
+NOT ON THE ROLL
+Pas sur la pellicule
+
+past the last frame · this one is not developed
+après la dernière vue · non développée

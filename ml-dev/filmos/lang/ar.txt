@@ -1365,3 +1365,15 @@ Cine night film, tungsten blue
 
 Kodak's new cine daylight stock
 فيلم Kodak السينمائي النهاري الجديد
+
+END OF ROLL
+نهاية اللفة
+
+%d frames · rewind or finish the roll
+%d لقطات · أعد لفّ اللفة أو أنهِها
+
+NOT ON THE ROLL
+ليست على اللفة
+
+past the last frame · this one is not developed
+بعد آخر لقطة · هذه لا تُحمَّض

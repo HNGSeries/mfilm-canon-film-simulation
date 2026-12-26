@@ -1365,3 +1365,15 @@ Sine gece filmi, tungsten mavisi
 
 Kodak's new cine daylight stock
 Kodak'ın yeni sine gün ışığı filmi
+
+END OF ROLL
+Rulo bitti
+
+%d frames · rewind or finish the roll
+%d kare · ruloyu geri sar ya da bitir
+
+NOT ON THE ROLL
+Ruloda değil
+
+past the last frame · this one is not developed
+son kareden sonra · banyo edilmez

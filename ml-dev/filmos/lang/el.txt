@@ -1365,3 +1365,15 @@ Cine night film, tungsten blue
 
 Kodak's new cine daylight stock
 Το νέο φιλμ σινεμά ημέρας της Kodak
+
+END OF ROLL
+Τέλος ρολού
+
+%d frames · rewind or finish the roll
+%d καρέ · τυλίξτε ή τελειώστε το ρολό
+
+NOT ON THE ROLL
+Δεν είναι στο ρολό
+
+past the last frame · this one is not developed
+μετά το τελευταίο καρέ · δεν εμφανίζεται
