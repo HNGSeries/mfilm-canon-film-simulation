@@ -58,6 +58,25 @@ static void filmhook_note(const char *why)
     }
 }
 
+/* The camera's symbol file (5D2_212.sym, t3_105.sym on the 1100D...) is in ML/modules: without it ML loads no
+ * module at all, and its list stays empty as after a battery pull (#320). By its ending, whatever its name. */
+static int symbols_missing()
+{
+    struct fio_file file;
+    struct fio_dirent *d = FIO_FindFirstEx(MODULE_PATH, &file);
+    if (IS_ERROR(d)) return 0;              /* can't tell */
+    int found = 0;
+    do
+    {
+        int n = strlen(file.name);
+        const char *e = file.name + n - 4;
+        if (n > 4 && e[0] == '.' && (e[1] | 32) == 's' && (e[2] | 32) == 'y' && (e[3] | 32) == 'm') found = 1;
+    }
+    while (!found && FIO_FindNextEx(d, &file) == 0);
+    FIO_FindClose(d);
+    return !found;
+}
+
 static void filmhook_task()
 {
     for (int i = 0; i < 30 && filmos_menu_open == (void *) ret_0; i++)
@@ -68,6 +87,8 @@ static void filmhook_task()
         filmhook_note("'Disable all modules' is on: MENU > Debug > Modules debug.");
     else if (FIO_GetFileSize(MODULE_PATH "FILMOS.MO", &size) != 0)
         filmhook_note("ML/modules/filmos.mo isn't on the card. Copy the zip again.");
+    else if (symbols_missing())
+        filmhook_note("ML/modules has no .sym file. Copy ML/modules from the zip again.");
     else if (module_get_number("filmos") < 0)
         filmhook_note("ML skipped its modules (battery pulled?). Switch off, then on.");
     else
