@@ -31,17 +31,10 @@ window.MF_CONFIG = {
     repo: 'HNGSeries/mfilm-canon-film-simulation-CHDK',
     /* the G7 X Mark II: M-Film starts from the card. One zip */
     full: { version: '0.1.2 Full', tag: 'v0.1.2', file: 'MFilm-G7X-Mark-II-0.1.2-Full.zip' },
-    /* the other PowerShots: a pre-release, the module in CHDK's menu */
-    beta: {
-      version: '0.1.2 Beta',
-      tag: 'v0.1.2-beta',
-      files: {
-        module: 'mfilm-chdk-0.1.2-beta.zip',
-        films: 'mfilm-chdk-0.1.2-beta-films.zip',
-      },
-    },
+    /* the nine other PowerShots: a pre-release, the same M-Film. One zip for each, named after the camera
+       (`file` in app.js's PSHOT) */
+    beta: { version: '0.1.3 Beta', tag: 'v0.1.3-beta', file: cam => `MFilm-${cam}-0.1.3-Beta.zip` },
     chdkTrunk: 'https://mighty-hoernsche.de/trunk/',   // CHDK 1.7.0 (trunk) builds for each camera and firmware
-    chdkBuild: '6358',
   },
 
   /* Darkrooms, the desktop app: the newest app-v* release */
