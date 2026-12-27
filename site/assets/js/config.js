@@ -25,13 +25,20 @@ window.MF_CONFIG = {
     films: 79,
   },
 
-  /* Canon PowerShot (CHDK): one fixed pre-release, so its files are linked by name */
+  /* Canon PowerShot (CHDK): two fixed releases, so their files are linked by name (cameras.html and
+     faq.html have the links written out: change them there too) */
   chdk: {
     repo: 'HNGSeries/mfilm-canon-film-simulation-CHDK',
-    tag: 'v0.1.0-alpha.1',
-    files: {
-      module: 'mfilm-chdk-0.1.0-alpha.1.zip',
-      films: 'mfilm-chdk-0.1.0-alpha.1-films.zip',
+    /* the G7 X Mark II: M-Film starts from the card. One zip */
+    full: { version: '0.1.2 Full', tag: 'v0.1.2', file: 'MFilm-G7X-Mark-II-0.1.2-Full.zip' },
+    /* the other PowerShots: a pre-release, the module in CHDK's menu */
+    beta: {
+      version: '0.1.2 Beta',
+      tag: 'v0.1.2-beta',
+      files: {
+        module: 'mfilm-chdk-0.1.2-beta.zip',
+        films: 'mfilm-chdk-0.1.2-beta-films.zip',
+      },
     },
     chdkTrunk: 'https://mighty-hoernsche.de/trunk/',   // CHDK 1.7.0 (trunk) builds for each camera and firmware
     chdkBuild: '6358',

@@ -50,12 +50,13 @@ const FAMILIES = {
              'DSLR และ EOS M ที่รัน Magic Lantern ได้ มีตัวจำลองกล้องเล่นบนเบราว์เซอร์ ใช้โค้ดเดียวกับในกล้อง'),
   },
   pshot: {
-    key: 'pshot', name: 'Canon PowerShot', sys: 'CHDK', status: 'alpha',
-    statusText: T('Alpha', 'รุ่นทดสอบ (Alpha)'), release: CFG.chdk.tag, releaseKind: T('pre-release', 'pre-release'),
+    key: 'pshot', name: 'Canon PowerShot', sys: 'CHDK', status: 'stable',
+    statusText: T('Ready on G7 X Mark II', 'G7 X Mark II พร้อมใช้'), release: CFG.chdk.full.version,
+    releaseKind: T('other PowerShots: Beta', 'PowerShot รุ่นอื่นเป็น Beta'),
     repo: GH(CFG.chdk.repo), public: true,
     sim: 'preview',
-    blurb: T('Compact PowerShots running CHDK 1.7.0. An alpha for testers: built and tested on a PC, never run on a camera yet.',
-             'PowerShot ที่รัน CHDK 1.7.0 เป็นรุ่นทดสอบสำหรับผู้ทดสอบ ทดสอบบน PC แล้ว แต่ยังไม่เคยรันบนกล้องจริง'),
+    blurb: T('The G7 X Mark II starts M-Film from the card: press Wi-Fi and it is there, with all 79 films, touch and four looks. Nine other PowerShots have a small Beta inside CHDK’s menu, for testers.',
+             'G7 X Mark II เปิด M-Film จากการ์ดได้เลย กดปุ่ม Wi-Fi ก็เข้า มีฟิล์มครบ 79 แบบ ใช้ทัชสกรีนได้ และมีหน้าตา 4 แบบ ส่วน PowerShot อีก 9 รุ่นเป็น Beta ตัวเล็กในเมนู CHDK สำหรับผู้ทดสอบ'),
   },
   sony: {
     key: 'sony', name: 'Sony', sys: 'PlayMemories Camera Apps', status: 'stable',
@@ -68,8 +69,10 @@ const FAMILIES = {
   },
 };
 
-/* PowerShot cameras and risk groups: from the v0.1.0-alpha.1 release notes */
+/* PowerShot cameras: the G7 X Mark II has its own version (CFG.chdk.full); the others the Beta (CFG.chdk.beta),
+   whose zip has one folder per build. Risk groups: from the release notes */
 const PSHOT = [
+  { id: 'G7X2', n: 'PowerShot G7 X Mark II', full: true, build: 'Firmware 1.01' },
   { id: 'G7X', n: 'PowerShot G7 X', build: 'DIGIC6 (d6)', risk: 'lower' },
   { id: 'G5X', n: 'PowerShot G5 X', build: 'DIGIC6 (d6)', risk: 'lower' },
   { id: 'G16', n: 'PowerShot G16', build: 'DIGIC6 (d6)', risk: 'lower' },
@@ -79,14 +82,13 @@ const PSHOT = [
   { id: 'SX50', n: 'PowerShot SX50 HS', build: 'DIGIC4-5 (d45)', risk: 'medium' },
   { id: 'G12', n: 'PowerShot G12', build: 'DIGIC4-5 (d45)', risk: 'higher' },
   { id: 'S95', n: 'PowerShot S95', build: 'DIGIC4-5 (d45)', risk: 'higher' },
-  { id: 'G7X2', n: 'PowerShot G7 X Mark II', build: 'DIGIC7 (d7)', risk: 'experimental' },
 ];
 const RISK = {
   lower: T('Lower risk · start here', 'เสี่ยงต่ำ · เริ่มที่นี่'),
   medium: T('Medium risk', 'เสี่ยงปานกลาง'),
   higher: T('Higher risk', 'เสี่ยงสูง'),
-  experimental: T('Experimental', 'ทดลอง'),
 };
+/* the films of the Beta; the G7 X Mark II has every film */
 const PSHOT_FILMS = ['portra400', 'gold200', 'ektar100', 'superia400', 'hp5', 'trix400', 'cinestill800t', 'velvia50'];
 const SONY_FILMS = CFG.sony.films === 'all' ? FILMS.length : CFG.sony.films.length;
 const SHELF_TH = { 'Colour negative': 'ฟิล์มสีเนกาทีฟ', 'Slide and cross-processed': 'สไลด์และ cross-process', 'Black and white': 'ขาวดำ', 'Cinema': 'ฟิล์มภาพยนตร์' };
@@ -248,7 +250,7 @@ function drawnBody(kind) {
 /* ---------- the stage: one camera, its screen, and what the screen can honestly show ---------- */
 function modelsOf(fam) {
   if (fam === 'eos') return EOS.map(c => ({ id: c.id, n: c.n.replace(/^Canon /, ''), st: c.st, fw: c.fw }));
-  if (fam === 'pshot') return PSHOT.map(c => ({ id: c.id, n: c.n, st: 'alpha' }));
+  if (fam === 'pshot') return PSHOT.map(c => ({ id: c.id, n: c.n, st: c.full ? 'stable' : 'beta' }));
   return SONY.filter(c => SONY_BACKS[c.id]).map(c => ({ id: c.id, n: c.n, st: c.st }));   // the simulator has these bodies
 }
 
@@ -422,9 +424,9 @@ const PAGE = {
         <li><b>${T('Develop it', 'ล้างฟิล์ม')}</b>${T('Rewind the roll, then Darkroom on HOME. Watch the trays work.', 'กรอฟิล์มกลับ แล้วเข้า Darkroom ในหน้า HOME ดูห้องมืดทำงาน')}</li>
         <li><b>${T('See the prints', 'ดูภาพที่ได้')}</b>${T('Each frame in the film’s real colours. ENTER zooms.', 'ดูทุกภาพด้วยสีฟิล์มจริง กด ENTER เพื่อซูม')}</li>`;
       else if (F.sim === 'preview') guide.innerHTML = `
-        <li class="on"><b>${T('Pick a film', 'เลือกฟิล์ม')}</b>${T('This build has 8 film looks. See each one on the screen.', 'รุ่นนี้มี 8 ฟิล์ม เลือกแล้วดูโทนบนจอ')}</li>
-        <li><b>${T('Check your camera', 'เช็กรุ่นกล้อง')}</b>${T('10 PowerShots, grouped by risk.', 'รองรับ 10 รุ่น แบ่งตามระดับความเสี่ยง')}</li>
-        <li><b>${T('Help test it', 'ช่วยทดสอบ')}</b>${T('Own one? The alpha needs testers.', 'มีกล้องรุ่นนี้? เรากำลังหาคนช่วยทดสอบ')}</li>`;
+        <li class="on"><b>${T('Pick a film', 'เลือกฟิล์ม')}</b>${T('Eight of the films, each on the screen.', 'ตัวอย่าง 8 ฟิล์ม เลือกแล้วดูโทนบนจอ')}</li>
+        <li><b>${T('Check your camera', 'เช็กรุ่นกล้อง')}</b>${T('The G7 X Mark II is ready, with all 79 films. Nine others are in Beta, with these 8.', 'G7 X Mark II พร้อมใช้ มีครบ 79 ฟิล์ม อีก 9 รุ่นเป็น Beta มี 8 ฟิล์มนี้')}</li>
+        <li><b>${T('Help test it', 'ช่วยทดสอบ')}</b>${T('Own one of the nine? The Beta needs testers.', 'มีกล้องใน 9 รุ่นนี้? Beta กำลังหาคนช่วยทดสอบ')}</li>`;
       else guide.innerHTML = `
         <li class="on"><b>${T('What exists', 'ตอนนี้มีอะไร')}</b>${T(`M-Film Sony ${CFG.sony.version}: all ${SONY_FILMS} films, film shelf, rolls, an in-camera darkroom. ${SONY_N} bodies.`, `M-Film Sony ${CFG.sony.version}: ฟิล์มครบ ${SONY_FILMS} แบบ ชั้นฟิล์ม ม้วนฟิล์ม และห้องมืดในกล้อง รองรับ ${SONY_N} รุ่น`)}</li>
         <li><b>${T('Where it stands', 'สถานะล่าสุด')}</b>${T('a5000 and a6000: ready, tested on real cameras. a5100, a6300, a6500, a7, RX, NEX, HX/WX: beta, supported by the same build, not yet tested on a real camera. Compressed RAW (JPEG on the HX/WX).', 'a5000 และ a6000: พร้อมใช้ ทดสอบบนกล้องจริงแล้ว ส่วน a5100, a6300, a6500, a7, RX, NEX, HX/WX: Beta build เดียวกันรองรับ แต่ยังไม่ทดสอบบนกล้องจริง ล้างได้เฉพาะ RAW แบบบีบอัด (HX/WX ล้างจาก JPEG)')}</li>
@@ -435,7 +437,7 @@ const PAGE = {
       callout.innerHTML = F.sim === 'wasm'
         ? `<b>${T('Playable now.', 'เล่นได้แล้ว')}</b> ${T(`This is the real film OS (M-Film ${CFG.eos.fallback}) compiled to WebAssembly, running in your browser. Switch bodies to see where each camera keeps its buttons.`, `นี่คือ film OS ตัวจริง (M-Film ${CFG.eos.fallback}) ที่คอมไพล์เป็น WebAssembly ทำงานอยู่ในเบราว์เซอร์ของคุณ สลับรุ่นเพื่อดูตำแหน่งปุ่มของแต่ละกล้อง`)} <a class="link" href="install.html?cam=eos">${T('Install →', 'ติดตั้ง →')}</a>`
         : F.sim === 'preview'
-          ? `<b>${T('Preview, not a simulator.', 'พรีวิว ไม่ใช่ตัวจำลอง')}</b> ${T('The PowerShot screens are not in the browser yet. What you see is the film look on a sample photo.', 'ยังไม่มีหน้าจอ PowerShot บนเบราว์เซอร์ สิ่งที่เห็นคือโทนฟิล์มบนภาพตัวอย่าง')} <a class="link" href="install.html?cam=pshot">${T('Tester guide →', 'คู่มือผู้ทดสอบ →')}</a>`
+          ? `<b>${T('Preview, not a simulator.', 'พรีวิว ไม่ใช่ตัวจำลอง')}</b> ${T('The PowerShot screens are not in the browser yet. What you see is the film look on a sample photo.', 'ยังไม่มีหน้าจอ PowerShot บนเบราว์เซอร์ สิ่งที่เห็นคือโทนฟิล์มบนภาพตัวอย่าง')} <a class="link" href="install.html?cam=pshot">${T('Install guide →', 'คู่มือติดตั้ง →')}</a>`
           : F.sim === 'sony'
             ? `<b>${T('Playable now.', 'เล่นได้แล้ว')}</b> ${T(`The screens of M-Film Sony ${CFG.sony.version}, redrawn in your browser, on the back of each body. The prints use the films’ real colour tables on sample photos; the camera develops your own RAW files.`, `หน้าจอของ M-Film Sony ${CFG.sony.version} วาดใหม่ในเบราว์เซอร์ บนด้านหลังของกล้องแต่ละรุ่น รูปที่ล้างใช้ตารางสีฟิล์มจริงกับภาพตัวอย่าง ส่วนในกล้องจะล้าง RAW ของคุณเอง`)} <a class="link" href="install.html?cam=sony">${T('Install →', 'ติดตั้ง →')}</a>`
             : `<b>${T('Not playable here yet.', 'ยังเล่นบนเว็บไม่ได้')}</b> <a class="link" href="install.html?cam=${F.key}">${T('Install →', 'ติดตั้ง →')}</a>`;
@@ -523,7 +525,7 @@ const PAGE = {
     const yes = T('Yes', 'มี'), tbc = T('To be confirmed', 'รอยืนยัน');
     $('#spec').innerHTML = [
       ['ISO', f.iso], [T('Process', 'กระบวนการล้าง'), f.p], [T('Shelf', 'ชั้น'), T(f.s, SHELF_TH[f.s])], [T('Look', 'ที่มาของโทน'), f.st || '—'],
-      ['Canon EOS', yes], ['Canon PowerShot', PSHOT_FILMS.includes(f.k) ? T('Yes · optional films zip', 'มี · ใน zip ฟิล์มเสริม') : '—'],
+      ['Canon EOS', yes], ['Canon PowerShot', PSHOT_FILMS.includes(f.k) ? T('Yes · G7 X Mark II, and the Beta’s films zip', 'มี · G7 X Mark II และ zip ฟิล์มเสริมของ Beta') : T('Yes · G7 X Mark II', 'มี · G7 X Mark II')],
       ['Sony', CFG.sony.films === 'all' || CFG.sony.films.includes(f.k)
         ? T(`Yes · ${CFG.sony.version}`, `มี · ${CFG.sony.version}`) : tbc],
     ].map(([d, v]) => `<div><dt>${d}</dt><dd>${v}</dd></div>`).join('');
@@ -543,8 +545,9 @@ const PAGE = {
         <td><a class="link" href="try.html?cam=eos&model=${encodeURIComponent(c.id)}">${T('Try', 'ลอง')}</a></td></tr>`;
     }).join('');
     $('#eos-later').innerHTML = `${T('Not yet (Magic Lantern itself is experimental there):', 'ยังไม่รองรับ (Magic Lantern บนรุ่นเหล่านี้ยังเป็นรุ่นทดลอง):')} ${(window.MF_EOS_LATER || []).map(n => n.replace(/^Canon /, '')).join(' · ')}`;
-    $('#ps-rows').innerHTML = PSHOT.map(c => `<tr><td><b>${c.n}</b></td><td class="fw">${c.build}</td><td>${RISK[c.risk]}</td><td>${stMark('alpha', T('Alpha · untested on camera', 'Alpha · ยังไม่ทดสอบบนกล้อง'))}</td>
-      <td><a class="link" href="try.html?cam=pshot&model=${c.id}">${T('Preview', 'พรีวิว')}</a></td></tr>`).join('');
+    $('#ps-rows').innerHTML = PSHOT.map(c => `<tr><td><b>${c.n}</b></td><td class="fw hide-s">${c.build}</td><td>${c.full ? CFG.chdk.full.version : CFG.chdk.beta.version}</td>
+      <td>${c.full ? stMark('stable') : stMark('beta')}${c.full ? '' : `<br><span class="faint small">${RISK[c.risk]}</span>`}</td>
+      <td><a class="link" href="install.html?cam=pshot&body=${c.full ? 'g7x2' : 'beta'}">${T('Install', 'ติดตั้ง')}</a></td></tr>`).join('');
     $('#fams').innerHTML = famCols(true);
     if ($('#eos-new')) $('#eos-new').innerHTML = whatsNew();
     // sticky family nav follows the scroll
@@ -557,13 +560,16 @@ const PAGE = {
     const pick = $('#pick3'), out = $('#wizard'), eosGuide = $('#eos-guide');
     const q = new URLSearchParams(location.search);
     /* ?cam=<family>; ?camera=<EOS body> is the old install page's link: the Canon EOS guide (#eos-guide,
-       assets/eos/install.js, which keeps its step in #s1 … #s7). The PowerShot step is &step=<n>. */
+       assets/eos/install.js, which keeps its step in #s1 … #s7). The PowerShot step is &step=<n>, of the steps
+       for &body=g7x2 (the G7 X Mark II) or &body=beta (the others); without a body it asks which. */
     let fam = Object.hasOwn(FAMILIES, q.get('cam') || '') ? q.get('cam') : q.get('camera') ? 'eos' : null;
-    let step = Math.max(0, (parseInt(q.get('step'), 10) || 1) - 1);
+    let body = ['g7x2', 'beta'].includes(q.get('body')) ? q.get('body') : null;
+    let step = Math.max(0, (parseInt(q.get('step'), 10) || (body ? 2 : 1)) - 1);
     const url = () => {
       const p = new URLSearchParams(location.search);
       p.set('cam', fam);
       if (fam === 'pshot' || fam === 'sony') p.set('step', step + 1); else p.delete('step');
+      if (fam === 'pshot' && body) p.set('body', body); else p.delete('body');
       if (fam !== 'eos') p.delete('camera');
       history.replaceState(null, '', '?' + p + (fam === 'eos' ? location.hash : ''));
     };
@@ -583,14 +589,15 @@ const PAGE = {
       out.hidden = fam === 'eos';
       if (fam === 'eos') { out.innerHTML = ''; return; }
       if (!fam) { out.innerHTML = `<p class="muted" style="padding:40px 0">${T('Choose your camera family above: each has its own steps.', 'เลือกตระกูลกล้องด้านบนก่อน แต่ละแบบมีขั้นตอนของตัวเอง')}</p>`; return; }
-      const steps = fam === 'sony' ? sonySteps() : psSteps();
+      const steps = fam === 'sony' ? sonySteps() : psSteps(body), ask = fam === 'pshot' && !body;
       step = Math.min(step, steps.length - 1);
       out.innerHTML = `<div class="ig">
-        <div class="ig-bar"><span class="tnum faint">${T('Step', 'ขั้นที่')} <b style="color:var(--ink)">${step + 1}</b> / ${steps.length}</span>
-          <div class="ig-segs">${steps.map((_, j) => `<i class="${j <= step ? 'on' : ''}"></i>`).join('')}</div>
+        <div class="ig-bar"><span class="tnum faint">${T('Step', 'ขั้นที่')} <b style="color:var(--ink)">${step + 1}</b>${ask ? '' : ` / ${steps.length}`}</span>
+          <div class="ig-segs">${ask ? '' : steps.map((_, j) => `<i class="${j <= step ? 'on' : ''}"></i>`).join('')}</div>
           <div style="display:flex;gap:8px"><button class="btn ghost sm" data-go="-1" ${step === 0 ? 'disabled' : ''}>←</button><button class="btn sm" data-go="1" ${step === steps.length - 1 ? 'disabled' : ''} id="next">${T('Next', 'ถัดไป')} →</button></div></div>
         <section class="ig-step ${anim ? 'anim' : ''}"><div class="n">${step + 1}</div>${steps[step]}</section></div>`;
       $$('[data-go]', out).forEach(b => b.onclick = () => { step += +b.dataset.go; url(); draw(true); });
+      $$('[data-body]', out).forEach(b => b.onclick = () => { body = b.dataset.body; step = 1; url(); draw(true); });
       const gate = $('#gate', out); if (gate) { $('#next').disabled = !gate.checked; gate.onchange = () => { $('#next').disabled = !gate.checked; }; }
     }
     if (fam) url();
@@ -652,38 +659,94 @@ function famCols(withLinks) {
   return Object.values(FAMILIES).map((f, i) => `<a class="fam" href="${withLinks ? '#' + f.key : 'cameras.html#' + f.key}">
     <span class="num">0${i + 1} · ${f.sys}</span><h3>${f.name}</h3>${famMark(f)}<p>${f.blurb}</p>
     <dl><dt>${T('Release', 'เวอร์ชัน')}</dt><dd>${f.release} <span class="faint">(${f.releaseKind})</span></dd>
-    <dt>${T('Cameras', 'กล้อง')}</dt><dd>${f.key === 'eos' ? EOS.length + T(' entries', ' รายการ') : f.key === 'pshot' ? PSHOT.length : SONY_N + T(' (a5000, a6000 tested)', ' (ทดสอบแล้ว: a5000, a6000)')}</dd>
-    <dt>${T('Films', 'ฟิล์ม')}</dt><dd>${f.key === 'eos' ? FILMS.length : f.key === 'pshot' ? PSHOT_FILMS.length : SONY_FILMS}</dd>
+    <dt>${T('Cameras', 'กล้อง')}</dt><dd>${f.key === 'eos' ? EOS.length + T(' entries', ' รายการ') : f.key === 'pshot' ? PSHOT.length + T(' (G7 X Mark II tested)', ' (ทดสอบแล้ว: G7 X Mark II)') : SONY_N + T(' (a5000, a6000 tested)', ' (ทดสอบแล้ว: a5000, a6000)')}</dd>
+    <dt>${T('Films', 'ฟิล์ม')}</dt><dd>${f.key === 'eos' ? FILMS.length : f.key === 'pshot' ? FILMS.length + T(` (Beta: ${PSHOT_FILMS.length})`, ` (Beta: ${PSHOT_FILMS.length})`) : SONY_FILMS}</dd>
     <dt>${T('Try in browser', 'ลองบนเว็บ')}</dt><dd>${f.sim in SIMS ? T('Playable', 'เล่นได้จริง') : f.sim === 'preview' ? T('Film preview', 'พรีวิวฟิล์ม') : T('Not yet', 'ยังไม่มี')}</dd></dl>
     <span class="go">${T('Details →', 'ดูรายละเอียด →')}</span></a>`).join('');
 }
 
 /* ---------- install steps ---------- */
 function path(...p) { return `<div class="path">${p.map(x => `<span>${x}</span>`).join('<i>→</i>')}</div>`; }
-function psSteps() {
+/* the PowerShot steps: which camera first, then the steps of the G7 X Mark II's own version or of the Beta */
+function psSteps(body) {
+  return [psWhich(body), ...(body === 'g7x2' ? g7x2Steps() : body === 'beta' ? betaSteps() : [])];
+}
+function psWhich(body) {
+  const { full, beta } = CFG.chdk;
+  const card = (key, name, meta, mark) => `<button data-body="${key}" aria-pressed="${key === body}"><b>${name}</b>${mark}<span class="meta">${meta}</span></button>`;
+  return `<h2>${T('Which PowerShot is it?', 'PowerShot รุ่นไหน')}</h2>
+    <p>${T('They are two different versions, and one does not work on the other’s cameras.', 'สองแบบนี้เป็นคนละเวอร์ชัน ใช้แทนกันไม่ได้')}</p>
+    <div class="pick3 two">
+      ${card('g7x2', 'G7 X Mark II', `${full.version} · ${T('firmware 1.01', 'firmware 1.01')}`, stMark('stable'))}
+      ${card('beta', T('Another PowerShot', 'PowerShot รุ่นอื่น'), `${beta.version} · ${PSHOT.filter(c => !c.full).map(c => c.n.replace('PowerShot ', '')).join(', ')}`, stMark('beta'))}
+    </div>
+    <p class="tip" style="margin-top:22px">${T('PowerShots that are not named here can’t run M-Film. A G7 X Mark II with firmware 1.10 or 1.20 can only try the Beta, and no such camera has yet.', 'PowerShot ที่ไม่มีชื่อตรงนี้ยังใช้ไม่ได้ ส่วน G7 X Mark II ที่เป็น firmware 1.10 หรือ 1.20 ลองได้เฉพาะ Beta ซึ่งยังไม่มีใครลองบนกล้องนั้น')}</p>`;
+}
+const chdkBtn = text => `<a class="btn ghost" href="${CFG.chdk.chdkTrunk}" target="_blank" rel="noopener">${text}</a>`;
+function g7x2Steps() {
+  const { repo, full } = CFG.chdk, u = n => asset(repo, full.tag, n), guide = `${GH(repo)}/blob/${full.tag}/docs/G7XMARKII-TEST.md`;
   return [
-    `<h2>${T('Read this first: it is an alpha', 'อ่านก่อน: นี่คือรุ่นทดสอบ')}</h2>
-     <div class="warn"><b>${T('This build has never run on a real camera.', 'รุ่นนี้ยังไม่เคยรันบนกล้องจริง')}</b>
-     <p>${T('Built and tested on a PC with real .CR2 files. It may hang or draw screens wrongly: take the battery out if it does. Use a spare card with nothing on it you need.', 'ทดสอบบน PC ด้วยไฟล์ .CR2 จริง อาจค้างหรือแสดงจอผิดได้ ถ้าค้างให้ถอดแบต ใช้การ์ดสำรองที่ไม่มีข้อมูลสำคัญ')}</p></div>
-     <label class="gate"><input type="checkbox" id="gate"> ${T('I understand, and I have a spare card.', 'เข้าใจแล้ว และมีการ์ดสำรอง')}</label>`,
-    `<h2>${T('Is your camera on the list?', 'กล้องของคุณอยู่ในรายการไหม')}</h2>
-     <table class="risk"><tr><th>${T('Risk', 'ความเสี่ยง')}</th><th>${T('Cameras', 'กล้อง')}</th><th>${T('Module build', 'module build')}</th></tr>
-     ${['lower', 'medium', 'higher', 'experimental'].map(r => `<tr><td>${RISK[r]}</td><td>${PSHOT.filter(c => c.risk === r).map(c => c.n.replace('PowerShot ', '')).join(', ')}</td><td class="tnum">${PSHOT.find(c => c.risk === r).build}</td></tr>`).join('')}</table>
-     <p class="tip">${T('Other PowerShots are not supported.', 'PowerShot รุ่นอื่นยังไม่รองรับ')}</p>`,
-    `<h2>${T('Install CHDK 1.7.0 (full)', 'ติดตั้ง CHDK 1.7.0 (แบบ full)')}</h2><p>${T('The build for your camera and firmware. Checked against build 6358. CHDK 1.6.x does not work.', 'เลือก build ตามรุ่นและ firmware ของกล้อง ตรวจสอบกับ build 6358 แล้ว ถ้าเป็น CHDK 1.6.x จะใช้ไม่ได้')}</p><a class="btn ghost" href="${CFG.chdk.chdkTrunk}" target="_blank" rel="noopener">${T('CHDK 1.7.0 trunk builds ↗', 'ดาวน์โหลด CHDK 1.7.0 (trunk) ↗')}</a>`,
-    `<h2>${T('Set up the Canon menu', 'ตั้งค่าเมนู Canon')}</h2>${path('Image quality', 'RAW')}${path('File Numbering', 'Continuous')}`,
-    psDownload(),
-    `<h2>${T('Copy to the card, as INSTALL.txt says', 'คัดลอกลงการ์ดตาม INSTALL.txt')}</h2><p>${T('Pick the folder that matches your camera’s module build. The zip’s INSTALL.txt is the reference.', 'เลือกโฟลเดอร์ที่ตรงกับ module build ของกล้อง ยึด INSTALL.txt ใน zip เป็นหลัก')}</p>`,
-    `<h2>${T('Test, following the testing guide', 'ทดสอบตามคู่มือผู้ทดสอบ')}</h2><p>${T('The guide says what to try first and what to write down. Photos develop at size S on the camera for now.', 'คู่มือบอกว่าควรลองอะไรก่อนและต้องจดอะไร ตอนนี้ล้างภาพในกล้องได้เฉพาะขนาด S')}</p><a class="btn ghost" href="${FAMILIES.pshot.repo}/blob/main/docs/TESTING.md">TESTING.md ↗</a>`,
-    `<h2>${T('Tell us what happened', 'ส่งผลการทดสอบ')}</h2><p>${T('Worked or not, every report helps. Removing it: delete CHDK/MODULES/MFILM.FLT, CHDK/SCRIPTS/MFILMPRB.LUA and the MFILM folder.', 'ได้หรือไม่ได้ก็ช่วยเราได้ทั้งนั้น ถ้าจะลบออก: ลบ CHDK/MODULES/MFILM.FLT, CHDK/SCRIPTS/MFILMPRB.LUA และโฟลเดอร์ MFILM')}</p><a class="btn" href="${FAMILIES.pshot.repo}/issues/new/choose">${T('Send a test report ↗', 'ส่งรายงานผลทดสอบ ↗')}</a>`,
+    `<h2>${T('The card and the firmware', 'เตรียมการ์ดและเช็ก firmware')}</h2>
+     <ol class="ig-list">
+       <li>${T('Copy your pictures off the card, then format it in the camera. It has to be <b>32 GB or smaller</b>: the camera does not start from a larger one.', 'คัดลอกรูปออกจากการ์ดก่อน แล้วฟอร์แมตในกล้อง การ์ดต้อง<b>ไม่เกิน 32 GB</b> ถ้าใหญ่กว่านี้กล้องจะไม่เปิดจากการ์ด')}</li>
+       <li>${T('The camera’s firmware has to be <b>1.01</b>. To see it, take a JPEG, copy it to a computer unedited and read its EXIF “Firmware Revision”, for example with ExifTool.', 'firmware ของกล้องต้องเป็น <b>1.01</b> วิธีดู: ถ่าย JPEG หนึ่งรูป คัดลอกลงคอมโดยไม่แต่ง แล้วดู EXIF ช่อง “Firmware Revision” เช่นด้วยโปรแกรม ExifTool')}</li>
+     </ol>
+     <div class="warn"><b>${T('Do not update Canon’s firmware.', 'อย่าอัปเดต firmware ของ Canon')}</b>
+     <p>${T('This version does not start on 1.10 or 1.20, and nobody is known to have gone back to 1.01.', 'เวอร์ชันนี้เปิดไม่ได้บน 1.10 และ 1.20 และยังไม่พบว่ามีใครย้อนกลับมาเป็น 1.01 ได้')}</p></div>`,
+    `<h2>${T('Let the card start the camera (once)', 'ทำให้กล้องเปิดจากการ์ดได้ (ทำครั้งเดียว)')}</h2>
+     <ol class="ig-list">
+       <li>${T('Get the CHDK 1.7.0 “full” package for <b>g7x2</b>, <b>101a</b>. Copy only its file <b>PS.FI2</b> to the top level of the card. Card unlocked.', 'โหลด CHDK 1.7.0 แบบ “full” ของ <b>g7x2</b> รุ่น <b>101a</b> แล้วคัดลอกเฉพาะไฟล์ <b>PS.FI2</b> ไปไว้หน้าแรกของการ์ด การ์ดยังไม่ต้องล็อก')}</li>
+       <li>${T('Turn the camera on with the <b>Playback</b> button and choose Firm Update. “MISSING MODULES” does not matter.', 'เปิดกล้องด้วยปุ่ม <b>Playback</b> แล้วเลือก Firm Update ถ้าขึ้น “MISSING MODULES” ไม่ต้องสนใจ')}${path('MENU', 'Firm Update…', 'OK')}</li>
+       <li>${T('Press <b>Wi-Fi</b>, then go here, and wait for “Finished”. Turn the camera off.', 'กดปุ่ม <b>Wi-Fi</b> แล้วเข้าเมนูตามนี้ รอจนขึ้น “Finished” แล้วปิดกล้อง')}${path('MENU', 'Miscellaneous Stuff', 'SD Card', 'Make Card Bootable…')}</li>
+     </ol>
+     ${chdkBtn(T('CHDK 1.7.0 for g7x2 101a ↗', 'ดาวน์โหลด CHDK 1.7.0 (g7x2 101a) ↗'))}
+     <p class="tip" style="margin-top:18px">${T('Needed again only after the card is formatted.', 'ต้องทำใหม่เฉพาะเมื่อฟอร์แมตการ์ด')}</p>`,
+    `<h2>${T('Copy M-Film to the card', 'คัดลอก M-Film ลงการ์ด')}</h2>
+     <p>${T('One file. Unzip it and copy <b>everything in it</b> to the top level of the card, so that DISKBOOT.BIN and the MFILM folder lie there.', 'มีไฟล์เดียว แตก zip แล้วคัดลอก<b>ทุกอย่างข้างใน</b>ไปไว้หน้าแรกของการ์ด ให้เห็น DISKBOOT.BIN กับโฟลเดอร์ MFILM อยู่ตรงนั้น')}</p>
+     <a class="btn" href="${u(full.file)}">${T('Download', 'ดาวน์โหลด')} ${full.file}</a>
+     <p class="small" style="margin-top:14px"><a class="link" href="${u(full.file + '.sha256')}">${full.file}.sha256</a> · <a class="link" href="${GH(repo)}/releases/tag/${full.tag}">${T('Release page ↗', 'หน้า release ↗')}</a></p>
+     <p class="tip">${T('To update, do the same and replace the files. Rolls and prints stay.', 'ถ้าจะอัปเดต ทำเหมือนกันแล้วเขียนทับไฟล์เดิม ม้วนและภาพที่ล้างแล้วไม่หาย')}</p>`,
+    `<h2>${T('Lock the card and turn the camera on', 'ล็อกการ์ดแล้วเปิดกล้อง')}</h2>
+     <ol class="ig-list">
+       <li>${T('Slide the card’s lock switch to <b>LOCK</b>. That makes the camera start from it. M-Film and Canon can still save.', 'เลื่อนสวิตช์ข้างการ์ดไปที่ <b>LOCK</b> กล้องจะเปิดจากการ์ด โดย M-Film และกล้องยังบันทึกรูปได้ปกติ')}</li>
+       <li>${T('In Canon’s menu set image quality to RAW or RAW + JPEG, File Numbering to Continuous and Touch Operation on.', 'ในเมนู Canon ตั้งคุณภาพภาพเป็น RAW หรือ RAW + JPEG ตั้ง File Numbering เป็น Continuous และเปิด Touch Operation')}</li>
+       <li>${T('Turn the camera on. “M·FILM WI-FI” shows for three seconds. Press <b>Wi-Fi</b>.', 'เปิดกล้อง จะขึ้น “M·FILM WI-FI” 3 วินาที แล้วกดปุ่ม <b>Wi-Fi</b>')}</li>
+     </ol>
+     <p class="tip">${T('It starts as a plain Canon? Then the card is larger than 32 GB, or “Make Card Bootable” did not finish.', 'ถ้าเปิดมาเป็นกล้อง Canon ปกติ แปลว่าการ์ดใหญ่กว่า 32 GB หรือขั้น “Make Card Bootable” ยังไม่เสร็จ')}</p>`,
+    `<h2>${T('Shoot a roll', 'ถ่ายม้วนแรก')}</h2>
+     <ol class="ig-list">
+       <li>${T('Load a film, shoot, press <b>SET</b> to wind on, then develop it in the Darkroom. Prints are JPEG files in MFILM/PRINTS; your RAW files are only read.', 'ใส่ฟิล์ม ถ่าย กด <b>SET</b> เพื่อขึ้นฟิล์ม แล้วล้างใน Darkroom ภาพที่ล้างเป็น JPEG อยู่ใน MFILM/PRINTS ส่วนไฟล์ RAW ถูกอ่านอย่างเดียว')}</li>
+       <li>${T('Settings > <b>Look</b>: Touchable, Classic, Dial or MLite. Settings > <b>Print size</b>: Small takes about 15 seconds a frame, Medium and Large longer.', 'Settings > <b>Look</b> เลือกหน้าตา Touchable, Classic, Dial หรือ MLite และ Settings > <b>Print size</b> เลือกขนาดภาพ Small ใช้ราว 15 วินาทีต่อภาพ Medium กับ Large นานกว่า')}</li>
+       <li>${T('A plain Canon again: unlock the card. For good: copy your pictures to a computer and format the card in the camera.', 'อยากกลับเป็นกล้อง Canon ปกติ: ปลดล็อกการ์ด ถ้าจะเอาออกถาวร: คัดลอกรูปลงคอมแล้วฟอร์แมตการ์ดในกล้อง')}</li>
+     </ol>
+     <p class="tip">${T('If the camera hangs, take the battery out.', 'ถ้ากล้องค้าง ให้ถอดแบต')}</p>
+     <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:18px"><a class="btn ghost" href="${guide}">${T('All keys and gestures ↗', 'ปุ่มและท่าทัชทั้งหมด ↗')}</a><a class="btn ghost" href="${GH(repo)}/issues/new/choose">${T('Something wrong? Tell us ↗', 'มีปัญหา? แจ้งเรา ↗')}</a></div>`,
   ];
 }
-/* PowerShot files: fixed names on the pre-release, so plain links (no API call needed) */
-function psDownload() {
-  const { repo, tag, files } = CFG.chdk, u = n => asset(repo, tag, n);
+function betaSteps() {
+  return [
+    `<h2>${T('Read this first: it is a beta for testers', 'อ่านก่อน: นี่คือ Beta สำหรับผู้ทดสอบ')}</h2>
+     <div class="warn"><b>${T('No camera has finished a develop with it yet.', 'ยังไม่มีกล้องตัวไหนล้างภาพด้วยเวอร์ชันนี้จนเสร็จ')}</b>
+     <p>${T('With the alpha, testers on an S95 and a G15 opened M-Film, loaded a film and counted frames, but the develop stopped. This Beta has a fix for each, checked on a PC only. If the camera hangs, take the battery out. Use a spare card with nothing on it you need.', 'ในรุ่น Alpha ผู้ทดสอบ S95 และ G15 เปิด M-Film ใส่ฟิล์ม และนับภาพได้ แต่ล้างไม่สำเร็จ Beta นี้แก้ทั้งสองจุดแล้ว แต่ทดสอบบน PC เท่านั้น ถ้ากล้องค้างให้ถอดแบต ใช้การ์ดสำรองที่ไม่มีข้อมูลสำคัญ')}</p></div>
+     <p>${T('It is a small module in CHDK’s menu, with 8 films and prints of 720 x 480. The M-Film with 79 films and touch is on the G7 X Mark II only for now.', 'เป็นโมดูลตัวเล็กในเมนู CHDK มี 8 ฟิล์ม ภาพขนาด 720 x 480 ส่วน M-Film ที่มีครบ 79 ฟิล์มและใช้ทัชสกรีนได้ ตอนนี้มีเฉพาะ G7 X Mark II')}</p>
+     <label class="gate"><input type="checkbox" id="gate"> ${T('I understand, and I have a spare card.', 'เข้าใจแล้ว และมีการ์ดสำรอง')}</label>`,
+    `<h2>${T('Which build is yours?', 'กล้องของคุณใช้ build ไหน')}</h2>
+     <table class="risk"><tr><th>${T('Risk', 'ความเสี่ยง')}</th><th>${T('Cameras', 'กล้อง')}</th><th>${T('Module build', 'module build')}</th></tr>
+     ${Object.keys(RISK).map(r => `<tr><td>${RISK[r]}</td><td>${PSHOT.filter(c => c.risk === r).map(c => c.n.replace('PowerShot ', '')).join(', ')}</td><td class="tnum">${PSHOT.find(c => c.risk === r).build}</td></tr>`).join('')}</table>
+     <p class="tip">${T('Other PowerShots are not supported.', 'PowerShot รุ่นอื่นยังไม่รองรับ')}</p>`,
+    `<h2>${T('Install CHDK 1.7.0 (full)', 'ติดตั้ง CHDK 1.7.0 (แบบ full)')}</h2><p>${T('The build for your camera and firmware. Checked against build 6358. CHDK 1.6.x does not work.', 'เลือก build ตามรุ่นและ firmware ของกล้อง ตรวจสอบกับ build 6358 แล้ว ถ้าเป็น CHDK 1.6.x จะใช้ไม่ได้')}</p>${chdkBtn(T('CHDK 1.7.0 trunk builds ↗', 'ดาวน์โหลด CHDK 1.7.0 (trunk) ↗'))}`,
+    `<h2>${T('Set up the Canon menu', 'ตั้งค่าเมนู Canon')}</h2>${path('Image quality', 'RAW')}${path('File Numbering', 'Continuous')}`,
+    betaDownload(),
+    `<h2>${T('Copy to the card, as INSTALL.txt says', 'คัดลอกลงการ์ดตาม INSTALL.txt')}</h2><p>${T('Open the folder of your camera’s build and copy what is <b>inside</b> it to the top level of the card. Then, with CHDK running:', 'เปิดโฟลเดอร์ build ของกล้องคุณ แล้วคัดลอกสิ่งที่อยู่<b>ข้างใน</b>ไปไว้หน้าแรกของการ์ด จากนั้นเปิด CHDK แล้วเข้าตามนี้')}</p>${path('ALT', 'MENU', 'Miscellaneous', 'Tools', 'M-Film')}`,
+    `<h2>${T('Test, following the testing guide', 'ทดสอบตามคู่มือผู้ทดสอบ')}</h2><p>${T('The guide says what to try first and what to write down.', 'คู่มือบอกว่าควรลองอะไรก่อนและต้องจดอะไร')}</p><a class="btn ghost" href="${FAMILIES.pshot.repo}/blob/main/docs/TESTING.md">TESTING.md ↗</a>`,
+    `<h2>${T('Tell us what happened', 'ส่งผลการทดสอบ')}</h2><p>${T('Worked or not, every report helps, above all from an S95 or a G15. Removing it: delete CHDK/MODULES/MFILM.FLT, CHDK/SCRIPTS/MFILMPRB.LUA and the MFILM folder.', 'ได้หรือไม่ได้ก็ช่วยเราได้ทั้งนั้น โดยเฉพาะ S95 และ G15 ถ้าจะลบออก: ลบ CHDK/MODULES/MFILM.FLT, CHDK/SCRIPTS/MFILMPRB.LUA และโฟลเดอร์ MFILM')}</p><a class="btn" href="${FAMILIES.pshot.repo}/issues/new/choose">${T('Send a test report ↗', 'ส่งรายงานผลทดสอบ ↗')}</a>`,
+  ];
+}
+/* PowerShot files: fixed names on the releases, so plain links (no API call needed) */
+function betaDownload() {
+  const { repo, beta: { tag, files } } = CFG.chdk, u = n => asset(repo, tag, n);
   return `<h2>${T('Download and check', 'ดาวน์โหลดและตรวจไฟล์')}</h2>
-    <p>${T('The module, and, optional, the films zip (8 film looks). Check each against its .sha256.', 'ตัวโมดูล และ zip ฟิล์มเสริม (โทนฟิล์ม 8 แบบ ถ้าต้องการ) ตรวจแต่ละไฟล์กับ .sha256 ของมัน')}</p>
-    <p class="warn small">${T('Never run on a real camera yet.', 'ยังไม่เคยรันบนกล้องจริง')}</p>
+    <p>${T('The module, and, optional, the films zip (8 film looks; without it every print is neutral). Check each against its .sha256.', 'ตัวโมดูล และ zip ฟิล์มเสริม (โทนฟิล์ม 8 แบบ ถ้าไม่ลงภาพจะเป็นสีกลาง) ตรวจแต่ละไฟล์กับ .sha256 ของมัน')}</p>
     <div style="display:flex;gap:12px;flex-wrap:wrap">
       <a class="btn" href="${u(files.module)}">${T('Download', 'ดาวน์โหลด')} ${files.module}</a>
       <a class="btn ghost" href="${u(files.films)}">${T('Films zip', 'zip ฟิล์มเสริม')}</a></div>

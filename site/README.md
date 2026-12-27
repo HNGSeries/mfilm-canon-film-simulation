@@ -55,7 +55,7 @@ The browser tests need `playwright` (`npx playwright install chromium`), or
 | `cameras.html` | Every camera, by family, with its status. |
 | `darkrooms.html` | The Darkrooms app. |
 | `faq.html` | Questions, and the download (`#download`). |
-| `install.html` | Installing: `?cam=eos` (or the old `?camera=<platform>`) is the Canon EOS guide with Easy Install, `?cam=pshot&step=<n>` the PowerShot CHDK wizard, `?cam=sony` Sony. |
+| `install.html` | Installing: `?cam=eos` (or the old `?camera=<platform>`) is the Canon EOS guide with Easy Install, `?cam=pshot&body=g7x2&step=<n>` the PowerShot steps for the G7 X Mark II (`body=beta`: the other PowerShots), `?cam=sony` Sony. |
 
 English and Thai: the button in the header sets `<html data-lang>` (saved as `mf-lang`).
 
