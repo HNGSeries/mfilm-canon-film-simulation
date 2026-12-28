@@ -77,6 +77,8 @@ jobs:
           node ml-dev/filmos/web/pagetest.mjs site || { echo "once more"; node ml-dev/filmos/web/pagetest.mjs site; }
       - name: The install page writes a camera's zip onto a card
         run: node ml-dev/filmos/web/installtest.mjs site
+      - name: The install page tells a PowerShot and its firmware from a photo
+        run: node ml-dev/filmos/web/fwtest.mjs site
       - name: The page's text is all there, in English and in Thai
         run: node ml-dev/filmos/web/i18ntest.mjs site
       # every page, each family's install and try page, each film's page: for search engines (robots.txt names it)

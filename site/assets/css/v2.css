@@ -299,6 +299,20 @@ html[data-lang="th"] .ct th { text-transform: none; letter-spacing: 0; font-size
 .pick3.ps button:nth-child(n+4) { border-top: 1px solid var(--hair); }
 .ps-h { font-size: 17px; margin: 30px 0 12px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
 @media (max-width: 860px) { .pick3 { grid-template-columns: 1fr; } .pick3 button { border-right: 0; border-bottom: 1px solid var(--hair); } .pick3.ps { grid-template-columns: 1fr 1fr; } .pick3.ps button, .pick3.ps button:nth-child(n+4) { border-top: 0; border-right: 0; padding: 14px 12px 14px 0; } }
+/* the photo check: a photo says the PowerShot's model and firmware (app.js fwCheck) */
+.ig-step .fwc { border: 1px dashed var(--hair-strong); border-radius: 6px; padding: 20px; margin: 24px 0; transition: border-color .2s; }
+.ig-step .fwc.over { border-color: var(--amber); }
+.fwc-t { display: block; font-size: 19px; font-weight: 600; margin-bottom: 6px; }
+.fwc label.btn { position: relative; cursor: pointer; }
+.fwc label.btn:focus-within { outline: 2px solid var(--ink); outline-offset: 3px; }
+.fwc input { position: absolute; inset: 0; opacity: 0; cursor: pointer; font-size: 0; }
+.ig-step .fwc-own { font-size: 14px; margin: 12px 0 0; }
+.fwc-say { border-top: 1px solid var(--hair); margin-top: 18px; padding-top: 16px; }
+.fwc-say > b { display: block; font-size: 19px; font-weight: 600; margin-bottom: 4px; overflow-wrap: anywhere; }
+.fwc-say.ok > b { color: var(--amber); } .fwc-say.no > b { color: var(--err); }
+.ig-step .fwc-say p { margin-bottom: 0; } .fwc-say .btn { margin-top: 14px; }
+.fwc-hand { margin: -8px 0 24px; font-size: 15px; color: var(--muted); } .fwc-hand summary { cursor: pointer; }
+.ig-step .fwc-hand p { margin: 10px 0 0; }
 .ig { width: min(860px, 100%); margin: 0 auto; }
 .ig-bar { position: sticky; top: var(--header-h); z-index: 6; background: var(--ground); display: grid; grid-template-columns: auto 1fr auto; gap: 18px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--hair); }
 .ig-segs { display: flex; gap: 4px; } .ig-segs i { flex: 1; height: 2px; background: var(--hair-strong); transition: background .3s; } .ig-segs i.on { background: var(--amber); }
