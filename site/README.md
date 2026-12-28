@@ -38,6 +38,7 @@ newest `v*` release's zips into it, then `python3 ml-dev/filmos/web/dl.py site/d
 ```bash
 node ml-dev/filmos/web/pagetest.mjs site      # shoots and develops a roll in the try page
 node ml-dev/filmos/web/installtest.mjs site   # the Canon EOS guide and Easy Install
+node ml-dev/filmos/web/fwtest.mjs             # the PowerShot and its firmware, from a photo
 node ml-dev/filmos/web/i18ntest.mjs           # English and Thai, side by side
 python3 ml-dev/tools/zipnametest.py           # zip names: releases.js against the build
 ```
@@ -62,7 +63,8 @@ English and Thai: the button in the header sets `<html data-lang>` (saved as `mf
 ## Files
 
 - `assets/js/config.js` (repos, release tags), `data.js` (films and cameras), `app.js` (every page),
-  `downloads.js` (the download dialogs), `releases.js` (GitHub releases and the zip for a camera).
+  `downloads.js` (the download dialogs), `photofw.js` (a PowerShot's model and
+  firmware from a photo, read in the browser: nothing is uploaded), `releases.js` (GitHub releases and the zip for a camera).
 - `assets/eos/`: the Canon EOS install guide (`install.js`), writing the zip to an SD card from the
   browser (`easyinstall.js`) and its English and Thai (`i18n.js`).
 - `assets/sim/`: the camera. `camera.js` runs `fos/mfilm.wasm` (its screen onto a canvas, the keys
