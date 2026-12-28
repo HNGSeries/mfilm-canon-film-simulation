@@ -41,6 +41,11 @@ From the [latest release](../../releases/latest) (or the newest run under *Actio
 
 The firmware must match exactly (MENU → last settings tab → *Firmware ver.*).
 
+**650D / T4i: 1.0.4 only.** Canon's newest firmware for the 650D is 1.0.5, and M-Film needs 1.0.4: don't
+update to 1.0.5. From an older one (1.0.1, say), 1.0.4 is a normal update. We haven't found a Canon page
+that still offers the 1.0.4 file (`v104-t4i-650d-x6i-win.zip`), and no one has told us of a 650D going
+back from 1.0.5 to 1.0.4 ([#334](../../issues/334)). If you know of an official link, tell us there.
+
 **One file a camera (since 0.2).** The film OS is a module that loads after the camera has started
 (`ML/modules/filmos.mo`), on every camera: Magic Lantern then takes about as much of the camera's memory
 at power on as it does alone ([MEMORY.md](ml-dev/MEMORY.md)). The 100D, 70D, 550D, 600D, 1100D, 650D and
