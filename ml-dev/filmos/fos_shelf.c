@@ -159,6 +159,18 @@ struct fos_can *ui_can(int film)
     }
     fos_can_free(cans[slot].c);
     cans[slot].c = can_painted(0, film);
+    /* No room: a quick run along the shelf leaves labels of films that are out of sight by now, and nothing
+     * else ever gave them back (every canister was gone until M-Film was closed). The oldest go first */
+    while (!cans[slot].c)
+    {
+        int old = -1;
+        for (int i = 0; i < MAX_CANS; i++)
+            if (cans[i].c && (old < 0 || cans[i].used < cans[old].used)) old = i;
+        if (old < 0) break;
+        fos_can_free(cans[old].c);
+        cans[old].c = 0;
+        cans[slot].c = can_painted(0, film);
+    }
     cans[slot].film = film;
     cans[slot].used = ++can_clock;
     return cans[slot].c;

@@ -243,8 +243,23 @@ void fos_port_photo(const uint8_t (*pal)[3], int n, int k)
 void fos_port_log(const char *msg) { fprintf(stderr, "[%6d ms] %s\n", now_ms, msg); }
 int  fos_port_dev_cap() { return 12; }
 
-void *fos_port_alloc(int size) { return malloc(size); }
-void fos_port_free(void *p) { free(p); }
+/* FOS_MEM_KB=1500: a camera with that much and no more for the film OS */
+#ifdef __APPLE__
+#include <malloc/malloc.h>
+#define malloc_usable_size malloc_size
+#else
+#include <malloc.h>
+#endif
+static long mem_used, mem_refused;
+void *fos_port_alloc(int size)
+{
+    const char *lim = getenv("FOS_MEM_KB");
+    if (lim && mem_used + size > atol(lim) * 1024) { mem_refused++; return 0; }
+    void *p = malloc(size);
+    if (p) mem_used += (long) malloc_usable_size(p);
+    return p;
+}
+void fos_port_free(void *p) { if (p) mem_used -= (long) malloc_usable_size(p); free(p); }
 
 void fos_port_roll(struct fos_roll *r) { *r = roll; }
 int  fos_port_get(int s)
@@ -414,6 +429,7 @@ int main(int argc, char **argv)
     fos_ui_run(open);
     if (frame_dirty) dump();
     fprintf(stderr, "%d frames, %d ms\n", frame_no, now_ms);
+    if (mem_refused) fprintf(stderr, "memory: refused %ld times\n", mem_refused);
     if (labels_painted) fprintf(stderr, "labels: %d painted\n", labels_painted);
     if (coarse_frames) fprintf(stderr, "coarse: %d frames, the last one shown %s\n", coarse_frames, coarse_shown ? "coarse" : "whole");
     if (overdraw_n) fprintf(stderr, "overdraw: %d scribbles, %d not painted again, %d frames showed one\n", overdraw_n, overdraw_missed, overdraw_shown);
