@@ -189,6 +189,10 @@ export class Camera extends EventTarget {
   get lvOn() { return this.ex ? !!this.ex.web_lv_on() : true; }
   setLv(on) { this.ex && this.ex.web_lv(on ? 1 : 0); }
 
+  // the picture taken off LiveView, and how mkcr2 makes a RAW file of it (the PowerShots have their own: ps/camera.js)
+  get frameSize() { return { w: 864, h: 576 }; }
+  rawArgs(name, n) { return ['mkcr2', name, '--small', '--image', '/tmp/shot.pfm', '--seed', String(n)]; }
+
   // returns 'shot', 'noroll', 'locked' (finished, wind lever, film OS up) or 'busy'
   async fire() {
     if (!this.ex || this.firing) return 'busy';
@@ -199,10 +203,11 @@ export class Camera extends EventTarget {
     try {
       this.dispatchEvent(new Event('shutter'));
       await frame();
-      const pfm = this.live.capturePFM(864, 576);
+      const { w, h } = this.frameSize;
+      const pfm = this.live.capturePFM(w, h);
       this.card.write('tmp/shot.pfm', pfm);
       const name = `/card/DCIM/100CANON/IMG_${String(n).padStart(4, '0')}.CR2`;
-      this.runTool(this.mkcr2, ['mkcr2', name, '--small', '--image', '/tmp/shot.pfm', '--seed', String(n)]);
+      this.runTool(this.mkcr2, this.rawArgs(name, n));
       this.card.nodes.delete('tmp/shot.pfm');
       this.ex.web_shot_end();
       return 'shot';

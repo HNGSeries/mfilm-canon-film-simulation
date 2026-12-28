@@ -6,7 +6,7 @@
 //  - the darkroom: a print is the same scene developed by the real M-Film colour tables on a PC
 //    (assets/img/compare/<scene>/<film>.jpg), brought up a frame at a time as the camera does, only faster.
 
-import { SCREEN, HOME, BANNER, SETTINGS_VISIBLE, BOOT_MS, REWIND_MS, LOAD_MS, DARK_ROWS, UiModel, SonyView, homeItem, homeItemCount, hasRoll, preloadCans } from './view.js';
+import { SCREEN, HOME, BANNER, BOOT_MS, REWIND_MS, LOAD_MS, UiModel, SonyView, homeItem, homeItemCount, hasRoll, preloadCans } from './view.js';
 import { Settings, Exp, Favorites, EXPOSURE_CHOICES, GROUP_NAMES, byKey, forGroup, Roll, pad3 } from './model.js';
 import { FILMS } from './films.js';
 
@@ -15,6 +15,7 @@ export const K = { UP: 'up', DOWN: 'down', LEFT: 'left', RIGHT: 'right', ENTER: 
 
 const SHUTTERS = [[30, 1], [15, 1], [8, 1], [4, 1], [2, 1], [1, 1], [1, 2], [1, 4], [1, 8], [1, 15], [1, 30], [1, 60], [1, 125], [1, 250], [1, 500], [1, 1000], [1, 2000], [1, 4000]];
 const APERTURES = [350, 400, 450, 500, 560, 630, 710, 800, 900, 1000, 1100, 1300, 1400, 1600, 1800, 2000, 2200];
+const TESTED = ['ILCE-5000', 'ILCE-6000'];
 const STORE = 'mf-sony-sim';
 const MODE_TOAST_MS = 1500;
 
@@ -32,18 +33,22 @@ function loadState() {
 
 export class SonyApp extends EventTarget {
   /**
-   * canvas: the screen (854 x 480 logical); live: the live view (current(): 'day' | 'night');
-   * model: the camera's name for About (ILCE-5000 ...).
+   * canvas: the screen, of the LCD's shape (854 wide in the layout); live: the live view (current(): 'day' |
+   * 'night', and where its picture lies: rect); body: bodies.js (model for About, jpeg: no RAW).
    */
-  constructor(canvas, live, model) {
+  constructor(canvas, live, body) {
     super();
     this.live = live;
     this.m = new UiModel();
     this.st = loadState();
     this.m.storeState = this.st;
-    this.m.displayInfo = model + ' \u00b7 web simulator';
-    this.m.dBootLine = 'SONY \u00b7 FULL 0.1.0';
+    this.m.displayInfo = body.model + ' \u00b7 web simulator';
+    // as in the app: "Beta" on the bodies nobody had tried it on when 0.1.0 came out
+    if (!TESTED.includes(body.model)) this.m.versionText += ' Beta';
+    this.m.dBootLine = 'SONY \u00b7 FULL ' + this.m.versionText.toUpperCase();
+    if (body.jpeg) this.m.storageFmt = 'fine';
     this.view = new SonyView(canvas, this.m);
+    this.view.lv = live.rect;
     this.timers = {};
     this.saving = false;
     this.dev = null;
@@ -389,7 +394,8 @@ export class SonyApp extends EventTarget {
     const m = this.m;
     m.settingsCursor = row;
     if (row < m.settingsTop) m.settingsTop = row;
-    if (row >= m.settingsTop + SETTINGS_VISIBLE) m.settingsTop = row - SETTINGS_VISIBLE + 1;
+    const vis = this.view.settingsRows;
+    if (row >= m.settingsTop + vis) m.settingsTop = row - vis + 1;
     this.redraw();
   }
 
@@ -547,7 +553,8 @@ export class SonyApp extends EventTarget {
   scrollDark() {
     const m = this.m;
     if (m.darkCursor < m.darkTop) m.darkTop = m.darkCursor;
-    if (m.darkCursor >= m.darkTop + DARK_ROWS) m.darkTop = m.darkCursor - DARK_ROWS + 1;
+    const rows = this.view.darkRows;
+    if (m.darkCursor >= m.darkTop + rows) m.darkTop = m.darkCursor - rows + 1;
     if (m.darkTop < 0) m.darkTop = 0;
   }
   say(s) { this.m.dDarkSub = s; this.redraw(); }

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The film OS for the browser (mfilm.app): site/fos/mfilm.wasm, mkcr2.wasm and
-# the card's data files. Needs clang and wasm-ld with a WASI sysroot, and
+# the card's data files, and the PowerShots' in site/fos/ps/ (ps.sh). Needs clang and wasm-ld with a WASI sysroot, and
 # Binaryen's wasm-opt (Ubuntu: clang lld wasi-libc libclang-rt-18-dev-wasm32 binaryen).
 #   ml-dev/filmos/web/build.sh [out dir]          default: site/fos
 set -euo pipefail
@@ -46,4 +46,6 @@ wasm-opt -O2 --asyncify --pass-arg=asyncify-imports@web.sleep out/mfilm.raw.wasm
 # the shutter: a CR2 from what LiveView shows
 $CC $CFLAGS -o out/mkcr2.raw.wasm ../sim/tools/mkcr2.c -lm
 wasm-opt -O2 out/mkcr2.raw.wasm -o "$OUT/mkcr2.wasm"
+# the PowerShots, each with its own film OS
+bash ./ps.sh "$OUT/ps"
 ls -la "$OUT"

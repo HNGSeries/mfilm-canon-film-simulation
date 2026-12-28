@@ -15,8 +15,10 @@ const HOME_NO_ROLL = [HOME.HERO, HOME.DARK, HOME.SETTINGS, HOME.EXIT];
 export const SETTINGS_VISIBLE = 7;
 const SET_Y0 = 112, SET_PITCH = 44;
 export const BANNER = { INFO: 0, WARN: 1, AMBER: 2 };
-export const W = 854, H = 480;
-export const BOOT_MS = 1700, REWIND_MS = 2400, LOAD_MS = 1700, DARK_ROWS = 4;
+/** The layout: 854 wide; 480 high on a 16:9 screen, more on a higher one (SonyView.H). */
+export const W = 854, H0 = 480;
+export const BOOT_MS = 1700, REWIND_MS = 2400, LOAD_MS = 1700;
+const DARK_ROWS = 4, DARK_PITCH = 72;
 
 const C = {
   BG: 0xFF0B0B0A, PANEL: 0xFF141413, PANEL_HI: 0xFF242321, LINE: 0xFF2B2A27, LINE_STRONG: 0xFF3D3B37,
@@ -91,7 +93,7 @@ export class UiModel {
       m.dRollQualityRed = m.jpegOnly;
       m.dRollQuality = (m.jpegOnly ? 'JPEG ONLY!' : storage) + ' \u00b7 ' + freeText(m.cardFreeMb);
       const n = r.frames.length;
-      m.dFrameCount = Math.min(4, n);
+      m.dFrameCount = Math.min(m.frameRows, n);
       for (let i = 0; i < m.dFrameCount; i++) {
         const f = r.frames[n - 1 - i];
         m.dFrameNo[i] = '#' + f.no;
@@ -210,6 +212,8 @@ export class SonyView {
     this.canvasEl = canvas;
     this.m = model;
     this.c = new Canvas(canvas.getContext('2d'));
+    this.layOut(W * canvas.height / canvas.width);
+    this.lv = { l: 67, t: 0, r: 787, b: H0 };   // where live view's picture lies (Live.rect in embed.js)
     this.fill = new Paint(); this.fill.setStyle('fill');
     this.stroke = new Paint(); this.stroke.setStyle('stroke');
     this.tp = new Paint();
@@ -254,6 +258,34 @@ export class SonyView {
     this.hintsSettings = hints(UP + DOWN, 'Select', LEFT + RIGHT + '/ENTER', 'Change', 'TRASH/MENU', 'Back');
     this.hintsSettingsOpen = hints(UP + DOWN, 'Select', 'ENTER', 'Open', 'TRASH/MENU', 'Back');
   }
+
+  /**
+   * The layout for a screen h high (854 wide): what a screen higher than 16:9 has more (ex) goes to larger
+   * canisters, more rows in the lists and more air, and the viewfinder's bars move to its edge.
+   */
+  layOut(h) {
+    this.H = h;
+    const ex = this.ex = h - H0;
+    this.canK = 1 + 0.3 * ex / 160;
+    this.shFloor = SHELF_FLOOR + this.down(0.55);
+    this.shDots = this.down(0.60);
+    this.shText = this.down(0.70);
+    this.shChips = this.down(0.76);
+    const more = Math.trunc(ex / SET_PITCH);
+    this.settingsRows = Math.min(Settings.ROWS, SETTINGS_VISIBLE + more);
+    this.setLong = more * SET_PITCH;
+    this.setDy = this.snap((ex - this.setLong) / 2);
+    this.setPic = this.snap(this.setLong * 0.25);
+    this.setHelp = this.snap(this.setLong * 0.42);
+    this.darkRows = DARK_ROWS + Math.trunc(ex / DARK_PITCH);
+    this.m.frameRows = 4 + Math.trunc(ex / 34);
+  }
+  /** A share of the extra height, in whole pixels (0 on a 16:9 screen). */
+  down(share) { return this.snap(this.ex * share); }
+  snap(y) { const sy = this.canvasEl.height / this.H; return Math.round(y * sy) / sy; }
+  /** Draws what follows dy lower, until unshift(c). */
+  shift(c, dy) { c.save(); c.translate(0, dy); }
+  unshift(c) { c.restore(); }
 
   /** Rebuilds the derived text and notes what changed, so the next frames animate it. */
   refresh() {
@@ -343,14 +375,14 @@ export class SonyView {
     if (menu) es = easeOut(this.prog(this.tScreen, 240));
     const rise = es < 1 ? (1 - es) * 16 : 0;
     c.save();
-    c.scale(w / W, h / H);
+    c.scale(w / W, h / this.H);
     if (menu) { c.drawColor(this.cBg); }
     if (rise > 0) c.translate(0, rise);
     this.drawScreen(c);
     if (es < 1) {
       this.gAlpha = 255;
       this.fill.setColor((((1 - es) * 255) << 24 | (this.cBg & 0xFFFFFF)) >>> 0);
-      c.drawRect(0, -20, W, H + 20, this.fill);
+      c.drawRect(0, -20, W, this.H + 20, this.fill);
     }
     this.gAlpha = 255;
     c.restore();
@@ -382,30 +414,40 @@ export class SonyView {
     const m = this.m;
     const r = m.storeState ? m.storeState.activeRoll : null;
     const n = homeItemCount(m);
-    const tight = n > 4;
-    const heroH = tight ? 92 : 104, rowH = tight ? 58 : 74, gap = tight ? 8 : 12;
+    const ex = this.ex;
+    let tight = n > 4;
+    const heroH = (tight ? 92 : 104) + ex * 0.25, rowH = (tight ? 58 : 74) + ex * (tight ? 0.16 : 0.2), gap = (tight ? 8 : 12) + ex * 0.025;
     const total = heroH + (n - 1) * (rowH + gap);
-    let y = 240 - total / 2;
+    let y = this.snap(this.H / 2 - total / 2);
+    if (rowH >= 70) tight = false;     // room for the larger letters
     c.drawColor(this.cBg);
     this.drawTopBar(c, 'HOME');
-    this.roundRect(c, 24, 56, 316, 424, 16, C.PANEL);
+    this.roundRect(c, 24, 56, 316, 424 + ex, 16, C.PANEL);
     this.text(15, C.TEXT3, true);
     this.tracked(c, 'IN CAMERA', 170, 84, 2.5, 1);
     if (r) {
-      if (!this.drawSprite(c, 150, 262, 76, m.dRollFilm, 0, true)) this.drawCanister(c, 150, 262, 76, m.dRollFilm, true, 0);
+      const cu = 76 * this.canK, cfl = 262 + this.down(0.5);
+      const ccx = 170 - 20 * this.canK;      // the canister and its leader, together in the middle
+      if (!this.drawSprite(c, ccx, cfl, cu, m.dRollFilm, 0, true)) this.drawCanister(c, ccx, cfl, cu, m.dRollFilm, true, 0);
+      this.shift(c, this.down(0.62));
       this.text(15, C.AMBER, true);
       this.tracked(c, m.dRollLabel, 170, 294, 2.5, 1);
       this.textCond(32, C.TEXT);
       this.fit(c, m.dRollName, 170, 330, 268, 1);
+      this.unshift(c);
+      this.shift(c, this.down(0.75));
       this.text(18, m.dHomeStatusRed ? C.RED : C.TEXT2, m.dHomeStatusRed);
       this.fit(c, m.dHomeStatus, 170, 398, 268, 1);
+      this.unshift(c);
     } else {
+      this.shift(c, this.down(0.5));
       this.rect.set(132, 108, 208, 256);
       c.drawRoundRect(this.rect, 10, 10, this.dashed);
       this.text(26, C.TEXT, true);
       this.centered(c, 'No film', 170, 318);
       this.text(18, C.TEXT3, false);
       this.centered(c, 'Load a roll to start', 170, 348);
+      this.unshift(c);
     }
     this.roundRect(c, 342, y, 830, y + heroH, 14, C.PANEL);
     this.strokeRound(c, 342, y, 830, y + heroH, 14, C.LINE, 1);
@@ -441,9 +483,9 @@ export class SonyView {
         else if (item === HOME.SETTINGS) { title = 'Settings'; sub = m.dHudValue + ' viewfinder \u00b7 Camera status'; }
         else { title = 'Exit M-Film'; sub = 'Return to Sony camera'; }
         this.text(tight ? 22 : 24, C.TEXT, true);
-        c.drawText(title, 366, y + (tight ? 26 : 34), this.tp);
+        c.drawText(title, 366, y + rowH / 2 - 3, this.tp);
         this.text(tight ? 16 : 18, C.TEXT2, false);
-        c.drawText(sub, 366, y + (tight ? 47 : 60), this.tp);
+        c.drawText(sub, 366, y + rowH / 2 + (tight ? 18 : 23), this.tp);
         if (sel) this.triangle(c, 806, y + rowH / 2, 10, RIGHT, C.AMBER);
         y += rowH + gap;
       }
@@ -451,6 +493,7 @@ export class SonyView {
   }
 
   drawFilmStrip(c, r) {
+    this.shift(c, this.down(0.75));
     this.roundRect(c, 40, 344, 300, 368, 4, this.cBg);
     const n = Math.max(1, r.exposures), shot = r.frames.length;
     const pf = this.prog(this.tScreen, 600);
@@ -463,6 +506,7 @@ export class SonyView {
       this.rectFill(c, x, 348, x + slotW, 364, col);
       x += slotW + gap;
     }
+    this.unshift(c);
   }
 
   drawCanisterGlyph(c, cx, cy, color) {
@@ -498,10 +542,16 @@ export class SonyView {
       if (act) tabTarget = tx + lw / 2;
       tx += lw + 34;
     }
+    const floor = this.shFloor;
+    c.save();
+    c.translate(427, floor - 70 * this.canK);
+    c.scale(this.canK, this.canK);
+    c.translate(-427, -196);
     c.drawCircle(427, 196, 130, this.glow);
+    c.restore();
     this.stroke.setColor(C.LINE);
     this.stroke.setStrokeWidth(1);
-    c.drawLine(40, SHELF_FLOOR, 814, SHELF_FLOOR, this.stroke);
+    c.drawLine(40, floor, 814, floor, this.stroke);
     this.drawHints(c, hasRoll(m) ? this.hintsShelf : this.hintsShelfNoRoll);
 
     if (!this.tabValid || this.tTab === 0) this.tabFromX = tabTarget;
@@ -516,13 +566,13 @@ export class SonyView {
     for (let i = 0; i < CAR_SLOTS; i++) {
       const k = this.carOrder[i], f = m.dCanFilm[k], p = this.carP[k];
       if (!f || p < -3 || p > 3) continue;
-      const u = slotLerp(SLOT_U.U, p), cx = slotLerp(SLOT_U.CX, p), dim = slotLerp(SLOT_U.DIM, p) | 0;
+      const u = slotLerp(SLOT_U.U, p) * this.canK, cx = slotLerp(SLOT_U.CX, p), dim = slotLerp(SLOT_U.DIM, p) | 0;
       this.fill.setColor((((0x80 * (255 - dim) / 255) | 0) << 24) >>> 0);
-      this.rect.set(cx - u * 0.66, SHELF_FLOOR - 4, cx + u * 0.66, SHELF_FLOOR + 6);
+      this.rect.set(cx - u * 0.66, floor - 4, cx + u * 0.66, floor + 6);
       c.drawOval(this.rect, this.fill);
-      if (!this.drawSprite(c, cx, SHELF_FLOOR, u, f, dim, false)) this.drawCanister(c, cx, SHELF_FLOOR, u, f, false, dim);
+      if (!this.drawSprite(c, cx, floor, u, f, dim, false)) this.drawCanister(c, cx, floor, u, f, false, dim);
       if (m.dCanStar[k] && dim < 200) {
-        const sr = Math.max(5, u * 0.13), sx = cx + u * 0.5, sy = SHELF_FLOOR - u * 1.78;
+        const sr = Math.max(5, u * 0.13), sx = cx + u * 0.5, sy = floor - u * 1.78;
         this.fill.setColor(withAlpha(this.cBg, 255 - dim));
         c.drawCircle(sx, sy, sr * 1.55, this.fill);
         this.star(c, sx, sy, sr, withAlpha(C.AMBER, 255 - dim));
@@ -537,14 +587,14 @@ export class SonyView {
       const width = (shown - 1) * 12 + 12;
       let x = 427 - width / 2;
       for (let i = start; i < start + shown; i++) {
-        if (i === cur) { this.roundRect(c, x - 3, 283, x + 15, 289, 3, C.AMBER); x += 24; }
-        else { this.fill.setColor(C.LINE_STRONG); c.drawCircle(x, 286, 3, this.fill); x += 12; }
+        if (i === cur) { this.roundRect(c, x - 3, 283 + this.shDots, x + 15, 289 + this.shDots, 3, C.AMBER); x += 24; }
+        else { this.fill.setColor(C.LINE_STRONG); c.drawCircle(x, 286 + this.shDots, 3, this.fill); x += 12; }
       }
     }
 
     const et = easeOut(this.prog(this.tShelf, 240));
     c.save();
-    if (et < 1) c.translate(this.shelfDir * (1 - et) * 28, 0);
+    c.translate(et < 1 ? this.shelfDir * (1 - et) * 28 : 0, m.dShelfEmptyFav ? this.down(0.5) : this.shText);
     this.gAlpha = (255 * et) | 0;
     this.text(17, C.AMBER, true);
     this.tracked(c, m.dShelfBrand, 427, 318, 3, 1);
@@ -554,19 +604,21 @@ export class SonyView {
     this.fit(c, m.dShelfDesc, 427, m.dShelfEmptyFav ? 244 : 392, 800, 1);
     this.gAlpha = 255;
     c.restore();
-    if (m.dShelfEmptyFav) this.star(c, 427, 142, 20, C.AMBER_DIM);
+    if (m.dShelfEmptyFav) this.star(c, 427, 142 + this.down(0.5), 20, C.AMBER_DIM);
     if (m.dShelfStar && n > 0) {
       this.text(17, C.AMBER, true);
       const bw = this.tp.measureText(m.dShelfBrand) + 3 * Math.max(0, m.dShelfBrand.length - 1);
-      this.star(c, 427 - bw / 2 - 16, 312, 8, C.AMBER);
+      this.star(c, 427 - bw / 2 - 16, 312 + this.shText, 8, C.AMBER);
     }
     if (n > 0) {
       this.text(18, C.TEXT3, true);
       const w1 = this.chipWidth('ISO', m.dIsoVal), w2 = this.chipWidth('PROCESS', m.dProcVal), w3 = this.chipWidth('EXP', m.dExpVal);
       let x = 427 - (w1 + w2 + w3 + 28) / 2;
+      this.shift(c, this.shChips);
       x = this.drawChip(c, x, 'ISO', m.dIsoVal, false) + 14;
       x = this.drawChip(c, x, 'PROCESS', m.dProcVal, false) + 14;
       this.drawChip(c, x, 'EXP', m.dExpVal, true);
+      this.unshift(c);
     }
     const warn = m.jpegOnly ? 'JPEG ONLY! SET RAW+JPG' : (m.cardFreeMb >= 0 && m.cardFreeMb < 100 ? 'CARD LOW (<100 MB)' : null);
     if (warn) {
@@ -685,7 +737,7 @@ export class SonyView {
     this.drawTopBar(c, 'ROLL');
     if (!r) {
       this.text(24, C.TEXT2, true);
-      this.centered(c, 'No roll loaded', 427, 240);
+      this.centered(c, 'No roll loaded', 427, this.H / 2);
       this.drawHints(c, this.hintsRoll);
       return;
     }
@@ -700,6 +752,7 @@ export class SonyView {
 
   drawRollInfo(c) {
     const m = this.m;
+    this.shift(c, this.snap((this.ex - (m.frameRows - 4) * 34) / 2));
     this.text(16, C.AMBER, true); this.tracked(c, m.dRollLabel, 420, 104, 2.5, 0);
     this.textCond(42, C.TEXT); this.fit(c, m.dRollName, 420, 148, 406, 0);
     this.text(20, C.TEXT2, false); this.fit(c, m.dRollMeta, 420, 178, 406, 0);
@@ -713,16 +766,17 @@ export class SonyView {
       this.text(22, C.TEXT, false); this.fit(c, m.dFrameFile[i], 482, y, 200, 0);
       this.text(18, C.TEXT2, false); this.fit(c, m.dFrameInfo[i], 690, y, 136, 0);
     }
+    this.unshift(c);
   }
 
   drawSheet(c) {
     const m = this.m;
     const e = easeOut(this.prog(this.tSheet, 260));
     this.gAlpha = (255 * e) | 0;
-    this.rectFill(c, 0, -20, W, H + 20, C.SCRIM);
+    this.rectFill(c, 0, -20, W, this.H + 20, C.SCRIM);
     this.gAlpha = 255;
     c.save();
-    if (e < 1) c.translate(0, (1 - e) * 170);
+    c.translate(0, this.ex + (e < 1 ? (1 - e) * 170 : 0));
     this.roundRect(c, 16, 320, 838, 476, 18, C.SHEET);
     this.strokeRound(c, 16, 320, 838, 476, 18, C.LINE_STRONG, 1.5);
     this.text(30, C.TEXT, true); this.fit(c, m.dSheetTitle, 48, 364, 760, 0);
@@ -737,6 +791,7 @@ export class SonyView {
 
   drawDial(c, r) {
     const m = this.m, cx = 220, cy = 242;
+    this.shift(c, this.down(0.5));
     this.fill.setColor(C.PANEL); c.drawCircle(cx, cy, 148, this.fill);
     this.stroke.setColor(C.LINE); this.stroke.setStrokeWidth(2); c.drawCircle(cx, cy, 148, this.stroke);
     this.fill.setColor(C.DIAL_INNER); c.drawCircle(cx, cy, 104, this.fill);
@@ -762,25 +817,27 @@ export class SonyView {
     const shown = (shotF + 0.5) | 0;
     this.centered(c, wind < 1 ? String(shown) : m.dCount, cx, 270);
     this.text(15, C.TEXT3, true); this.tracked(c, 'FRAMES', cx, 298, 3, 1);
+    this.unshift(c);
   }
 
   // ------------------------------------------------------------ SETTINGS
   drawSettings(c) {
     const m = this.m;
-    const cur = clamp(m.settingsCursor, 0, Settings.ROWS - 1), top = clamp(m.settingsTop, 0, Settings.ROWS - SETTINGS_VISIBLE);
+    const vis = this.settingsRows, cur = clamp(m.settingsCursor, 0, Settings.ROWS - 1);
+    const top = clamp(clamp(m.settingsTop, cur - vis + 1, cur), 0, Settings.ROWS - vis);
     c.drawColor(this.cBg);
     this.drawTopBar(c, 'SETTINGS');
+    this.shift(c, this.setDy);
     this.text(30, C.TEXT, true); c.drawText('Settings', 24, 90, this.tp);
     this.text(15, C.TEXT3, true); this.tracked(c, cur + 1 + ' / ' + Settings.ROWS, 508, 88, 2, 2);
     this.drawSettingsPanel(c, cur);
-    this.drawHints(c, cur === Settings.ABOUT || cur === Settings.SUPPORT ? this.hintsSettingsOpen : this.hintsSettings);
     const selTarget = SET_Y0 + (cur - top) * SET_PITCH;
     if (!this.setSelValid || this.tSetSel === 0) this.setFromY = selTarget;
     this.setSelY = lerp(this.setFromY, selTarget, easeOut(this.prog(this.tSetSel, 180)));
     this.setSelValid = true;
     this.roundRect(c, 24, this.setSelY, 510, this.setSelY + 40, 10, C.PANEL_HI);
     this.rectFill(c, 24, this.setSelY + 7, 28, this.setSelY + 33, C.AMBER);
-    for (let i = 0; i < SETTINGS_VISIBLE && top + i < Settings.ROWS; i++) {
+    for (let i = 0; i < vis && top + i < Settings.ROWS; i++) {
       const row = top + i, y = SET_Y0 + i * SET_PITCH, sel = row === cur, info = Settings.isInfo(row);
       this.text(20, info ? C.TEXT2 : C.TEXT, false);
       c.drawText(Settings.LABELS[row], 44, y + 27, this.tp);
@@ -793,13 +850,16 @@ export class SonyView {
       if (!info && sel) { this.triangle(c, right - vw - 14, y + 20, 10, LEFT, C.AMBER); this.triangle(c, 488, y + 20, 10, RIGHT, C.AMBER); }
     }
     if (top > 0) this.triangle(c, 267, 103, 10, UP, C.TEXT3);
-    if (top + SETTINGS_VISIBLE < Settings.ROWS) this.triangle(c, 267, 426, 10, DOWN, C.TEXT3);
+    if (top + vis < Settings.ROWS) this.triangle(c, 267, 426 + this.setLong, 10, DOWN, C.TEXT3);
+    this.unshift(c);
+    this.drawHints(c, cur === Settings.ABOUT || cur === Settings.SUPPORT ? this.hintsSettingsOpen : this.hintsSettings);
   }
 
   drawSettingsPanel(c, row) {
     const m = this.m;
-    this.roundRect(c, 536, 104, 830, 420, 14, C.PANEL);
+    this.roundRect(c, 536, 104, 830, 420 + this.setLong, 14, C.PANEL);
     this.text(15, C.AMBER, true); this.tracked(c, SETTINGS_CAPS[row], 552, 138, 2.5, 0);
+    this.shift(c, this.setPic);
     if (row === Settings.HUD || row === Settings.FOCUS || row === Settings.BATTERY) {
       c.drawRect(552, 164, 814, 320, this.previewSky);
       this.fill.setColor(0xFF2A2926);
@@ -822,9 +882,10 @@ export class SonyView {
         c.drawRect(552, 280, 814, 324, this.ramp);
       }
     }
+    this.unshift(c);
     this.text(17, C.TEXT2, false);
-    this.fit(c, Settings.HELP[row][0], 552, 358, 262, 0);
-    this.fit(c, Settings.HELP[row][1], 552, 386, 262, 0);
+    this.fit(c, Settings.HELP[row][0], 552, 358 + this.setHelp, 262, 0);
+    this.fit(c, Settings.HELP[row][1], 552, 386 + this.setHelp, 262, 0);
   }
 
   // ------------------------------------------------------------ SHOOTING
@@ -846,7 +907,8 @@ export class SonyView {
   drawClassic(c, r, batt) {
     const m = this.m;
     this.alerts(c);
-    this.rectFill(c, 0, 420, W, H, C.HUD_BAR);
+    this.shift(c, this.snap(this.ex));
+    this.rectFill(c, 0, 420, W, H0 + 1, C.HUD_BAR);
     const ec = easeOut(this.prog(this.tCount, 300));
     const shotNow = r.frames.length - (1 - ec);
     const prog = r.exposures > 0 ? Math.max(0, Math.min(1, shotNow / r.exposures)) : 0;
@@ -862,11 +924,13 @@ export class SonyView {
     this.text(18, C.TEXT, true);
     this.fit(c, m.dHudFilm, 838, batt ? 446 : 457, 186, 2);
     if (batt) { this.text(16, C.TEXT2, false); this.fit(c, m.dBatt, 838, 470, 186, 2); }
+    this.unshift(c);
   }
 
   drawMinimal(c, batt) {
     const m = this.m;
     if (m.bannerText != null && !m.saving) this.popBanner(c, m.bannerText, m.bannerKind);
+    this.shift(c, this.snap(this.ex));
     this.roundRect(c, 540, 428, 840, 472, 6, C.HUD_BAR);
     this.text(18, C.TEXT2, true); c.drawText(m.dModeLetter, 552, 457, this.tp);
     if (batt) this.drawBattery(c, 806, 444, C.TEXT2);
@@ -884,7 +948,8 @@ export class SonyView {
       if (m.dAlertRed) this.roundRect(c, 14, 428, 14 + aw, 472, 6, C.RED);
       else { this.roundRect(c, 14, 428, 14 + aw, 472, 6, C.HUD_BAR); this.strokeRound(c, 14, 428, 14 + aw, 472, 6, C.AMBER, 2); }
       c.drawText(m.dAlertShort, 30, 457, this.tp);
-    } else this.exposurePill(c);
+      this.unshift(c);
+    } else { this.unshift(c); this.exposurePill(c); }
   }
 
   exposurePill(c) {
@@ -894,7 +959,7 @@ export class SonyView {
     else { const out = this.prog(this.tPillOut, 180); e = this.tPillOut !== 0 && out < 1 ? 1 - out : 0; }
     if (e <= 0) return;
     c.save();
-    if (e < 1) c.translate(0, (1 - e) * 36);
+    c.translate(0, this.snap(this.ex) + (e < 1 ? (1 - e) * 36 : 0));
     this.gAlpha = (255 * e) | 0;
     this.roundRect(c, 14, 428, 524, 472, 6, C.HUD_BAR);
     this.drawBadge(c, this.badgePop(), 17, 16, 5, 20, 7, 1.5);
@@ -917,6 +982,7 @@ export class SonyView {
     this.textCond(32, C.RED);
     const cw = this.tp.measureText(m.dCount);
     const left = right - tw - cw - 30 - (battery ? 34 : 0);
+    this.shift(c, this.snap(this.ex));
     this.roundRect(c, left, 428, right, 472, 6, C.HUD_BAR);
     const x = left + 14;
     this.textCond(32, C.RED);
@@ -924,10 +990,12 @@ export class SonyView {
     this.text(18, C.TEXT2, false);
     c.drawText(m.dTotal, x + cw + 3, 459, this.tp);
     if (battery) this.drawBattery(c, right - 38, 444, C.TEXT2);
+    this.unshift(c);
   }
 
   rangefinder(c, r, battery) {
-    const m = this.m, l = 112, t = 34, rt = 742, b = 404, leg = 74;
+    const m = this.m, mid = 219 + this.ex / 2, half = 185 + this.ex * 0.15;
+    const l = 112, t = mid - half, rt = 742, b = mid + half, leg = 74;
     for (let pass = 0; pass < 2; pass++) {
       const o = pass === 0 ? 1.5 : 0, col = pass === 0 ? C_SHADOW : C_FRAME, w = 3;
       this.line(c, l + o, t + o, l + leg + o, t + o, col, w); this.line(c, l + o, t + o, l + o, t + leg + o, col, w);
@@ -935,18 +1003,30 @@ export class SonyView {
       this.line(c, l + o, b + o, l + leg + o, b + o, col, w); this.line(c, l + o, b + o, l + o, b - leg + o, col, w);
       this.line(c, rt + o, b + o, rt - leg + o, b + o, col, w); this.line(c, rt + o, b + o, rt + o, b - leg + o, col, w);
       this.line(c, 409 + o, t + o, 445 + o, t + o, col, w); this.line(c, 409 + o, b + o, 445 + o, b + o, col, w);
-      this.line(c, l + o, 205 + o, l + o, 233 + o, col, w); this.line(c, rt + o, 205 + o, rt + o, 233 + o, col, w);
+      this.line(c, l + o, mid - 14 + o, l + o, mid + 14 + o, col, w); this.line(c, rt + o, mid - 14 + o, rt + o, mid + 14 + o, col, w);
     }
     this.alerts(c);
+    this.shift(c, this.snap(this.ex));
     this.roundRect(c, 14, 428, 64, 472, 6, C.HUD_BAR);
     this.drawBadge(c, this.badgePop(), 17, 16, 5, 20, 7, m.badgeFlash ? 2.5 : 1.5);
     this.roundRect(c, 207, 428, 647, 472, 6, C.HUD_BAR);
     this.drawSlots(c, 213, 641, 450, 457, 34, 20, 18);
+    this.unshift(c);
     this.counter(c, 840, battery);
   }
 
   focusScreen(c, kind, rfStyle) {
     const col = 0x99F2EFE8;
+    if (kind === 2) {
+      // thirds of the picture, wherever it lies on this screen
+      const { l, t, r, b } = this.lv, x3 = (r - l) / 3, y3 = (b - t) / 3;
+      for (let i = 1; i <= 2; i++) {
+        this.line(c, l + i * x3, t, l + i * x3, b, 0x66F2EFE8, 1);
+        this.line(c, l, t + i * y3, r, t + i * y3, 0x66F2EFE8, 1);
+      }
+      return;
+    }
+    this.shift(c, this.down(0.5));
     if (kind === 1) {
       if (rfStyle) { this.roundRect(c, 392, 196, 462, 242, 3, 0x30ECA834); this.strokeRound(c, 392, 196, 462, 242, 3, 0x99ECA834, 1.5); }
       else {
@@ -954,13 +1034,11 @@ export class SonyView {
         c.drawCircle(427, 219, 44, this.stroke); c.drawCircle(427, 219, 66, this.stroke);
         this.line(c, 383, 219, 471, 219, col, 1.5);
       }
-    } else if (kind === 2) {
-      this.line(c, 307, 0, 307, 480, 0x66F2EFE8, 1); this.line(c, 547, 0, 547, 480, 0x66F2EFE8, 1);
-      this.line(c, 67, 160, 787, 160, 0x66F2EFE8, 1); this.line(c, 67, 320, 787, 320, 0x66F2EFE8, 1);
     } else if (kind === 3) {
       this.line(c, 397, 219, 417, 219, col, 1.5); this.line(c, 437, 219, 457, 219, col, 1.5);
       this.line(c, 427, 189, 427, 209, col, 1.5); this.line(c, 427, 229, 427, 249, col, 1.5);
     }
+    this.unshift(c);
   }
 
   hudPreview(c, hud, focus, battery) {
@@ -1104,6 +1182,7 @@ export class SonyView {
     const m = this.m;
     c.drawColor(0xFF000000);
     const p = this.progAlways(this.tScreen, BOOT_MS), ms = p * BOOT_MS;
+    this.shift(c, this.down(0.5));
     const a = c01(ms / 420), s = 0.72 + 0.28 * easeOutBack(a);
     const cx = 427, cy = 178, rad = 58 * s;
     const hex = this.hex;
@@ -1144,6 +1223,7 @@ export class SonyView {
     if (e2 > 0) { this.gAlpha = (255 * e2) | 0; this.text(16, C.TEXT2, true); this.tracked(c, '35 MM FILM SYSTEM', 427, 376, 5, 1); this.gAlpha = 255; }
     const e3 = c01((ms - 1150) / 320);
     if (e3 > 0) { this.gAlpha = (255 * e3) | 0; this.text(14, C.TEXT3, false); this.tracked(c, m.dBootLine, 427, 404, 2.5, 1); this.gAlpha = 255; }
+    this.unshift(c);
   }
 
   rewindWind() {
@@ -1155,6 +1235,7 @@ export class SonyView {
   drawRewind(c) {
     const m = this.m;
     const p = this.progAlways(this.tRewind, REWIND_MS), wind = this.rewindWind();
+    this.shift(c, this.down(0.5));
     this.text(16, C.AMBER, true); this.tracked(c, 'REWINDING', 420, 104, 4, 0);
     this.textCond(42, C.TEXT); this.fit(c, m.dRollName, 420, 148, 406, 0);
     this.text(20, C.TEXT2, false); c.drawText(m.dRollLabel, 420, 178, this.tp);
@@ -1175,12 +1256,14 @@ export class SonyView {
     if (!this.drawSprite(c, canX, floor, u, m.dRollFilm, 0, false)) this.drawCanister(c, canX, floor, u, m.dRollFilm, false, 0);
     this.text(18, C.TEXT3, false);
     c.drawText(p < 0.9 ? 'Winding the film back into its cartridge' : 'Rewound', 420, 416, this.tp);
+    this.unshift(c);
   }
 
   drawLoad(c) {
     const m = this.m;
     const p = this.progAlways(this.tLoad, LOAD_MS), ms = p * LOAD_MS;
-    this.rectFill(c, 0, 47, 854, 480, this.cBg);
+    this.rectFill(c, 0, 47, W, this.H, this.cBg);
+    this.shift(c, this.down(0.5));
     this.text(16, C.AMBER, true); this.tracked(c, 'LOADING', 427, 92, 4, 1);
     this.textCond(42, C.TEXT); this.fit(c, m.dLoadName, 427, 136, 760, 1);
     this.text(18, C.TEXT2, false); this.centered(c, m.dLoadSub, 427, 164);
@@ -1221,6 +1304,7 @@ export class SonyView {
     this.text(13, C.TEXT3, true); this.tracked(c, 'FRAME', 786, 358, 2.5, 1);
     this.text(18, C.TEXT3, false);
     this.centered(c, ms < 380 ? 'Cartridge in' : ms < 1000 ? 'Drawing the leader across' : ready ? 'Ready for frame 1' : 'Winding on to the first frame', 427, 446);
+    this.unshift(c);
   }
 
   // ------------------------------------------------------------ DARKROOM (ScenePainter)
@@ -1231,7 +1315,7 @@ export class SonyView {
     this.drawTopBar(c, 'DARKROOM');
     this.text(32, C.TEXT, true); c.drawText('Darkroom', 24, 92, this.tp);
     this.text(18, C.TEXT3, false); this.fit(c, m.dDarkSub, 24, 122, 800, 0);
-    this.line(c, 0, 434, 854, 434, C.LINE, 1);
+    this.hintLine(c, C.LINE);
     let x = 24;
     x = this.hint(c, UP + DOWN, 'Roll', x);
     x = this.hint(c, 'ENTER', 'Develop', x);
@@ -1240,14 +1324,14 @@ export class SonyView {
     this.hint(c, 'TRASH', 'Back', x);
     if (n === 0) {
       this.text(24, C.TEXT2, true);
-      this.centered(c, m.darkRolls == null ? 'Reading the rolls...' : 'No finished rolls yet', 427, 252);
-      if (m.darkRolls != null) { this.text(18, C.TEXT3, false); this.centered(c, 'Shoot a roll and rewind it, then develop it here.', 427, 284); }
+      this.centered(c, m.darkRolls == null ? 'Reading the rolls...' : 'No finished rolls yet', 427, 252 + this.down(0.5));
+      if (m.darkRolls != null) { this.text(18, C.TEXT3, false); this.centered(c, 'Shoot a roll and rewind it, then develop it here.', 427, 284 + this.down(0.5)); }
       return;
     }
     const cur = Math.max(0, Math.min(m.darkCursor, n - 1));
-    const top = Math.max(0, Math.min(m.darkTop, Math.max(0, n - DARK_ROWS)));
-    for (let i = 0; i < DARK_ROWS && top + i < n; i++) {
-      const d = m.darkRolls[top + i], y = 140 + i * 72, sel = top + i === cur;
+    const rows = this.darkRows, top = Math.max(0, Math.min(Math.max(cur - rows + 1, Math.min(m.darkTop, cur)), Math.max(0, n - rows)));
+    for (let i = 0; i < rows && top + i < n; i++) {
+      const d = m.darkRolls[top + i], y = 140 + i * DARK_PITCH, sel = top + i === cur;
       this.roundRect(c, 24, y, 830, y + 64, 12, sel ? C.PANEL_HI : C.PANEL);
       if (sel) this.rectFill(c, 24, y + 10, 28, y + 54, C.AMBER);
       if (!this.drawSprite(c, 62, y + 61, 28, d.film, 0, false)) this.drawCanister(c, 62, y + 61, 28, d.film, false, 0);
@@ -1258,32 +1342,39 @@ export class SonyView {
       this.tracked(c, d.status, 808, y + 38, 1.5, 2);
     }
     if (top > 0) this.triangle(c, 842, 150, 10, UP, C.TEXT3);
-    if (top + DARK_ROWS < n) this.triangle(c, 842, 418, 10, DOWN, C.TEXT3);
+    if (top + rows < n) this.triangle(c, 842, 418 + (rows - DARK_ROWS) * DARK_PITCH, 10, DOWN, C.TEXT3);
   }
 
   hint(c, key, label, x) {
-    x = this.drawKeycap(c, key, x, 463) + 8;
+    const y = 463 + this.snap(this.ex);
+    x = this.drawKeycap(c, key, x, y) + 8;
     this.text(18, C.TEXT2, false);
-    c.drawText(label, x, 463, this.tp);
+    c.drawText(label, x, y, this.tp);
     return x + this.tp.measureText(label) + 22;
   }
 
   drawDevelop(c) {
     const m = this.m;
     c.drawColor(C_SAFE_BG);
-    c.drawRect(127, 0, 727, 434, this.safelight);
+    const trayDy = this.down(0.35), textDy = this.down(0.6);
+    this.shift(c, trayDy);
+    c.drawRect(127, -trayDy, 727, 434 + this.ex - trayDy, this.safelight);
     this.roundRect(c, 245, 66, 609, 314, 8, C_SAFE_TRAY);
     this.strokeRound(c, 245, 66, 609, 314, 8, C_SAFE_LINE, 1.5);
-    this.line(c, 0, 434, 854, 434, C_SAFE_LINE, 1);
+    this.unshift(c);
+    this.hintLine(c, C_SAFE_LINE);
     if (m.devRest !== 0 && !m.devDone) {
       c.drawColor(0xFF000000);
+      this.shift(c, this.down(0.5));
       this.text(18, 0xFF551408, true); this.centered(c, m.dDevFrame, 427, 236);
       this.roundRect(c, 327, 252, 527, 256, 2, 0xFF220804);
       const fr = c01(m.devPermille / 1000);
       if (fr > 0) this.roundRect(c, 327, 252, 327 + 200 * fr, 256, 2, 0xFF551408);
       this.text(15, 0xFF3A0C06, false); this.centered(c, 'ENTER: screen off  \u00b7  any other key: screen on', 427, 292);
+      this.unshift(c);
       return;
     }
+    this.shift(c, trayDy);
     this.text(15, C_SAFE_RED, true); this.tracked(c, m.dDevTitle, 427, 46, 4, 1);
     const b = m.devPreview;
     if (b) {
@@ -1303,29 +1394,33 @@ export class SonyView {
     this.text(15, C.TEXT, true);
     c.drawText('github.com/HNGSeries/', 628, 192, this.tp);
     c.drawText('Darkrooms-app', 628, 212, this.tp);
+    this.unshift(c);
+    this.shift(c, textDy);
     this.textCond(44, C.TEXT); this.centered(c, m.dDevFrame, 427, 366);
     this.text(18, m.devError ? C_SAFE_RED : C.TEXT2, m.devError); this.fit(c, m.dDevStage, 427, 394, 800, 1);
     this.roundRect(c, 227, 408, 627, 416, 4, 0xFF3A0C08);
     const f = c01(m.devPermille / 1000);
     if (f > 0) this.roundRect(c, 227, 408, 227 + 400 * f, 416, 4, C_SAFE_RED);
+    this.unshift(c);
     let x = 24;
     if (m.devDone) { x = this.hint(c, 'ENTER', 'See the prints', x); this.hint(c, 'TRASH', 'Back', x); }
     else { x = this.hint(c, 'TRASH', m.devStopping ? 'Stopping after this frame' : 'Stop after this frame', x); this.hint(c, 'ENTER', 'Dim the screen (saves battery)', x); }
   }
 
   drawPrints(c) {
-    const m = this.m;
+    const m = this.m, H = this.H;
     c.drawColor(0xFF000000);
     const pr = m.print;
     if (pr && pr.img) {
-      // the print fills the screen's height (it is 3:2, the screen 16:9); zoomed, a part of it fills the screen
+      // the whole print, as large as the screen lets it; zoomed, a part of it fills the screen
       const img = pr.img, iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
       const s = Math.min(W / iw, H / ih) * pr.zoom;
       const dw = iw * s, dh = ih * s;
-      let l = 427 - dw / 2, t = 240 - dh / 2;
+      let l = 427 - dw / 2, t = H / 2 - dh / 2;
       if (pr.zoom > 1) {
         l = Math.min(0, Math.max(W - dw, 427 - pr.cx * dw));
-        t = Math.min(0, Math.max(H - dh, 240 - pr.cy * dh));
+        t = Math.min(0, Math.max(H - dh, H / 2 - pr.cy * dh));
+        if (dh < H) t = H / 2 - dh / 2;
         if (dw < W) l = 427 - dw / 2;
       }
       this.spDst.set(l, t, l + dw, t + dh);
@@ -1336,10 +1431,11 @@ export class SonyView {
         this.text(18, C.AMBER, true); this.centered(c, 'Loading...', 427, 38);
       }
     } else {
-      this.text(22, C.TEXT2, true); this.centered(c, m.dPrintMsg, 427, 236);
+      this.text(22, C.TEXT2, true); this.centered(c, m.dPrintMsg, 427, H / 2 - 4);
     }
     if (!m.printInfo) return;
-    this.rectFill(c, 0, 440, 854, 480, C.HUD_BAR);
+    this.shift(c, this.snap(this.ex));
+    this.rectFill(c, 0, 440, W, H0 + 1, C.HUD_BAR);
     this.text(18, C.AMBER, true); c.drawText(m.dPrintLeft, 24, 467, this.tp);
     const x = 24 + this.tp.measureText(m.dPrintLeft) + 18;
     this.text(18, C.TEXT2, false); this.fit(c, m.dPrintMid, x, 467, 420, 0);
@@ -1349,6 +1445,7 @@ export class SonyView {
     c.drawText(m.dPrintRight, rx - rw, 467, this.tp);
     this.triangle(c, rx - rw - 16, 461, 10, RIGHT, C.TEXT3);
     this.triangle(c, rx - rw - 30, 461, 10, LEFT, C.TEXT3);
+    this.unshift(c);
   }
 
   drawSupport(c) {
@@ -1357,13 +1454,14 @@ export class SonyView {
     this.drawTopBar(c, 'ABOUT');
     const rows = DONATE.ROWS, n = rows.length, Q = 8;
     const size = n * Q, quiet = 4 * Q;
-    const l = 40, t = Math.round((434 + 46 - size - 2 * quiet) / 2);
+    const l = 40, t = Math.round((this.H - size - 2 * quiet) / 2);
     const g = c.ctx;
     g.fillStyle = '#fff';
     g.fillRect(l, t, size + 2 * quiet, size + 2 * quiet);
     g.fillStyle = '#000';
     for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (rows[y][x] === '1') g.fillRect(l + quiet + x * Q, t + quiet + y * Q, Q + 0.3, Q + 0.3);
     const tx = l + size + 2 * quiet + 36, maxW = 830 - tx;
+    this.shift(c, this.down(0.5));
     this.text(15, C.AMBER, true); this.tracked(c, 'SUPPORT M-FILM', tx, 94, 2.5, 0);
     this.textCond(36, C.TEXT); this.fit(c, DONATE.LABEL, tx, 134, maxW, 0);
     this.text(18, C.TEXT2, false);
@@ -1381,15 +1479,16 @@ export class SonyView {
     }
     this.text(18, C.AMBER, true); c.drawText('Thank you!', tx, 416, this.tp);
     this.text(15, C.TEXT3, false); this.fit(c, 'M-Film ' + m.versionText, 830, 416, 200, 2);
-    this.line(c, 0, 434, 854, 434, C.LINE, 1);
+    this.unshift(c);
+    this.hintLine(c, C.LINE);
     this.hint(c, 'TRASH', 'Back', 24);
   }
 
   /** Not the app's: the camera's own screen after Exit M-Film, in the browser. */
   drawOff(c) {
     c.drawColor(0xFF000000);
-    this.text(16, C.TEXT3, true); this.tracked(c, 'SONY CAMERA', 427, 214, 4, 1);
-    this.text(20, C.TEXT2, false); this.centered(c, 'M-Film is closed. Any button opens it again.', 427, 250);
+    this.text(16, C.TEXT3, true); this.tracked(c, 'SONY CAMERA', 427, this.H / 2 - 26, 4, 1);
+    this.text(20, C.TEXT2, false); this.centered(c, 'M-Film is closed. Any button opens it again.', 427, this.H / 2 + 10);
   }
 
   // ------------------------------------------------------------ shared chrome
@@ -1432,8 +1531,11 @@ export class SonyView {
     if (pct >= 0) this.rectFill(c, x + 2, y + 2, x + 2 + 18 * Math.min(100, pct) / 100, y + 10, pct <= 15 ? C.RED : color);
   }
 
+  /** The line over the key hints. */
+  hintLine(c, color) { const y = 434 + this.snap(this.ex); this.line(c, 0, y, W, y, color, 1); }
+
   drawHints(c, hs) {
-    this.line(c, 0, 434, W, 434, C.LINE, 1);
+    this.hintLine(c, C.LINE);
     let total = 0;
     for (let i = 0; i < hs.keys.length; i++) {
       this.text(16, C.TEXT, true); total += this.keyWidth(hs.keys[i]) + 16 + 8;
@@ -1442,6 +1544,7 @@ export class SonyView {
     total += 22 * (hs.keys.length - 1);
     const f = total > 806 ? 806 / total : 1;
     c.save();
+    c.translate(0, this.snap(this.ex));
     if (f < 1) c.scale(f, f, 24, 463);
     let x = 24;
     for (let i = 0; i < hs.keys.length; i++) {
