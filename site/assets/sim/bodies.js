@@ -1,5 +1,5 @@
 // From HNGSeries/mfilm-canon-film-simulation v0.2.7, site/js/bodies.js. For the M-Film website: image paths
-// relative to this file (assets/img/), the 1200D (drawn) and the EOS M2 (on the EOS M's photo, see the end).
+// relative to this file (assets/img/), the 1200D and the EOS M2 (on the EOS M's photo, see the end).
 //
 // Every camera M-Film runs on, from the back: its body, its screen, and each
 // control where it sits, in the body's own coordinates.
@@ -102,6 +102,8 @@ const PHOTOS = {
   'eosm': {"image": "../img/backs/eosm.webp", "view": [1400, 905], "screen": [178, 238, 795, 531], "photo": true, "shutter": [1060, 50, 84], "power": [931, 103], "dial": {"x": 1203, "y": 630, "r": 102, "ring": true}, "controls": [["MENU", 1127, 462, 46], ["PLAY", 1268, 462, 46], ["INFO", 1127, 797, 46], ["HOME", 1203, 690, 15]], "top": null},
   '100d': {"image": "../img/backs/100d.webp", "view": [1400, 1202], "screen": [118, 572, 775, 522], "photo": true, "shutter": [1250, 359, 92], "power": [1170, 330], "dial": {"x": 1152, "y": 940, "r": 95, "ring": false}, "controls": [["MENU", 150, 445, 32, "pill"], ["INFO", 255, 445, 32, "pill"], ["LV", 908, 422, 34], ["PLAY", 1072, 1100, 32], ["HOME", 1205, 1110, 34]], "top": [1142, 382, 96]},
   '1100d': {"image": "../img/backs/1100d.webp", "view": [1400, 1172], "screen": [149, 583, 628, 452], "photo": true, "shutter": [1250, 340, 92], "power": [1192, 330], "dial": {"x": 1032, "y": 890, "r": 130, "ring": false}, "controls": [["HOME", 903, 525, 34], ["LV", 905, 635, 36], ["Q", 905, 718, 34], ["INFO", 1155, 720, 32], ["MENU", 903, 1066, 32, "pill"], ["PLAY", 1158, 1066, 32]], "top": [1142, 363, 96]},
+  '1200d': {"image": "../img/backs/1200d.webp", "view": [1400, 1092], "screen": [182, 484, 662, 489], "photo": true, "shutter": [1267, 253, 92], "power": [1176, 263], "dial": {"x": 1051, "y": 802, "r": 123, "ring": false}, "controls": [["HOME", 943, 520, 40], ["Q", 949, 638, 37], ["INFO", 1082, 615, 40], ["MENU", 939, 955, 37], ["PLAY", 1060, 987, 39], ["LV", 885, 349, 37]], "top": [1159, 276, 96]},
+  '1300d': {"image": "../img/backs/1300d.webp", "view": [1400, 1100], "screen": [150, 493, 665, 490], "photo": true, "shutter": [1265, 257, 92], "power": [1169, 262], "dial": {"x": 1036, "y": 809, "r": 121, "ring": false}, "controls": [["HOME", 925, 520, 40], ["Q", 928, 644, 39], ["INFO", 1060, 620, 40], ["MENU", 928, 981, 38], ["PLAY", 1066, 1002, 42], ["LV", 866, 359, 38]], "top": [1157, 280, 96]},
   '500d': {"image": "../img/backs/500d.webp", "view": [1400, 1200], "screen": [113, 612, 680, 514], "photo": true, "shutter": [1250, 307, 92], "power": [1225, 320], "dial": {"x": 1040, "y": 925, "r": 140, "ring": false}, "controls": [["MENU", 183, 483, 37], ["INFO", 300, 483, 37], ["LV", 950, 745, 37], ["PLAY", 943, 1100, 37], ["HOME", 1130, 1100, 37]], "top": [1142, 330, 96]},
   '550d': {"image": "../img/backs/550d.webp", "view": [1400, 1162], "screen": [116, 579, 698, 469], "photo": true, "shutter": [1250, 319, 92], "power": [1180, 300], "dial": {"x": 1013, "y": 890, "r": 130, "ring": false}, "controls": [["MENU", 165, 458, 30, "pill"], ["INFO", 277, 458, 30, "pill"], ["LV", 890, 402, 33], ["Q", 915, 720, 34], ["PLAY", 915, 1055, 34], ["HOME", 1103, 1065, 34]], "top": [1142, 342, 96]},
   '600d': {"image": "../img/backs/600d.webp", "view": [1400, 1110], "screen": [195, 513, 702, 484], "photo": true, "shutter": [1250, 289, 92], "power": [1222, 300], "dial": {"x": 1095, "y": 865, "r": 120, "ring": false}, "controls": [["MENU", 212, 412, 32, "pill"], ["INFO", 322, 412, 32, "pill"], ["LV", 922, 380, 33], ["Q", 1040, 690, 34], ["PLAY", 1020, 1025, 34], ["HOME", 1153, 1025, 34]], "top": [1142, 312, 96]},
@@ -116,7 +118,7 @@ const PHOTOS = {
 
 };
 for (const b of BODIES) if (PHOTOS[b.id]) Object.assign(b, PHOTOS[b.id], { small: false });
-// the EOS M2: the EOS M's body and buttons, its own name for the film OS (no photo of its own yet)
+// the EOS M2: the EOS M's body and buttons, its own name for the film OS (the bodies are alike)
 BODIES.splice(1, 0, { ...BODIES[0], id: 'eosm2', platform: 'EOSM2.103', name: 'Canon EOS M2', short: 'EOS M2' });
 
 export function bodyFor(id) {

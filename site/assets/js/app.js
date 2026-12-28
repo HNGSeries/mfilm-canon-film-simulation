@@ -54,7 +54,7 @@ const FAMILIES = {
     statusText: T('Ready on G7 X Mark II', 'G7 X Mark II พร้อมใช้'), release: CFG.chdk.full.version,
     releaseKind: T('other PowerShots: Beta', 'PowerShot รุ่นอื่นเป็น Beta'),
     repo: GH(CFG.chdk.repo), public: true,
-    sim: 'preview',
+    sim: 'pshot',
     blurb: T('Turn the camera on, press one button, and M-Film is there, with all 79 films. The G7 X Mark II is ready, with touch and four looks. Nine other PowerShots have the same M-Film as a beta, for testers.',
              'เปิดกล้อง กดปุ่มเดียวก็เข้า M-Film มีฟิล์มครบ 79 แบบ G7 X Mark II พร้อมใช้แล้ว ใช้ทัชสกรีนได้และมีหน้าตา 4 แบบ ส่วน PowerShot อีก 9 รุ่นได้ M-Film ตัวเดียวกันเป็น Beta สำหรับผู้ทดสอบ'),
   },
@@ -89,8 +89,6 @@ const PSHOT = [
 ];
 const psShort = c => c.n.replace('PowerShot ', '');
 const psBuild = (c, fw) => (c.one || []).find(l => l.split(' ').includes(fw)) || fw;
-/* the films the try page has a PowerShot sample photo of (assets/data/photos.json); the cameras have every film */
-const PSHOT_FILMS = ['portra400', 'gold200', 'ektar100', 'superia400', 'hp5', 'trix400', 'cinestill800t', 'velvia50'];
 const SONY_FILMS = CFG.sony.films === 'all' ? FILMS.length : CFG.sony.films.length;
 const SHELF_TH = { 'Colour negative': 'ฟิล์มสีเนกาทีฟ', 'Slide and cross-processed': 'สไลด์และ cross-process', 'Black and white': 'ขาวดำ', 'Cinema': 'ฟิล์มภาพยนตร์' };
 /* Bangkok set: Mark's photos developed through the real M-Film v0.2.7 colour tables
@@ -121,9 +119,19 @@ const BACKS = {
   '650d': [[1400, 1130], [217, 527, 697, 453]], '700d': [[1400, 1126], [219, 525, 694, 454]],
   '60d': [[1400, 1124], [177, 552, 639, 436]], '70d': [[1400, 1138], [199, 543, 669, 458]],
   '6d': [[1400, 1155], [185, 532, 659, 463]], '5d3': [[1400, 1191], [207, 586, 629, 430]],
+  '1200d': [[1400, 1092], [182, 484, 662, 489]], '1300d': [[1400, 1100], [150, 493, 665, 490]],
   '5d2': [[1400, 1126], [213, 547, 550, 410]], '50d': [[1400, 1179], [129, 542, 613, 450]],
 };
-const backOf = id => BACKS[id.split('.')[0].toLowerCase()] ? id.split('.')[0].toLowerCase() : null;
+/* the EOS M2 is shown on the EOS M's photo: the bodies are alike */
+const backOf = id => { const k = id.split('.')[0].toLowerCase().replace('eosm2', 'eosm'); return BACKS[k] ? k : null; };
+/* Back photos of the PowerShots (view and screen, from assets/sim/ps/bodies.js) */
+const PSHOT_BACKS = {
+  g7x2: [[1400, 871], [182, 247, 810, 542]], g7x: [[1400, 884], [198, 261, 811, 545]],
+  g5x: [[1400, 1019], [237, 446, 742, 495]], g16: [[1400, 1074], [121, 400, 774, 576]],
+  g15: [[1400, 1084], [137, 408, 790, 581]], s110: [[1400, 946], [79, 194, 892, 689]],
+  g1x: [[1400, 995], [214, 393, 734, 531]], sx50hs: [[1400, 1101], [205, 519, 670, 500]],
+  g12: [[1400, 1043], [216, 447, 716, 525]], s95: [[1400, 902], [91, 192, 847, 637]],
+};
 /* Back photos of the Sony bodies (2720 x 1530, the LCD cut out; from assets/sim/sony/bodies.js) */
 const SONY_BACKS = {
   'ILCE-5000': ['a5000', [375, 531, 1374, 774]], 'ILCE-5100': ['a5100', [261, 495, 1524, 878]],
@@ -226,28 +234,6 @@ function strip(el) {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) b.hidden = true;
 }
 
-/* ---------- camera bodies without a photo: drawn, neutral (not product art) ---------- */
-function drawnBody(kind) {
-  const g = { fill: '#1c1b19', stroke: '#3a3835' };
-  if (kind === 'compact') return { view: [1400, 1000], screen: [170, 250, 720, 480], svg:
-    `<svg class="body" viewBox="0 0 1400 1000" aria-hidden="true"><rect x="80" y="160" width="1240" height="680" rx="70" fill="${g.fill}" stroke="${g.stroke}" stroke-width="3"/>
-    <rect x="150" y="230" width="760" height="520" rx="14" fill="#0e0e0d" stroke="${g.stroke}"/>
-    <circle cx="1120" cy="520" r="120" fill="none" stroke="${g.stroke}" stroke-width="16"/><circle cx="1120" cy="520" r="44" fill="${g.stroke}"/>
-    <circle cx="1020" cy="300" r="28" fill="${g.stroke}"/><circle cx="1220" cy="300" r="28" fill="${g.stroke}"/><circle cx="1020" cy="740" r="28" fill="${g.stroke}"/><circle cx="1220" cy="740" r="28" fill="${g.stroke}"/>
-    <rect x="1000" y="120" width="150" height="40" rx="12" fill="${g.stroke}"/></svg>` };
-  if (kind === 'mirrorless') return { view: [1400, 1000], screen: [150, 300, 780, 440], svg:
-    `<svg class="body" viewBox="0 0 1400 1000" aria-hidden="true"><path d="M70 240 H1180 Q1330 240 1330 400 V820 Q1330 860 1290 860 H110 Q70 860 70 820 Z" fill="${g.fill}" stroke="${g.stroke}" stroke-width="3"/>
-    <rect x="130" y="280" width="820" height="480" rx="10" fill="#0e0e0d" stroke="${g.stroke}"/>
-    <circle cx="1140" cy="600" r="110" fill="none" stroke="${g.stroke}" stroke-width="16"/><circle cx="1140" cy="600" r="40" fill="${g.stroke}"/>
-    <circle cx="1050" cy="380" r="26" fill="${g.stroke}"/><circle cx="1230" cy="380" r="26" fill="${g.stroke}"/><circle cx="1230" cy="790" r="26" fill="${g.stroke}"/>
-    <rect x="1080" y="200" width="140" height="40" rx="12" fill="${g.stroke}"/></svg>` };
-  return { view: [1400, 1100], screen: [190, 520, 690, 460], svg:
-    `<svg class="body" viewBox="0 0 1400 1100" aria-hidden="true"><path d="M60 360 H480 L560 200 H860 L940 360 H1260 Q1340 360 1340 440 V1000 Q1340 1060 1280 1060 H120 Q60 1060 60 1000 Z" fill="${g.fill}" stroke="${g.stroke}" stroke-width="3"/>
-    <rect x="170" y="500" width="730" height="500" rx="14" fill="#0e0e0d" stroke="${g.stroke}"/>
-    <circle cx="1100" cy="800" r="130" fill="none" stroke="${g.stroke}" stroke-width="16"/><circle cx="1100" cy="800" r="46" fill="${g.stroke}"/>
-    <circle cx="1000" cy="450" r="28" fill="${g.stroke}"/><circle cx="1200" cy="450" r="28" fill="${g.stroke}"/></svg>` };
-}
-
 /* ---------- the stage: one camera, its screen, and what the screen can honestly show ---------- */
 function modelsOf(fam) {
   if (fam === 'eos') return EOS.map(c => ({ id: c.id, n: c.n.replace(/^Canon /, ''), st: c.st, fw: c.fw }));
@@ -255,10 +241,10 @@ function modelsOf(fam) {
   return SONY.filter(c => SONY_BACKS[c.id]).map(c => ({ id: c.id, n: c.n, st: c.st }));   // the simulator has these bodies
 }
 
-/* the playable cameras: the real Canon EOS film OS (assets/sim/embed.js) and the M-Film Sony app's
-   screens (assets/sim/sony/embed.js). One per stage, put in when the stage is on screen (lazy) or at
+/* the playable cameras: the real film OS of the Canon EOS cameras (assets/sim/embed.js) and of the PowerShots
+   (assets/sim/ps/embed.js), and the M-Film Sony app's screens (assets/sim/sony/embed.js). One per stage, put in when the stage is on screen (lazy) or at
    once, and taken out when the visitor picks another body or family */
-const SIMS = { wasm: '../sim/embed.js?v=29', sony: '../sim/sony/embed.js?v=29' };
+const SIMS = { wasm: '../sim/embed.js?v=35', pshot: '../sim/ps/embed.js?v=35', sony: '../sim/sony/embed.js?v=35' };
 const simModules = {};
 const loadSim = kind => simModules[kind] || (simModules[kind] = import(SIMS[kind]));
 function unmountSim(host) {
@@ -291,45 +277,26 @@ function mountSim(host, kind, platform, opts) {
   return false;
 }
 
-function renderStage(host, fam, modelId, filmKey, opts = {}) {
+function renderStage(host, fam, modelId, opts = {}) {
   const F = FAMILIES[fam];
-  const live = F.sim in SIMS;
-  if (live) {
-    if (mountSim(host, F.sim, modelId, opts)) return;   // this body is already there
-    // until the camera module is in (or the stage scrolls into view), the back photo stands in for it
-  } else unmountSim(host);
-  let body, img = '';
-  const back = fam === 'eos' ? backOf(modelId) : null;
-  const sback = fam === 'sony' ? SONY_BACKS[modelId] : null;
-  if (back) { const [v, s] = BACKS[back]; body = { view: v, screen: s }; img = `<img class="body" src="${IMG}backs/${back}.webp" alt="">`; }
-  else if (sback) { body = { view: [2720, 1530], screen: sback[1] }; img = `<img class="body" src="${IMG}sony-backs/${sback[0]}.webp" alt="">`; }
-  else { body = drawnBody(fam === 'pshot' ? 'compact' : fam === 'sony' ? 'mirrorless' : 'dslr'); img = body.svg; }
-  const [W, H] = body.view, [sx, sy, sw, sh] = body.screen;
+  const ps = fam === 'pshot' && PSHOT.find(c => c.id === modelId).k;
+  if (mountSim(host, F.sim, ps || modelId, opts)) return;   // this body is already there
+  // until the camera module is in (or the stage scrolls into view), the back photo stands in for it
+  const [src, [W, H], [sx, sy, sw, sh]] = ps ? [`pshot-backs/${ps}`, ...PSHOT_BACKS[ps]]
+    : fam === 'sony' ? [`sony-backs/${SONY_BACKS[modelId][0]}`, [2720, 1530], SONY_BACKS[modelId][1]]
+    : [`backs/${backOf(modelId)}`, ...BACKS[backOf(modelId)]];
   const pos = `left:${sx / W * 100}%;top:${sy / H * 100}%;width:${sw / W * 100}%;height:${sh / H * 100}%`;
-  let screen;
-  if (live) screen = `<div style="color:var(--muted);font-size:14px">${F.sim === 'sony' ? T('Loading M-Film…', 'กำลังโหลด M-Film…') : T('Loading the film OS…', 'กำลังโหลด film OS…')}</div>`;
-  else if (F.sim === 'preview') {
-    const ps = PHOTOS && PHOTOS.powershot && PHOTOS.powershot.films[filmKey];
-    screen = ps
-      ? `<img src="${ps}" alt=""><div class="scr-note">${T('Preview of the film look on a Bangkok RAW, developed through the real colour table; not the camera’s screen', 'พรีวิวโทนฟิล์มบน RAW จากกรุงเทพฯ ล้างผ่านตารางสีจริง ไม่ใช่หน้าจอจริงของกล้อง')}</div>`
-      : `<img src="${photo(filmKey)}" alt=""><div class="scr-note">${T('Preview of the film look, not the camera’s screen', 'พรีวิวโทนฟิล์ม ไม่ใช่หน้าจอจริงของกล้อง')}</div>`;
-  }
-  else screen = `<div style="text-align:center;padding:8%"><div style="font:700 clamp(16px,2.4vw,28px) var(--mark);letter-spacing:.1em">M·FILM</div>
-    <div style="margin-top:8px;font-size:clamp(11px,1.2vw,14px);color:var(--faint)">${T('In development · no simulator yet', 'กำลังพัฒนา · ยังไม่มีตัวจำลอง')}</div></div>`;
-  host.innerHTML = `<div class="cam-frame swap" style="--ar:${W}/${H};--arn:${(W / H).toFixed(3)}">${img}<div class="cam-screen boot" style="${pos}">${screen}</div></div>`;
+  host.innerHTML = `<div class="cam-frame swap" style="--ar:${W}/${H};--arn:${(W / H).toFixed(3)}"><img class="body" src="${IMG}${src}.webp" alt="">
+    <div class="cam-screen boot" style="${pos}"><div style="color:var(--muted);font-size:14px">${fam === 'eos' ? T('Loading the film OS…', 'กำลังโหลด film OS…') : T('Loading M-Film…', 'กำลังโหลด M-Film…')}</div></div></div>`;
   const under = host.nextElementSibling;
   if (under && under.classList.contains('cam-under')) {
-    under.querySelector('.mode-note').innerHTML = live
-      ? `<span class="dot-live"></span>${F.sim === 'sony' ? T('Playable: the app’s own screens', 'เล่นได้จริง: หน้าจอเดียวกับแอปในกล้อง') : T('Playable: the same code as on the camera', 'เล่นได้จริง: โค้ดเดียวกับในกล้อง')}`
-      : F.sim === 'preview'
-        ? `<span class="dot-still"></span>${T('Preview mode: film looks only, no simulator yet', 'โหมดพรีวิว: ดูโทนฟิล์ม ยังไม่มีตัวจำลอง')}`
-        : `<span class="dot-still"></span>${T('Not playable yet', 'ยังเล่นไม่ได้')}`;
+    under.querySelector('.mode-note').innerHTML = `<span class="dot-live"></span>${fam === 'sony' ? T('Playable: the app’s own screens', 'เล่นได้จริง: หน้าจอเดียวกับแอปในกล้อง') : T('Playable: the same code as on the camera', 'เล่นได้จริง: โค้ดเดียวกับในกล้อง')}`;
   }
 }
 
 /* ---------- home teaser + Try page share this controller ---------- */
 function stageController(root, opts = {}) {
-  const state = { fam: 'eos', model: store.get('mf-eos') || 'EOSM.202', film: BKK[0] };
+  const state = { fam: 'eos', model: store.get('mf-eos') || 'EOSM.202' };
   if (!EOS.some(c => c.id === state.model)) state.model = 'EOSM.202';
   const q = new URLSearchParams(location.search);
   if (opts.url && Object.hasOwn(FAMILIES, q.get('cam') || '')) {
@@ -339,16 +306,10 @@ function stageController(root, opts = {}) {
   }
   const tabs = $('.brand-tabs', root), stage = $('.stage-host', root), list = $('.model-list', root);
   tabs.innerHTML = Object.values(FAMILIES).map(f => `<button role="tab" data-fam="${f.key}">${f.name}${famMark(f)}</button>`).join('');
-  /* film chips under the stage: the PowerShot preview only (the EOS camera has its own film shelf) */
-  function films() {
-    if (state.fam === 'pshot') return PSHOT_FILMS;
-    return [];
-  }
   function draw() {
     $$('button', tabs).forEach(b => b.setAttribute('aria-selected', b.dataset.fam === state.fam));
-    if (!films().includes(state.film) && films().length) state.film = films()[0];
     if (state.fam === 'eos') store.set('mf-eos', state.model);
-    renderStage(stage, state.fam, state.model, state.film, { lazy: !!opts.lazy, onStep: opts.onStep });
+    renderStage(stage, state.fam, state.model, { lazy: !!opts.lazy, onStep: opts.onStep });
     if (list) list.innerHTML = modelsOf(state.fam).map(m => `<li><button data-id="${m.id}" aria-pressed="${m.id === state.model}"><span>${m.n}</span>${stMark(m.st, '')}</button></li>`).join('');
     const sel = $('select.model-select', root);
     if (sel) sel.innerHTML = modelsOf(state.fam).map(m => `<option value="${m.id}" ${m.id === state.model ? 'selected' : ''}>${m.n}</option>`).join('');
@@ -359,14 +320,6 @@ function stageController(root, opts = {}) {
   tabs.onclick = e => { const b = e.target.closest('button'); if (!b || b.dataset.fam === state.fam) return; state.fam = b.dataset.fam; state.model = firstModel(state.fam); draw(); };
   if (list) list.onclick = e => { const b = e.target.closest('button'); if (!b) return; state.model = b.dataset.id; draw(); };
   const sel = $('select.model-select', root); if (sel) sel.onchange = () => { state.model = sel.value; draw(); };
-  /* keyboard: [ and ] switch the family, like turning a dial. On the EOS camera they turn its dial instead. */
-  if (opts.keys) addEventListener('keydown', e => {
-    if (e.target.matches('input,select,textarea') || state.fam === 'eos') return;
-    const ks = Object.keys(FAMILIES), i = ks.indexOf(state.fam);
-    if (e.key === ']' || e.key === '[') { state.fam = ks[(i + (e.key === ']' ? 1 : ks.length - 1)) % ks.length]; state.model = firstModel(state.fam); draw(); }
-  });
-  state.setFilm = k => { state.film = k; draw(); };
-  state.films = films;
   draw();
   return state;
 }
@@ -405,45 +358,38 @@ const PAGE = {
   },
 
   try() {
-    const guide = $('#guide'), chips = $('#chips'), callout = $('#callout');
+    const guide = $('#guide'), callout = $('#callout');
     /* the guide follows the camera: load → shoot → develop → prints */
     const STEP = { load: 0, shoot: 1, develop: 2, prints: 3, done: 3 };
     const onStep = s => { if (!(s in STEP)) return; $$('li', guide).forEach((li, j) => { li.classList.toggle('on', j === STEP[s]); li.classList.toggle('done', j < STEP[s] || s === 'done'); }); };
-    const ctl = stageController($('#try'), { url: true, keys: true, onStep, onChange: s => {
+    stageController($('#try'), { url: true, onStep, onChange: s => {
       const F = FAMILIES[s.fam];
       $('#fam-name').textContent = F.name; $('#fam-sys').textContent = F.sys;
       $('#fam-st').innerHTML = famMark(F);
       $$('.sim-keys [data-keys]').forEach(e => { e.hidden = e.dataset.keys !== F.sim; });
+      const ps = s.fam === 'pshot' && PSHOT.find(c => c.id === s.model);
       if (F.sim === 'wasm') guide.innerHTML = `
         <li class="on"><b>${T('Load a roll', 'ใส่ฟิล์ม')}</b>${T('Turn the dial along the shelf, SET to load.', 'หมุนปุ่มเลือกฟิล์มบนชั้น กด SET เพื่อใส่')}</li>
         <li><b>${T('Shoot the roll', 'ถ่ายให้หมดม้วน')}</b>${T('Shutter or Space. No picture comes up: that’s the point.', 'กดชัตเตอร์หรือ Space ไม่มีภาพขึ้นให้ดู นั่นคือความตั้งใจ')}</li>
         <li><b>${T('Develop it', 'ล้างฟิล์ม')}</b>${T('When the roll ends the camera asks. Watch the darkroom work.', 'หมดม้วนแล้วกล้องจะถาม ดูห้องมืดทำงาน')}</li>
         <li><b>${T('See the prints', 'ดูภาพที่ได้')}</b>${T('PLAY shows the contact sheet.', 'กด PLAY ดู contact sheet และทุกภาพ')}</li>`;
-      else if (F.sim === 'sony') guide.innerHTML = `
+      else if (ps) guide.innerHTML = `
+        <li class="on"><b>${T('Load a roll', 'ใส่ฟิล์ม')}</b>${ps.k === 'g7x2' ? T('Swipe or tap on the screen, or turn the dial; SET loads.', 'ปัดหรือแตะที่จอ หรือหมุนวงแหวน กด SET เพื่อใส่') : T('◄ ► or the dial picks a film, SET loads it.', 'กด ◄ ► หรือหมุนวงแหวนเลือกฟิล์ม กด SET เพื่อใส่')}</li>
+        <li><b>${T('Shoot the roll', 'ถ่ายให้หมดม้วน')}</b>${T(`Shutter or Space, then SET winds on. ${ps.open} opens M-Film.`, `กดชัตเตอร์หรือ Space แล้วกด SET เพื่อขึ้นฟิล์ม ปุ่ม ${ps.open} เปิด M-Film`)}</li>
+        <li><b>${T('Develop it', 'ล้างฟิล์ม')}</b>${T('When the roll ends the camera asks. Watch the darkroom work.', 'หมดม้วนแล้วกล้องจะถาม ดูห้องมืดทำงาน')}</li>
+        <li><b>${T('See the prints', 'ดูภาพที่ได้')}</b>${T('PLAY shows the contact sheet.', 'กด PLAY ดู contact sheet และทุกภาพ')}</li>`;
+      else guide.innerHTML = `
         <li class="on"><b>${T('Load a roll', 'ใส่ฟิล์ม')}</b>${T('◄ ► or the wheel picks a film on the shelf, ENTER loads it.', 'กด ◄ ► หรือหมุนวงล้อเลือกฟิล์มบนชั้น กด ENTER เพื่อใส่')}</li>
         <li><b>${T('Shoot the roll', 'ถ่ายให้หมดม้วน')}</b>${T('Shutter or Space. MOVIE changes the mode, MENU opens M-Film.', 'กดชัตเตอร์หรือ Space ปุ่ม MOVIE เปลี่ยนโหมด ปุ่ม MENU เปิด M-Film')}</li>
         <li><b>${T('Develop it', 'ล้างฟิล์ม')}</b>${T('Rewind the roll, then Darkroom on HOME. Watch the trays work.', 'กรอฟิล์มกลับ แล้วเข้า Darkroom ในหน้า HOME ดูห้องมืดทำงาน')}</li>
         <li><b>${T('See the prints', 'ดูภาพที่ได้')}</b>${T('Each frame in the film’s real colours. ENTER zooms.', 'ดูทุกภาพด้วยสีฟิล์มจริง กด ENTER เพื่อซูม')}</li>`;
-      else if (F.sim === 'preview') guide.innerHTML = `
-        <li class="on"><b>${T('Pick a film', 'เลือกฟิล์ม')}</b>${T('Eight of the films, each on the screen.', 'ตัวอย่าง 8 ฟิล์ม เลือกแล้วดูโทนบนจอ')}</li>
-        <li><b>${T('Check your camera', 'เช็กรุ่นกล้อง')}</b>${T('The G7 X Mark II is ready, with all 79 films. Nine others are in Beta, with these 8.', 'G7 X Mark II พร้อมใช้ มีครบ 79 ฟิล์ม อีก 9 รุ่นเป็น Beta มี 8 ฟิล์มนี้')}</li>
-        <li><b>${T('Help test it', 'ช่วยทดสอบ')}</b>${T('Own one of the nine? The Beta needs testers.', 'มีกล้องใน 9 รุ่นนี้? Beta กำลังหาคนช่วยทดสอบ')}</li>`;
-      else guide.innerHTML = `
-        <li class="on"><b>${T('What exists', 'ตอนนี้มีอะไร')}</b>${T(`M-Film Sony ${CFG.sony.version}: all ${SONY_FILMS} films, film shelf, rolls, an in-camera darkroom. ${SONY_N} bodies.`, `M-Film Sony ${CFG.sony.version}: ฟิล์มครบ ${SONY_FILMS} แบบ ชั้นฟิล์ม ม้วนฟิล์ม และห้องมืดในกล้อง รองรับ ${SONY_N} รุ่น`)}</li>
-        <li><b>${T('Where it stands', 'สถานะล่าสุด')}</b>${T('a5000 and a6000: ready, tested on real cameras. a5100, a6300, a6500, a7, RX, NEX, HX/WX: beta, supported by the same build, not yet tested on a real camera. Compressed RAW (JPEG on the HX/WX).', 'a5000 และ a6000: พร้อมใช้ ทดสอบบนกล้องจริงแล้ว ส่วน a5100, a6300, a6500, a7, RX, NEX, HX/WX: Beta build เดียวกันรองรับ แต่ยังไม่ทดสอบบนกล้องจริง ล้างได้เฉพาะ RAW แบบบีบอัด (HX/WX ล้างจาก JPEG)')}</li>
-        <li><b>${T('Get it', 'โหลดไปใช้')}</b>${T('One-click installer for Windows and Mac, or install the app by hand.', 'มีโปรแกรมติดตั้งคลิกเดียวทั้ง Windows และ Mac หรือจะลงแอปเองก็ได้')} <a class="link" href="install.html?cam=sony">${T('Install →', 'ติดตั้ง →')}</a></li>`;
-      const fs = s.films();
-      chips.parentElement.hidden = !fs.length;
-      chips.innerHTML = fs.map(k => `<button data-k="${k}" aria-pressed="${k === s.film}">${FILMS.find(f => f.k === k).n.replace(/^(Kodak|Fujifilm|Fujicolor|Fujichrome|Ilford) /, '')}</button>`).join('');
-      callout.innerHTML = F.sim === 'wasm'
-        ? `<b>${T('Playable now.', 'เล่นได้แล้ว')}</b> ${T(`This is the real film OS (M-Film ${CFG.eos.fallback}) compiled to WebAssembly, running in your browser. Switch bodies to see where each camera keeps its buttons.`, `นี่คือ film OS ตัวจริง (M-Film ${CFG.eos.fallback}) ที่คอมไพล์เป็น WebAssembly ทำงานอยู่ในเบราว์เซอร์ของคุณ สลับรุ่นเพื่อดูตำแหน่งปุ่มของแต่ละกล้อง`)} <a class="link" href="install.html?cam=eos">${T('Install →', 'ติดตั้ง →')}</a>`
-        : F.sim === 'preview'
-          ? `<b>${T('Preview, not a simulator.', 'พรีวิว ไม่ใช่ตัวจำลอง')}</b> ${T('The PowerShot screens are not in the browser yet. What you see is the film look on a sample photo.', 'ยังไม่มีหน้าจอ PowerShot บนเบราว์เซอร์ สิ่งที่เห็นคือโทนฟิล์มบนภาพตัวอย่าง')} <a class="link" href="install.html?cam=pshot">${T('Install guide →', 'คู่มือติดตั้ง →')}</a>`
-          : F.sim === 'sony'
-            ? `<b>${T('Playable now.', 'เล่นได้แล้ว')}</b> ${T(`The screens of M-Film Sony ${CFG.sony.version}, redrawn in your browser, on the back of each body. The prints use the films’ real colour tables on sample photos; the camera develops your own RAW files.`, `หน้าจอของ M-Film Sony ${CFG.sony.version} วาดใหม่ในเบราว์เซอร์ บนด้านหลังของกล้องแต่ละรุ่น รูปที่ล้างใช้ตารางสีฟิล์มจริงกับภาพตัวอย่าง ส่วนในกล้องจะล้าง RAW ของคุณเอง`)} <a class="link" href="install.html?cam=sony">${T('Install →', 'ติดตั้ง →')}</a>`
-            : `<b>${T('Not playable here yet.', 'ยังเล่นบนเว็บไม่ได้')}</b> <a class="link" href="install.html?cam=${F.key}">${T('Install →', 'ติดตั้ง →')}</a>`;
+      callout.innerHTML = `<b>${T('Playable now.', 'เล่นได้แล้ว')}</b> ` + (F.sim === 'wasm'
+        ? T(`This is the real film OS (M-Film ${CFG.eos.fallback}) compiled to WebAssembly, running in your browser. Switch bodies to see where each camera keeps its buttons.`, `นี่คือ film OS ตัวจริง (M-Film ${CFG.eos.fallback}) ที่คอมไพล์เป็น WebAssembly ทำงานอยู่ในเบราว์เซอร์ของคุณ สลับรุ่นเพื่อดูตำแหน่งปุ่มของแต่ละกล้อง`)
+        : ps
+          ? T(`The real M-Film for the ${psShort(ps)}, compiled to WebAssembly and running in your browser, with the camera’s own looks: ${ps.looks.join(', ')} (Settings › Look).`, `นี่คือ M-Film ตัวจริงของ ${psShort(ps)} ที่คอมไพล์เป็น WebAssembly ทำงานอยู่ในเบราว์เซอร์ของคุณ มีหน้าตาให้เลือกเหมือนในกล้อง: ${ps.looks.join(', ')} (Settings › Look)`)
+          : T(`The screens of M-Film Sony ${CFG.sony.version}, redrawn in your browser, on the back of each body. The prints use the films’ real colour tables on sample photos; the camera develops your own RAW files.`, `หน้าจอของ M-Film Sony ${CFG.sony.version} วาดใหม่ในเบราว์เซอร์ บนด้านหลังของกล้องแต่ละรุ่น รูปที่ล้างใช้ตารางสีฟิล์มจริงกับภาพตัวอย่าง ส่วนในกล้องจะล้าง RAW ของคุณเอง`))
+        + ` <a class="link" href="install.html?cam=${F.key}${ps ? `&body=${ps.k}` : ''}">${T('Install →', 'ติดตั้ง →')}</a>`;
     } });
-    chips.onclick = e => { const b = e.target.closest('button'); if (b) ctl.setFilm(b.dataset.k); };
   },
 
   films() {
@@ -547,7 +493,7 @@ const PAGE = {
     $('#eos-later').innerHTML = `${T('Not yet (Magic Lantern itself is experimental there):', 'ยังไม่รองรับ (Magic Lantern บนรุ่นเหล่านี้ยังเป็นรุ่นทดลอง):')} ${(window.MF_EOS_LATER || []).map(n => n.replace(/^Canon /, '')).join(' · ')}`;
     $('#ps-rows').innerHTML = PSHOT.map(c => `<tr><td><b>${c.n}</b></td><td class="fw hide-s">${c.fw}</td><td>${c.full ? CFG.chdk.full.version : CFG.chdk.beta.version}</td>
       <td>${c.full ? stMark('stable') : stMark('beta')}<br><span class="faint small">${c.looks.join(', ')}</span></td>
-      <td><a class="link" href="install.html?cam=pshot&body=${c.k}">${T('Install', 'ติดตั้ง')}</a></td></tr>`).join('');
+      <td><a class="link" href="try.html?cam=pshot&model=${c.id}">${T('Try', 'ลอง')}</a> · <a class="link" href="install.html?cam=pshot&body=${c.k}">${T('Install', 'ติดตั้ง')}</a></td></tr>`).join('');
     $('#fams').innerHTML = famCols(true);
     if ($('#eos-new')) $('#eos-new').innerHTML = whatsNew();
     // sticky family nav follows the scroll
@@ -683,7 +629,7 @@ function famCols(withLinks) {
     <dl><dt>${T('Release', 'เวอร์ชัน')}</dt><dd>${f.release} <span class="faint">(${f.releaseKind})</span></dd>
     <dt>${T('Cameras', 'กล้อง')}</dt><dd>${f.key === 'eos' ? EOS.length + T(' entries', ' รายการ') : f.key === 'pshot' ? PSHOT.length + T(' (G7 X Mark II tested)', ' (ทดสอบแล้ว: G7 X Mark II)') : SONY_N + T(' (a5000, a6000 tested)', ' (ทดสอบแล้ว: a5000, a6000)')}</dd>
     <dt>${T('Films', 'ฟิล์ม')}</dt><dd>${f.key === 'eos' ? FILMS.length : f.key === 'pshot' ? FILMS.length : SONY_FILMS}</dd>
-    <dt>${T('Try in browser', 'ลองบนเว็บ')}</dt><dd>${f.sim in SIMS ? T('Playable', 'เล่นได้จริง') : f.sim === 'preview' ? T('Film preview', 'พรีวิวฟิล์ม') : T('Not yet', 'ยังไม่มี')}</dd></dl>
+    <dt>${T('Try in browser', 'ลองบนเว็บ')}</dt><dd>${T('Playable', 'เล่นได้จริง')}</dd></dl>
     <span class="go">${T('Details →', 'ดูรายละเอียด →')}</span></a>`).join('');
 }
 
