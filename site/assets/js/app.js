@@ -132,12 +132,34 @@ const PSHOT_BACKS = {
   g1x: [[1400, 995], [214, 393, 734, 531]], sx50hs: [[1400, 1101], [205, 519, 670, 500]],
   g12: [[1400, 1043], [216, 447, 716, 525]], s95: [[1400, 902], [91, 192, 847, 637]],
 };
-/* Back photos of the Sony bodies (2720 x 1530, the LCD cut out; from assets/sim/sony/bodies.js) */
-const SONY_BACKS = {
-  'ILCE-5000': ['a5000', [375, 531, 1374, 774]], 'ILCE-5100': ['a5100', [261, 495, 1524, 878]],
-  'ILCE-6000': ['a6000', [472, 626, 1105, 625]], 'ILCE-6300': ['a6300', [346, 591, 1304, 743]],
-  'ILCE-6500': ['a6500', [366, 586, 1282, 736]],
-};
+/* The Sony bodies on the Try page (from assets/sim/sony/bodies.js): model, name, its line in config.js's models,
+   the back photo, its size and where the LCD is on it */
+const SONY_SIM = [
+  ['ILCE-5000', 'a5000', 'ILCE-5000', 'a5000', [2720, 1530], [375, 531, 1374, 774]],
+  ['ILCE-5100', 'a5100', 'ILCE-5100', 'a5100', [2720, 1530], [261, 495, 1524, 878]],
+  ['ILCE-6000', 'a6000', 'ILCE-6000', 'a6000', [2720, 1530], [472, 626, 1105, 625]],
+  ['ILCE-6300', 'a6300', 'ILCE-6300', 'a6300', [2720, 1530], [346, 591, 1304, 743]],
+  ['ILCE-6500', 'a6500', 'ILCE-6500', 'a6500', [2720, 1530], [366, 586, 1282, 736]],
+  ['ILCE-7', 'a7', 'ILCE-7', 'a7', [1600, 1140], [260, 510, 717, 541]],
+  ['ILCE-7R', 'a7R', 'ILCE-7', 'a7', [1600, 1140], [260, 510, 717, 541]],
+  ['ILCE-7S', 'a7S', 'ILCE-7', 'a7', [1600, 1140], [260, 510, 717, 541]],
+  ['ILCE-7M2', 'a7 II', 'ILCE-7', 'a7m2', [1600, 1123], [222, 495, 691, 521]],
+  ['ILCE-7RM2', 'a7R II', 'ILCE-7', 'a7m2', [1600, 1123], [222, 495, 691, 521]],
+  ['ILCE-7SM2', 'a7S II', 'ILCE-7', 'a7m2', [1600, 1123], [222, 495, 691, 521]],
+  ['DSC-RX100M3', 'RX100 III', 'DSC-RX100M3', 'rx100m3', [1600, 929], [137, 136, 942, 709]],
+  ['DSC-RX100M4', 'RX100 IV', 'DSC-RX100M3', 'rx100m3', [1600, 929], [137, 136, 942, 709]],
+  ['DSC-RX100M5', 'RX100 V', 'DSC-RX100M3', 'rx100m5', [1600, 922], [147, 134, 940, 704]],
+  ['DSC-RX10M2', 'RX10 II', 'DSC-RX100M3', 'rx10m2', [1600, 1061], [240, 449, 714, 534]],
+  ['DSC-RX10M3', 'RX10 III', 'DSC-RX100M3', 'rx10m3', [1600, 1117], [241, 481, 712, 534]],
+  ['DSC-RX1RM2', 'RX1R II', 'DSC-RX100M3', 'rx1rm2', [1600, 1118], [235, 454, 777, 583]],
+  ['NEX-5R', 'NEX-5R', 'NEX-6', 'nex5r', [1600, 835], [178, 204, 897, 505]],
+  ['NEX-5T', 'NEX-5T', 'NEX-6', 'nex5t', [1600, 837], [184, 211, 884, 495]],
+  ['NEX-6', 'NEX-6', 'NEX-6', 'nex6', [1600, 858], [245, 326, 810, 459]],
+  ['DSC-HX60V', 'HX60V', 'DSC-HX90V', 'hx60', [1600, 963], [218, 212, 899, 656]],
+  ['DSC-HX90V', 'HX90V', 'DSC-HX90V', 'hx90', [1600, 970], [170, 152, 954, 704]],
+  ['DSC-HX400V', 'HX400V', 'DSC-HX90V', 'hx400', [1600, 1190], [167, 497, 765, 566]],
+  ['DSC-WX500', 'WX500', 'DSC-HX90V', 'wx500', [1600, 958], [169, 151, 955, 697]],
+];
 
 const ST = {
   working: ['stable', T('Working', 'ใช้ได้')], issues: ['issues', T('Issues', 'มีปัญหาที่รู้')],
@@ -238,7 +260,7 @@ function strip(el) {
 function modelsOf(fam) {
   if (fam === 'eos') return EOS.map(c => ({ id: c.id, n: c.n.replace(/^Canon /, ''), st: c.st, fw: c.fw }));
   if (fam === 'pshot') return PSHOT.map(c => ({ id: c.id, n: c.n, st: c.full ? 'stable' : 'beta' }));
-  return SONY.filter(c => SONY_BACKS[c.id]).map(c => ({ id: c.id, n: c.n, st: c.st }));   // the simulator has these bodies
+  return SONY_SIM.map(([id, n, of]) => ({ id, n, st: SONY.find(c => c.id === of).st }));
 }
 
 /* the playable cameras: the real film OS of the Canon EOS cameras (assets/sim/embed.js) and of the PowerShots
@@ -283,7 +305,7 @@ function renderStage(host, fam, modelId, opts = {}) {
   if (mountSim(host, F.sim, ps || modelId, opts)) return;   // this body is already there
   // until the camera module is in (or the stage scrolls into view), the back photo stands in for it
   const [src, [W, H], [sx, sy, sw, sh]] = ps ? [`pshot-backs/${ps}`, ...PSHOT_BACKS[ps]]
-    : fam === 'sony' ? [`sony-backs/${SONY_BACKS[modelId][0]}`, [2720, 1530], SONY_BACKS[modelId][1]]
+    : fam === 'sony' ? (([, , , back, size, lcd]) => [`sony-backs/${back}`, size, lcd])(SONY_SIM.find(c => c[0] === modelId))
     : [`backs/${backOf(modelId)}`, ...BACKS[backOf(modelId)]];
   const pos = `left:${sx / W * 100}%;top:${sy / H * 100}%;width:${sw / W * 100}%;height:${sh / H * 100}%`;
   host.innerHTML = `<div class="cam-frame swap" style="--ar:${W}/${H};--arn:${(W / H).toFixed(3)}"><img class="body" src="${IMG}${src}.webp" alt="">

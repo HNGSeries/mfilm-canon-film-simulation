@@ -51,7 +51,13 @@ function loadFonts() {
 
 // ---------------------------------------------------------------- live view: two Bangkok scenes, hand-held
 class Live {
-  constructor(canvas) {
+  /**
+   * full: a 4:3 LCD, where a 3:2 picture sits at the top with a bar below it (as on a real a7 II), and a JPEG
+   * body's 4:3 one fills it.
+   */
+  constructor(canvas, full, jpeg) {
+    this.rect = !full ? { l: 67, t: 0, r: 787, b: 480 } : { l: 0, t: 0, r: 854, b: jpeg ? 640.5 : 854 / 1.5 };
+    this.picH = full && !jpeg ? Math.round(canvas.width / 1.5) : canvas.height;
     this.ctx = canvas.getContext('2d');
     this.canvas = canvas;
     this.t0 = performance.now();
@@ -63,13 +69,15 @@ class Live {
   current() { return this.scenes[this.index(Math.max(0, performance.now() - this.t0))][0]; }
   stop() { cancelAnimationFrame(this.raf); }
   draw(now) {
-    const { ctx, canvas: { width: w, height: h } } = this;
+    const { ctx, canvas: { width: w, height: full }, picH: h } = this;
     const t = Math.max(0, now - this.t0), per = 9000, i = this.index(t), f = (t % per) / per;
     const dx = Math.sin(t / 2300) * 0.012 + Math.sin(t / 900) * 0.002, dy = Math.cos(t / 2900) * 0.010 + Math.cos(t / 700) * 0.002;
     const a = this.scenes[i][1], b = this.scenes[(i + 1) % 2][1];
     ctx.fillStyle = '#111'; ctx.fillRect(0, 0, w, h);
+    if (h < full) { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, w, h); ctx.clip(); }
     cover(ctx, a, w, h, dx, dy, 1.04 + f * 0.03);
     if (f > 0.93) { ctx.globalAlpha = (f - 0.93) / 0.07; cover(ctx, b, w, h, dx, dy, 1.04); ctx.globalAlpha = 1; }
+    if (h < full) ctx.restore();
     this.raf = requestAnimationFrame(this.draw);
   }
 }
@@ -81,7 +89,7 @@ function cover(ctx, img, w, h, dx, dy, zoom) {
 
 // ---------------------------------------------------------------- the camera on the page
 export function mount(host, { platform = 'ILCE-5000', under = null, onStep = null } = {}) {
-  const body = sonyBody(platform);
+  const body = sonyBody(platform), full = body.lcd === 'full';
   const [VW, VH] = body.view;
   const pc = (v, of) => (v / of * 100).toFixed(3) + '%';
   const [sx0, sy0, sx1, sy1] = body.screen;
@@ -93,17 +101,18 @@ export function mount(host, { platform = 'ILCE-5000', under = null, onStep = nul
     return `<button type="button" class="sk ${w ? 'pill' : ''}" data-k="${k}" aria-label="${k}" style="left:${pc(x - ww / 2, VW)};top:${pc(y - hh / 2, VH)};width:${pc(ww, VW)};height:${pc(hh, VH)}"></button>`;
   }).join('');
   const wl = body.wheel;
+  const has = (k) => body.keys.some((q) => q[0] === k);
   const sh = body.shutter;
   host.innerHTML = `<div class="sim-frame swap sony-frame" style="--arn:${(VW / VH).toFixed(3)}">
     <div class="sonycam" style="aspect-ratio:${VW}/${VH}">
       <div class="sscreen" style="left:${pc(sx0, VW)};top:${pc(sy0, VH)};width:${pc(sx1 - sx0, VW)};height:${pc(sy1 - sy0, VH)}">
-        <canvas class="lv" width="854" height="480"></canvas><canvas class="ui" width="1708" height="960"></canvas>
+        <canvas class="lv" width="854" height="${full ? 641 : 480}"></canvas><canvas class="ui" width="1708" height="${full ? 1281 : 960}"></canvas>
         <div class="blackout"></div><div class="loading"><span>${T('Loading M-Film…', 'กำลังโหลด M-Film…')}</span></div>
       </div>
       <img class="body" src="${HERE(`../../img/sony-backs/${body.id}.webp`)}" alt="${body.name}" draggable="false">
       ${keyHtml}
       <div class="swheel" style="left:${pc(wl.x - wl.r, VW)};top:${pc(wl.y - wl.r, VH)};width:${pc(wl.r * 2, VW)};height:${pc(wl.r * 2, VH)}" role="group" aria-label="Control wheel">
-        <button type="button" class="sk ring" aria-label="Control wheel: press its edge for ▲ ▼ ◄ ►, turn it to step"></button>
+        <button type="button" class="sk ring" aria-label="Control wheel: press its edge for ▲ ▼ ◄ ►${body.pad ? '' : ', turn it to step'}"></button>
         <button type="button" class="sk center" data-k="ENTER" aria-label="ENTER" style="--c:${(wl.c / wl.r * 100).toFixed(1)}%"></button>
       </div>
       ${sh ? `<button type="button" class="sk shutter" aria-label="Shutter" style="left:${pc(sh[0] - sh[2] / 2, VW)};top:${pc(sh[1] - sh[3] / 2, VH)};width:${pc(sh[2], VW)};height:${pc(sh[3], VH)}"></button>` : ''}
@@ -122,9 +131,10 @@ export function mount(host, { platform = 'ILCE-5000', under = null, onStep = nul
     tools.innerHTML = `<button type="button" class="mini" data-dial="-1" aria-label="Turn the wheel left">⟲</button>
       <button type="button" class="mini" data-dial="1" aria-label="Turn the wheel right">⟳</button>
       <button type="button" class="mini shutter-mini" data-shutter>${T('Shutter', 'ชัตเตอร์')}</button>
+      ${has('PLAY') ? '' : `<button type="button" class="mini" data-pad="PLAY" title="On the top of this camera">PLAY</button>`}
       <button type="button" class="mini" data-reset title="Start again with an empty card">${T('New card', 'การ์ดใหม่')}</button>
       <span class="sony-pad" aria-label="Camera buttons">${[['LEFT', '◄'], ['UP', '▲'], ['DOWN', '▼'], ['RIGHT', '►'], ['ENTER', 'ENTER'], ['MENU', 'MENU'], ['PLAY', 'PLAY'], ['MOVIE', 'MOVIE'], ['TRASH', '🗑']]
-        .map(([k, l]) => `<button type="button" class="mini" data-pad="${k}" aria-label="${k}">${l}</button>`).join('')}</span>`;
+        .filter(([k]) => k !== 'PLAY' || has(k)).map(([k, l]) => `<button type="button" class="mini" data-pad="${k}" aria-label="${k}">${l}</button>`).join('')}</span>`;
     note.after(tools);
   }
   const text = note && note.querySelector('.sim-text');
@@ -133,7 +143,7 @@ export function mount(host, { platform = 'ILCE-5000', under = null, onStep = nul
   const step = (s) => { if (onStep) onStep(s); };
   say('start');
 
-  const live = new Live(screen.querySelector('.lv'));
+  const live = new Live(screen.querySelector('.lv'), full, body.jpeg);
   let app = null;
   const sounds = {};
   const play = (name) => {
@@ -164,7 +174,7 @@ export function mount(host, { platform = 'ILCE-5000', under = null, onStep = nul
 
   loadFonts().then(() => {
     if (ac.signal.aborted) return;
-    app = new SonyApp(screen.querySelector('.ui'), live, body.model);
+    app = new SonyApp(screen.querySelector('.ui'), live, body);
     window.mfilmSony = app;
     screen.querySelector('.loading').classList.add('gone');
     on(app, 'change', status);
@@ -203,6 +213,7 @@ export function mount(host, { platform = 'ILCE-5000', under = null, onStep = nul
     let d = a - drag.a;
     if (d > 180) d -= 360;
     if (d < -180) d += 360;
+    if (body.pad) return;
     drag.a = a; drag.acc += d; drag.moved += Math.abs(d);
     if (drag.moved >= 10) { wheel.classList.add('turning'); wheel.style.setProperty('--grip', `${a + 90}deg`); }
     while (drag.acc >= 22) { click(1); drag.acc -= 22; }
