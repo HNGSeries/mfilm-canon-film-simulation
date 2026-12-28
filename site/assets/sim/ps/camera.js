@@ -27,13 +27,16 @@ export class PowerShot extends Camera {
   // body: bodies.js
   async start(body) {
     this.body = body;
+    // what these cameras have of their own, where the EOS cameras' has moved on (ps.sh)
+    const own = await fetch(new URL('OWN.json', PS)).then((r) => r.json());
+    const data = (name) => bytes(new URL(name, own.includes(name) ? PS : FOS));
     const [mfilm, mkcr2, font, films, cans, covers] = await Promise.all([
       WebAssembly.compileStreaming(fetch(new URL(`${body.k}.wasm`, PS))),
       WebAssembly.compileStreaming(fetch(new URL('mkcr2.wasm', PS))),
-      bytes(new URL('FOSFONT.BIN', FOS)),
-      bytes(new URL('FOSFILMS.BIN', FOS)),
+      data('FOSFONT.BIN'),
+      data('FOSFILMS.BIN'),
       // the canister labels and the covers: without them M-Film draws its own
-      bytes(new URL('FOSCANS.BIN', FOS)).catch(() => null),
+      data('FOSCANS.BIN').catch(() => null),
       bytes(new URL('FOSCOVER.BIN', PS)).catch(() => null),
     ]);
     if (this.stopped) return;

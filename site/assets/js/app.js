@@ -405,11 +405,12 @@ const PAGE = {
         <li><b>${T('Shoot the roll', 'ถ่ายให้หมดม้วน')}</b>${T('Shutter or Space. MOVIE changes the mode, MENU opens M-Film.', 'กดชัตเตอร์หรือ Space ปุ่ม MOVIE เปลี่ยนโหมด ปุ่ม MENU เปิด M-Film')}</li>
         <li><b>${T('Develop it', 'ล้างฟิล์ม')}</b>${T('Rewind the roll, then Darkroom on HOME. Watch the trays work.', 'กรอฟิล์มกลับ แล้วเข้า Darkroom ในหน้า HOME ดูห้องมืดทำงาน')}</li>
         <li><b>${T('See the prints', 'ดูภาพที่ได้')}</b>${T('Each frame in the film’s real colours. ENTER zooms.', 'ดูทุกภาพด้วยสีฟิล์มจริง กด ENTER เพื่อซูม')}</li>`;
+      const raw = /^DSC-(HX|WX)/.test(s.model) ? 'JPEG' : 'RAW';       // bodies without RAW
       callout.innerHTML = `<b>${T('Playable now.', 'เล่นได้แล้ว')}</b> ` + (F.sim === 'wasm'
         ? T(`This is the real film OS (M-Film ${CFG.eos.fallback}) compiled to WebAssembly, running in your browser. Switch bodies to see where each camera keeps its buttons.`, `นี่คือ film OS ตัวจริง (M-Film ${CFG.eos.fallback}) ที่คอมไพล์เป็น WebAssembly ทำงานอยู่ในเบราว์เซอร์ของคุณ สลับรุ่นเพื่อดูตำแหน่งปุ่มของแต่ละกล้อง`)
         : ps
           ? T(`The real M-Film for the ${psShort(ps)}, compiled to WebAssembly and running in your browser, with the camera’s own looks: ${ps.looks.join(', ')} (Settings › Look).`, `นี่คือ M-Film ตัวจริงของ ${psShort(ps)} ที่คอมไพล์เป็น WebAssembly ทำงานอยู่ในเบราว์เซอร์ของคุณ มีหน้าตาให้เลือกเหมือนในกล้อง: ${ps.looks.join(', ')} (Settings › Look)`)
-          : T(`The screens of M-Film Sony ${CFG.sony.version}, redrawn in your browser, on the back of each body. The prints use the films’ real colour tables on sample photos; the camera develops your own RAW files.`, `หน้าจอของ M-Film Sony ${CFG.sony.version} วาดใหม่ในเบราว์เซอร์ บนด้านหลังของกล้องแต่ละรุ่น รูปที่ล้างใช้ตารางสีฟิล์มจริงกับภาพตัวอย่าง ส่วนในกล้องจะล้าง RAW ของคุณเอง`))
+          : T(`The screens of M-Film Sony ${CFG.sony.version}, redrawn in your browser, on the back of each body. The prints use the films’ real colour tables on sample photos; the camera develops your own ${raw} files.`, `หน้าจอของ M-Film Sony ${CFG.sony.version} วาดใหม่ในเบราว์เซอร์ บนด้านหลังของกล้องแต่ละรุ่น รูปที่ล้างใช้ตารางสีฟิล์มจริงกับภาพตัวอย่าง ส่วนในกล้องจะล้าง ${raw} ของคุณเอง`))
         + ` <a class="link" href="install.html?cam=${F.key}${ps ? `&body=${ps.k}` : ''}">${T('Install →', 'ติดตั้ง →')}</a>`;
     } });
   },

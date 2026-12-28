@@ -32,14 +32,20 @@ patch -s -d "$W/src/ml-dev" -p1 --no-backup-if-mismatch < "$CORE/filmos.patch"
 FOS="$W/src/ml-dev/filmos"
 
 # the card's data, as chdk/build_core.sh makes it. The page has one set of fonts, films, canisters and colour tables
-# (by a film's place) for all cameras, in ../: these cameras' must be the same
+# (by a film's place) for all cameras, in ../. When this repository's fonts or canisters have moved on, these
+# cameras get their own (ps/camera.js reads OWN.json); the films must be the same, for the tables are theirs
 gcc -O2 -w -I"$FOS" -o "$W/fontblob" "$FOS/tools/fontblob.c"
 "$W/fontblob" "$W/FOSFONT.BIN"
 python3 "$FOS/tools/genfilms.py" "$W/FOSFILMS.BIN" >/dev/null
 cp "$FOS/cans/FOSCANS.BIN" "$W/"
-for f in FOSFONT FOSFILMS FOSCANS; do
-    cmp "$W/$f.BIN" "$OUT/../$f.BIN" || { echo "ps.sh: $f.BIN is not the EOS cameras'"; exit 1; }
+cmp "$W/FOSFILMS.BIN" "$OUT/../FOSFILMS.BIN" || {
+    echo "ps.sh: the films here are not the PowerShots' any more: release those with the same films, then CHDK_REV"; exit 1; }
+own=""
+for f in FOSFONT FOSCANS; do
+    rm -f "$OUT/$f.BIN"
+    cmp -s "$W/$f.BIN" "$OUT/../$f.BIN" || { cp "$W/$f.BIN" "$OUT/"; own="$own${own:+, }\"$f.BIN\""; }
 done
+echo "[$own]" > "$OUT/OWN.json"
 cp "$CORE/covers/FOSCOVER.BIN" "$OUT/"
 cp "$FOS"/lang/pack/*.BIN "$OUT/lang/"
 

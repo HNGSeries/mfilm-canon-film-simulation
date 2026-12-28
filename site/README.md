@@ -2,8 +2,8 @@
 
 The website for every M-Film camera family (Canon EOS, Canon PowerShot, Sony),
 with the camera in it: M-Film's film OS compiled to WebAssembly
-(`ml-dev/filmos/web/`), running on a photo or drawing of the camera's back. The
-menus, the HUD, the darkroom and the prints are the camera's own code; the
+(`ml-dev/filmos/web/`), running on a photo or drawing of the camera's back; for a
+Sony, the app's screens redrawn in JavaScript. The menus, the HUD, the darkroom and the prints are the camera's own code; the
 shutter writes a CR2 from what LiveView shows (`sim/tools/mkcr2.c`), and the
 darkroom develops it.
 
@@ -26,7 +26,9 @@ ml-dev/filmos/web/build.sh site/fos
 python3 -m http.server -d site 8000
 ```
 
-then open http://localhost:8000. Building needs clang, lld, `wasi-libc`,
+then open http://localhost:8000. `build.sh` makes the PowerShots' programs too
+(`ps.sh`: one for each camera, from M-Film's CHDK repository at `CHDK_REV`; raise
+it when those cameras get a new release). Building needs clang, lld, `wasi-libc`,
 `libclang-rt-18-dev-wasm32` and `binaryen` (Ubuntu packages), and numpy for
 the films' colour tables. It fetches the Film-Luts LUTs once
 (`ml-dev/films/getluts.py`, about 40 MB); `MFILM_PLAIN=1` builds without them.
@@ -37,6 +39,7 @@ newest `v*` release's zips into it, then `python3 ml-dev/filmos/web/dl.py site/d
 
 ```bash
 node ml-dev/filmos/web/pagetest.mjs site      # shoots and develops a roll in the try page
+node ml-dev/filmos/web/camtest.mjs site       # every PowerShot and Sony there: opens, loads a roll, shoots
 node ml-dev/filmos/web/installtest.mjs site   # the Canon EOS guide and Easy Install
 node ml-dev/filmos/web/fwtest.mjs             # the PowerShot and its firmware, from a photo
 node ml-dev/filmos/web/i18ntest.mjs           # English and Thai, side by side
@@ -51,7 +54,7 @@ The browser tests need `playwright` (`npx playwright install chromium`), or
 | Page | What it is |
 |---|---|
 | `index.html` | Home. Old one-page links (`#darkrooms`, `#download`, `#films` …) are sent to their pages. |
-| `try.html` | The camera in the browser (`?cam=eos&model=EOSM.202`). |
+| `try.html` | The camera in the browser (`?cam=eos&model=EOSM.202`, `?cam=pshot&model=G7X2`, `?cam=sony&model=ILCE-7M2`). |
 | `films.html`, `film.html` | The films, and one film (`?f=<key>`). |
 | `cameras.html` | Every camera, by family, with its status. |
 | `darkrooms.html` | The Darkrooms app. |
@@ -71,5 +74,10 @@ English and Thai: the button in the header sets `<html data-lang>` (saved as `mf
   into it, the shutter); `wasi.js` is the memory card, in memory; `liveview.js` is what the sensor
   sees; `bodies.js` lists the bodies, each a photo of its back in `assets/img/backs/`; `embed.js`
   puts it in a page.
+- `assets/sim/ps/`: the PowerShots, built on the same `camera.js`: `fos/ps/<camera>.wasm`, the bodies'
+  photos in `assets/img/pshot-backs/`.
+- `assets/sim/sony/`: M-Film Sony's screens and keys, ported by hand from the app (`view.js`, `app.js`).
+  `bodies.js` has all its bodies (photos in `assets/img/sony-backs/`); on a 4:3 LCD the layout is higher,
+  as in the app from 0.1.1 Beta. A new body also needs its line in `SONY_SIM` (`assets/js/app.js`).
 - `assets/img/`: photos (`samples/`, `bkk/`, `compare/`, from `ml-dev/filmos/web/photos/`),
   app screenshots, camera backs. `assets/data/photos.json` lists the developed photos.
