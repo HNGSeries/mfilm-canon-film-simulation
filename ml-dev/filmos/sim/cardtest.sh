@@ -509,6 +509,24 @@ else
 fi
 rm -f "$sopen"
 
+# A run along the shelf with little memory. The labels of the films gone by took all there was and were
+# never given back: names and no canisters, until M-Film was closed (seen on a PowerShot G7 X Mark II,
+# CHDK repository, pull request 12). The shelf at rest must be the same picture as with all the memory.
+qall=out/frames/quick-all qlow=out/frames/quick-low qlog=out/cardtest-quick.log
+rm -rf "$qall" "$qlow"
+FOS_CARD=out/cardp/ "$sim" scenes/shelf_quick.txt "$qall" >> "$log" 2>&1
+FOS_CARD=out/cardp/ FOS_MEM_KB=2000 "$sim" scenes/shelf_quick.txt "$qlow" > "$qlog" 2>&1
+if ! grep -q '^memory: refused' "$qlog"; then
+    echo "FAIL  The shelf: 2000 KB were enough, so this tests nothing"
+    fail=1
+elif cmp -s "$(ls "$qall"/*.idx | tail -1)" "$(ls "$qlow"/*.idx | tail -1)"; then
+    echo "ok    The shelf: its canisters are there after a quick run with little memory"
+else
+    echo "FAIL  The shelf: canisters gone after a quick run with little memory"
+    fail=1
+fi
+rm -rf "$qall" "$qlow" "$qlog"
+
 # A roll loaded outside the film OS while it runs: the shelf's entrance reads the camera's roll, and not
 # the copy the film OS took when it opened.  The camera is given film 5 at 1200 ms, against the film 2
 # that copy holds: on the build before the entrance read the roll, the shelf opened on film 2 and SET

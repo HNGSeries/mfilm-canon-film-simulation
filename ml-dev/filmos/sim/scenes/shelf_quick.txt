@@ -1,0 +1,29 @@
+# A run along the shelf, faster than its canisters are made into sprites: the labels of the films gone by
+# are still in memory when the next one needs room (cardtest: with little memory the canisters are there)
+noroll
+open shelf
+900 wr
+970 wr
+1040 wr
+1110 wr
+1180 wr
+1250 wr
+1320 wr
+1390 wr
+1460 wr
+1530 wr
+1600 wr
+1670 wr
+1740 wr
+1810 wr
+1880 wr
+1950 wr
+2020 wr
+2090 wr
+2160 wr
+2230 wr
+2300 wr
+2370 wr
+2440 wr
+2510 wr
+6000 end
