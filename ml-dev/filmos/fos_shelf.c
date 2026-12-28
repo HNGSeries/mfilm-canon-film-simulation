@@ -1116,7 +1116,7 @@ static void draw_canisters(float lift_mid, float spread, float fade_sides, int l
         if (is_mid && leader_mid)
         {
             /* loading: the leader is pulled out of this one, so it is drawn whole */
-            struct fos_can_pose p = { .cx8 = cx << 8, .floor_y = FLOOR_Y + dy, .scale = scale, .light = 256,
+            struct fos_can_pose p = { .cx8 = cx * 256, .floor_y = FLOOR_Y + dy, .scale = scale, .light = 256,
                                       .leader = leader_mid, .reflect = 48 };
             contact_shadow(cx, p.floor_y, fos_can_width(scale) * 6 / 10, 7 * scale / 256 + 2, 150);
             fos_can_draw(cv, ui_can(i), &p);
@@ -1129,7 +1129,7 @@ static void draw_canisters(float lift_mid, float spread, float fade_sides, int l
             {
                 /* its sprites not made yet (or no room for them): drawn whole, as the shelf before
                  * Film OS 2 drew every canister; they are made when the shelf next rests */
-                struct fos_can_pose p = { .cx8 = cx << 8, .floor_y = FLOOR_Y + dy, .scale = scale, .light = light,
+                struct fos_can_pose p = { .cx8 = cx * 256, .floor_y = FLOOR_Y + dy, .scale = scale, .light = light,
                                           .leader = 256 };
                 fos_can_draw(cv, ui_can(i), &p);
             }
@@ -1164,7 +1164,7 @@ static void draw_canisters(float lift_mid, float spread, float fade_sides, int l
         if (is_fav(i) && !loading)
         {
             int w = fos_can_width(scale);
-            draw_star((cx << 8) + w * 128 + 8 * scale, (top + 36) * 256, 9 * scale, C_ACCENT,
+            draw_star(cx * 256 + w * 128 + 8 * scale, (top + 36) * 256, 9 * scale, C_ACCENT,
                       light >= 250 ? OPAQUE : light);
         }
     }
