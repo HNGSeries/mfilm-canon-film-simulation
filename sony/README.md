@@ -11,7 +11,7 @@ published, so mfilm.app can link to it:
 | `icon-512.png` | The app's launcher icon, for the installer's icons. |
 
 `.github/workflows/sony.yml` builds the installer for Windows, Mac Apple Silicon and Mac Intel and
-self-tests it on every push here. Run it from Actions on `main` with a tag (e.g. `sony-v0.1.0`) to put
+self-tests it on every push here. Run it from Actions on `main` with a tag (e.g. `sony-v0.1.4`) to put
 the three installers, the APK and `SHA256SUMS.txt` on that release. It never becomes "latest" (the Canon
 EOS `v*` releases keep that); an APK with "beta" in its name makes a pre-release. The site links to the files by name:
 `CFG.sony` in `site/assets/js/config.js`.
