@@ -40,7 +40,7 @@ window.MF_CONFIG = {
   darkrooms: {
     repo: 'HNGSeries/Darkrooms-app',
     tag: /^app-v\d/,
-    fallback: 'app-v0.3.8',
+    fallback: 'app-v0.4.0',
     freeRolls: 2,                     // rolls a day, free
     films: 79,
     files: {                          // asset names, by OS
