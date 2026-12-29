@@ -157,7 +157,7 @@ jobs:
             "- One-click installer: MFilm-Sony-Installer-Windows.zip, -Mac-Apple-Silicon.zip, -Mac-Intel.zip. Unzip, open it, set the camera's USB Connection to MTP, plug it in." \
             "- By hand: $apk with pmca-console from Sony-PMCA-RE (https://github.com/ma1co/Sony-PMCA-RE/releases): pmca-console install -f $apk" \
             "" \
-            "Owners have shot with it on a real a5000, a5100, a6000, a6500, a7 II and NEX-5R. The other cameras are supported by this build but not yet confirmed on a real one.")
+            "Owners have shot with earlier versions on a real a5000, a5100, a6000, a6500, a7 II and NEX-5R; $VER itself has not run on a camera yet. The other cameras are supported by this build but not yet confirmed on a real one.")
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" pub/* --clobber
             gh release edit "$TAG" --title "M-Film Sony ${TAG#sony-v}$full" --notes "$notes" $pre --latest=false
