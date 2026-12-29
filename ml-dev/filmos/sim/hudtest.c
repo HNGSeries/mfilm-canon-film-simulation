@@ -1,8 +1,11 @@
 /* hudtest: the viewfinder HUD over a made-up LiveView picture, with a
  * stand-in for Canon's palette (white 1, black 2, red 8, dark red 12,
  * greys 38..79)
- *   hudtest [1|0|e|p] [liveview.ppm]   the picture: a 720 x 480 binary PPM;
- *   p: the top plate a DSLR shows instead when you shoot through the viewfinder
+ *   hudtest [1|0|e|p|w1|w2|pw1|pw2|wg|sp] [liveview.ppm]   the picture: a 720 x 480 binary PPM;
+ *   p: the top plate a DSLR shows instead when you shoot through the viewfinder;
+ *   w1/w2: the end-of-roll band (warn 1/2); wg: the band, then the warning gone, in the same buffer;
+ *   sp: prints the width of row 200's span before, while the band is up, on the pass that wipes it,
+ *       and after
  *   HUD_STYLE=0..3 (classic, minimal, rangefinder, clean), HUD_BATT=percent, HUD_OUT=file.ppm */
 
 #include <stdio.h>
@@ -27,6 +30,22 @@ void fos_port_close(void *f) { }
 
 static uint8_t ov[480 * 960];
 
+/* the HUD put together 48 rows at a time, as the camera puts it together (hud_put): the rows stay in
+ * ov, and the spans are asked for row by row as hud_put asks. row200 gets the width of the span row
+ * 200 had in the pass, 0 if none */
+static void band_pass(const struct fos_hud *h, const struct fos_hud_palette *p, int *row200)
+{
+    for (int y0 = 0; y0 < 480; y0 += 48)
+    {
+        fos_hud_draw_rows(ov + y0 * 960, 960, y0, 48, h, p);
+        for (int y = y0; y < y0 + 48; y++)
+        {
+            int x[4], n = fos_hud_spans(h->style, y, x);
+            if (y == 200 && row200) *row200 = n ? x[1] - x[0] : 0;
+        }
+    }
+}
+
 int main(int argc, char **argv)
 {
     struct fos_hud_palette p = { 0, 2, 1, 8, 12, { 0 } };
@@ -34,7 +53,9 @@ int main(int argc, char **argv)
     struct fos_hud h = { 1, 1, 1, 13, 6, 15, "125", 12, 36, 0, 1, 1, "PORTRA 400" };
     if (argc > 1 && argv[1][0] == '0') { h.lit = 0; h.need_wind = 1; }
     if (argc > 1 && argv[1][0] == 'e') { h.finished = 1; strcpy(h.shutter, "0.5\""); h.want = 30; }
-    if (argc > 1 && (argv[1][0] == 'w' || !strncmp(argv[1], "pw", 2)))
+    int wg = argc > 1 && !strcmp(argv[1], "wg");
+    int sp = argc > 1 && !strcmp(argv[1], "sp");
+    if (argc > 1 && (argv[1][0] == 'w' || !strncmp(argv[1], "pw", 2)) && !wg)
     {
         const char *a = argv[1] + (argv[1][0] == 'w' ? 1 : 2);
         h.finished = 1;
@@ -48,7 +69,33 @@ int main(int argc, char **argv)
     if (h.style) h.need_wind = 0;           /* the other viewfinders as they are between frames */
     fos_gfx_init();
     sim_fonts();
-    if (argc > 1 && argv[1][0] == 'p') { h.want = h.fstop + 2; fos_hud_plate(ov, 960, &h, &p); }
+    if (sp)
+    {
+        /* the band's rows are claimed while it is up, and for the one pass that wipes it: row 200 is
+         * inside the classic viewfinder's focusing box (296..425) the rest of the time */
+        int x[4], n, up = 0, wipe = 0;
+        h.warn = 0;
+        n = fos_hud_spans(h.style, 200, x); printf("before %d\n", n ? x[1] - x[0] : 0);
+        h.warn = 1;
+        band_pass(&h, &p, &up);
+        printf("up %d\n", up);
+        h.warn = 0;
+        band_pass(&h, &p, &wipe);
+        printf("wipe %d\n", wipe);
+        n = fos_hud_spans(h.style, 200, x); printf("after %d\n", n ? x[1] - x[0] : 0);
+        return 0;
+    }
+    if (wg)
+    {
+        /* drawn straight onto the screen: the band is steady, and the second draw, with the warning
+         * gone, wipes it */
+        h.finished = 1;
+        h.warn = 1;
+        fos_hud_draw(ov, 960, &h, &p);
+        h.warn = 0;
+        fos_hud_draw(ov, 960, &h, &p);
+    }
+    else if (argc > 1 && argv[1][0] == 'p') { h.want = h.fstop + 2; fos_hud_plate(ov, 960, &h, &p); }
     else fos_hud_draw(ov, 960, &h, &p);
 
     static uint8_t lv[480 * 720 * 3];

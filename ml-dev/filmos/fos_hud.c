@@ -25,6 +25,10 @@
 /* the end-of-roll band: the middle of the picture, the whole width of it */
 #define END_Y   168
 #define END_H   88
+/* the band's rows are the HUD's (fos_hud_spans) while it is up (end_up), and for the one pass that
+ * puts the picture back after it goes (end_wipe): the middle of the picture carries Canon's own
+ * overlays the rest of the time */
+static int end_up, end_wipe;
 
 static uint8_t *vr;
 static int vp;
@@ -251,10 +255,28 @@ static int text_on(const struct fos_font *f, int x, int y, const char *s, uint8_
 
 /* The end of the roll, and a frame past it: a red band across the picture, flashing, in every
  * viewfinder and on the plate. Magic Lantern's beep is a stub on the bodies it has no beeper for
- * (the 6D and the EOS M among them), and the counter is easy to not look at. */
+ * (the 6D and the EOS M among them), and the counter is easy to not look at.
+ *
+ * Where the HUD is drawn straight onto the screen (the EOS M and the M2, and a DSLR whose memory
+ * can't hold the off-screen band) nothing puts the picture back from under the band: there it is
+ * steady while the warning is up, and wiped once when it goes. Where the HUD is put together
+ * off-screen the band flashes: its off half is simply not drawn. */
 static void end_band(const struct fos_hud *h, const struct fos_hud_palette *p)
 {
-    if (!h->warn || !h->blink) return;
+    const int whole = band_h == H;      /* straight onto the screen: the picture is not put back for us */
+    if (!h->warn)
+    {
+        if (end_up)
+        {
+            fill(0, END_Y, W, END_H, p->clear);     /* the band has gone: the picture again */
+            end_up = 0;
+            end_wipe = !whole;                      /* off-screen: the pass that copies the clear rows claims them */
+        }
+        return;
+    }
+    end_up = 1;
+    end_wipe = 0;
+    if (!whole && !h->blink) return;    /* the band's off half: the off-screen band is clear there */
     fill(0, END_Y, W, END_H, p->red);
     fill(0, END_Y, W, 3, p->dark_red);
     fill(0, END_Y + END_H - 3, W, 3, p->dark_red);
@@ -286,8 +308,10 @@ static void end_band(const struct fos_hud *h, const struct fos_hud_palette *p)
  * these, and a camera that puts the HUD together off-screen copies them. */
 int fos_hud_spans(int style, int y, int x[4])
 {
-    /* the end-of-roll band owns its rows, the whole width, whatever the style draws on */
-    if (y >= END_Y && y < END_Y + END_H) { x[0] = 0; x[1] = W; return 2; }
+    if (y >= H - 1) end_wipe = 0;   /* the pass is over: done, unless the band is drawn in the next one */
+    /* the end-of-roll band owns its rows while it is up, the whole width, whatever the style draws on;
+     * the pass that wipes it still claims them so the clear rows go to the screen */
+    if ((end_up || end_wipe) && y >= END_Y && y < END_Y + END_H) { x[0] = 0; x[1] = W; return 2; }
     int n = 0;
     switch (style)
     {
@@ -601,6 +625,7 @@ void fos_hud_plate_rows(uint8_t *buf, int pitch, int y0, int rows, const struct 
     int hw = fos_text_w(&fos_font_xs, hint, 24);
     text_gray(&fos_font_xs, W - 28 - hw, H - 22, hint, 36, 24);
     end_band(h, p);
+    end_up = end_wipe = 0;          /* the plate paints its whole background each pass: no wipe is owed */
     band(vr, vp, 0, H, p);
 }
 

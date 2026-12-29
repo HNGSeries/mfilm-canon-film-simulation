@@ -16,10 +16,10 @@ case "${1:-}" in
     --sanitize) san=-san ;;
     *) echo "usage: $0 [--sanitize]" >&2; exit 2 ;;
 esac
-make -s "out/sim$san" "out/devtest$san" out/mkcr2 out/gatetest
+make -s "out/sim$san" "out/devtest$san" "out/hudtest$san" out/mkcr2 out/gatetest
 # first, when the film OS opens at all (movie mode, LiveView; #211, #219)
 ./out/gatetest
-sim=./out/sim$san devtest=./out/devtest$san
+sim=./out/sim$san devtest=./out/devtest$san hudtest=./out/hudtest$san
 # what the sanitizers say: a report's first line, the summary at its end, or that they broke down
 san_report='runtime error: |(ERROR|SUMMARY): [A-Za-z]+Sanitizer|Sanitizer:? (CHECK failed|has encountered a fatal error)'
 # and what a program they stop ends with: not their usual 1, devtest's for a frame it can't develop
@@ -30,7 +30,7 @@ if [ -n "$san" ]; then
     san_opts=exitcode=$san_exit:abort_on_error=0
     export ASAN_OPTIONS=$san_opts UBSAN_OPTIONS=$san_opts:print_stacktrace=1
     # an ordinary build in their place would find nothing, and pass
-    for f in "$sim" "$devtest"; do
+    for f in "$sim" "$devtest" "$hudtest"; do
         syms=$(nm "$f")
         [[ $syms == *__asan_init* && $syms == *__ubsan_handle_* ]] \
             || { echo "FAIL  $f is not built with ASan and UBSan: remove it and run this again"; exit 1; }
@@ -628,28 +628,39 @@ else
 fi
 rm -f "$flog"
 
-# The end of the roll is seen and not only counted: the HUD and the plate flash a red band across the
+# The end of the roll is seen and not only counted: the HUD and the plate show a red band across the
 # picture when the last frame is taken and again for each frame taken past it. The camera's beep for
 # that frame is a stub on the bodies Magic Lantern has no beeper for (the 6D and the EOS M among them),
-# so this is the warning that shows. Counted in pixels over the made-up LiveView picture.
-gcc -O2 -std=gnu99 -o out/hudtest hudtest.c fonts.c ../fos_gfx.c ../fos_film.c ../fos_hud.c -lm
+# so this is the warning that shows. Counted in pixels over the made-up LiveView picture, the PPM read
+# here without PIL (the sanitizer job installs no Python packages).
 redband()
 {
-    ./out/hudtest "$1" > /dev/null 2>&1
+    "$hudtest" "$1" > /dev/null 2>&1
     python3 - <<'PY'
-from PIL import Image
-im = Image.open('out/hud.ppm')
-px = im.load()
-print(sum(1 for x in range(im.width) for y in (200, 220) if px[x, y][0] > 200 and px[x, y][1] < 60))
+d = open('out/hud.ppm', 'rb').read()
+px = d.split(b'\n', 1)[1]           # after the header: 720 x 480, 3 bytes a pixel
+n = 0
+for y in (200, 220):
+    row = px[y * 720 * 3:(y + 1) * 720 * 3]
+    for i in range(0, 720 * 3, 3):
+        if row[i] > 200 and row[i + 1] < 60: n += 1
+print(n)
 PY
 }
 plainband=$(redband 1); endband=$(redband w1); pastband=$(redband w2); plateband=$(redband pw1)
-if [ "$plainband" -eq 0 ] && [ "$endband" -gt 1000 ] && [ "$pastband" -gt 1000 ] && [ "$plateband" -gt 1000 ]; then
-    echo "ok    End of roll: the viewfinder and the plate flash a band across the picture"
+goneband=$(redband wg)
+if [ "$plainband" -eq 0 ] && [ "$endband" -gt 1000 ] && [ "$pastband" -gt 1000 ] && [ "$plateband" -gt 1000 ] && [ "$goneband" -eq 0 ]; then
+    echo "ok    End of roll: the viewfinder and the plate draw the band across the picture, and it goes with the warning"
 else
-    echo "FAIL  End of roll: no band where it should be (plain $plainband, end $endband, past $pastband, plate $plateband)"; fail=1
+    echo "FAIL  End of roll: no band where it should be (plain $plainband, end $endband, past $pastband, plate $plateband, gone $goneband)"; fail=1
 fi
-rm -f out/hudtest out/hud.ppm
+spans=$("$hudtest" sp 2>/dev/null | tr '\n' ' ')
+if [ "$spans" = "before 129 up 720 wipe 720 after 129 " ]; then
+    echo "ok    End of roll: the band's rows are the HUD's only while it is up, and for the pass that wipes it"
+else
+    echo "FAIL  End of roll: the band claims the wrong rows ($spans)"; fail=1
+fi
+rm -f "$hudtest" out/hud.ppm
 
 # Manual lens: SET steps the f-stop up and goes round past f/22, the Aperture to the Widest aperture,
 # the Widest aperture to f/0.95, as a choice's SET goes round; it stopped at f/22, and on a camera

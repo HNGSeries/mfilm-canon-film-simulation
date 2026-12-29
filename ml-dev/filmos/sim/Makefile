@@ -97,6 +97,14 @@ out/gatetest: gatetest.c ../fos_gate.h
 
 # the grain the darkroom draws: the film stock's strength at every clump width, its clumps as
 # wide as its grain_size says, and no pattern of their own (#104): ./out/graintest
+out/hudtest: hudtest.c fonts.c ../fos_gfx.c ../fos_film.c ../fos_hud.c ../*.h Makefile
+	mkdir -p out
+	$(CC) $(CFLAGS) -o $@ hudtest.c fonts.c ../fos_gfx.c ../fos_film.c ../fos_hud.c -lm
+# and under the sanitizers: cardtest.sh --sanitize runs it for the end-of-roll band
+out/hudtest-san: hudtest.c fonts.c ../fos_gfx.c ../fos_film.c ../fos_hud.c ../*.h Makefile
+	mkdir -p out
+	$(CC) $(CFLAGS) $(SAN) -o $@ hudtest.c fonts.c ../fos_gfx.c ../fos_film.c ../fos_hud.c -lm
+
 out/graintest: graintest.c port_files.c ../fos_dev.c ../fos_print.c ../fos_looks.c ../fos_film.c ../fos_gfx.c ../fos_jpeg.c ../*.h
 	mkdir -p out
 	$(CC) $(CFLAGS) -DFOS_DEV_TEST -o $@ graintest.c port_files.c ../fos_dev.c ../fos_print.c ../fos_looks.c ../fos_film.c ../fos_gfx.c ../fos_jpeg.c -lm
