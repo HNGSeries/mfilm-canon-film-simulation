@@ -70,19 +70,19 @@ const FAMILIES = {
   },
 };
 
-/* PowerShot cameras: the G7 X Mark II has CFG.chdk.full, the others CFG.chdk.beta, a zip for each. As in the
+/* PowerShot cameras: a zip for each, from CFG.chdk.full (full: true) or CFG.chdk.beta (psRel). As in the
    CHDK repo's docs/POWERSHOTS.md.
    k      CHDK's name of it, and the install page's &body=         file   its name in the zip's
-   ok     the firmware somebody has loaded, shot and developed a roll with on a real one; its zip is still CFG.chdk.beta's
+   ok     the firmware somebody has loaded, shot and developed a roll with on a real one
    bad    tried on a real one, and what went wrong
    open   the button that opens M-Film                             alt    the one that opens CHDK's menu
    fi2    false: CHDK has no PS.FI2 (Firm Update) for it           fat16  starts from cards up to 2 GB only
    one    firmwares that share one build: the folder in the zip has all their names, CHDK's package the first */
 const PSHOT = [
-  { id: 'G7X2', k: 'g7x2', n: 'PowerShot G7 X Mark II', full: true, fw: '1.01a, 1.01b', one: ['1.01a 1.01b'], open: 'Wi-Fi', looks: ['Touchable', 'Classic', 'Dial', 'MLite'] },
-  { id: 'G7X', k: 'g7x', n: 'PowerShot G7 X', file: 'G7X', ok: '1.00d', fw: '1.00b, 1.00c, 1.00d', open: 'Wi-Fi', fi2: false, looks: ['Classic', 'MLite'] },
+  { id: 'G7X2', k: 'g7x2', n: 'PowerShot G7 X Mark II', file: 'G7X-Mark-II', full: true, fw: '1.01a, 1.01b', one: ['1.01a 1.01b'], open: 'Wi-Fi', looks: ['Touchable', 'Classic', 'Dial', 'MLite'] },
+  { id: 'G7X', k: 'g7x', n: 'PowerShot G7 X', file: 'G7X', full: true, ok: '1.00d', fw: '1.00b, 1.00c, 1.00d', open: 'Wi-Fi', fi2: false, looks: ['Classic', 'MLite'] },
   { id: 'G5X', k: 'g5x', n: 'PowerShot G5 X', file: 'G5X', fw: '1.00c, 1.01a, 1.01b, 1.01c, 1.01d, 1.01e, 1.10a', one: ['1.01b 1.01c', '1.01d 1.01e 1.10a'], open: 'Wi-Fi', alt: 'Wi-Fi', looks: ['Classic', 'MLite'] },
-  { id: 'G16', k: 'g16', n: 'PowerShot G16', file: 'G16', ok: '1.01c', fw: '1.00h, 1.01a, 1.01b, 1.01c', open: 'S', fi2: false, looks: ['Classic', 'MLite'] },
+  { id: 'G16', k: 'g16', n: 'PowerShot G16', file: 'G16', full: true, ok: '1.01c', fw: '1.00h, 1.01a, 1.01b, 1.01c', open: 'S', fi2: false, looks: ['Classic', 'MLite'] },
   { id: 'G15', k: 'g15', n: 'PowerShot G15', file: 'G15', fw: '1.00b, 1.00e', open: 'S', alt: 'S', looks: ['MLite', 'Classic'] },
   { id: 'S110', k: 's110', n: 'PowerShot S110', file: 'S110', bad: T('On one S110 it opens, but the develop stops with “Not enough memory”. We are working on it. The RAW files stay as they are.', 'บน S110 เครื่องหนึ่งเปิดได้ แต่ล้างรูปแล้วขึ้น “Not enough memory” (แรมไม่พอ) กำลังแก้อยู่ ไฟล์ RAW ไม่เสียหาย'), fw: '1.01b, 1.02b, 1.03a', open: 'RING FUNC.', alt: 'Playback', looks: ['MLite', 'Classic'] },
   { id: 'G1X', k: 'g1x', n: 'PowerShot G1 X', file: 'G1X', fw: '1.00e, 1.00f, 1.00g, 1.01a', open: 'S', alt: 'S', looks: ['MLite', 'Classic'] },
@@ -90,7 +90,8 @@ const PSHOT = [
   { id: 'G12', k: 'g12', n: 'PowerShot G12', file: 'G12', fw: '1.00c, 1.00e, 1.00f, 1.00g', open: 'S', alt: 'S', fat16: true, looks: ['MLite', 'Classic'] },
   { id: 'S95', k: 's95', n: 'PowerShot S95', file: 'S95', fw: '1.00e, 1.00h, 1.00i, 1.00k', open: 'S', alt: 'S', fat16: true, looks: ['MLite', 'Classic'] },
 ];
-const psSt = c => c.full ? 'stable' : c.ok ? 'working' : c.bad ? 'issues' : 'beta';
+const psRel = c => c.full ? CFG.chdk.full : CFG.chdk.beta;
+const psSt = c => c.full ? 'stable' : c.bad ? 'issues' : 'beta';
 const psShort = c => c.n.replace('PowerShot ', '');
 const psBuild = (c, fw) => (c.one || []).find(l => l.split(' ').includes(fw)) || fw;
 const SONY_FILMS = CFG.sony.films === 'all' ? FILMS.length : CFG.sony.films.length;
@@ -270,7 +271,7 @@ function modelsOf(fam) {
 /* the playable cameras: the real film OS of the Canon EOS cameras (assets/sim/embed.js) and of the PowerShots
    (assets/sim/ps/embed.js), and the M-Film Sony app's screens (assets/sim/sony/embed.js). One per stage, put in when the stage is on screen (lazy) or at
    once, and taken out when the visitor picks another body or family */
-const SIMS = { wasm: '../sim/embed.js?v=35', pshot: '../sim/ps/embed.js?v=35', sony: '../sim/sony/embed.js?v=35' };
+const SIMS = { wasm: '../sim/embed.js?v=35', pshot: '../sim/ps/embed.js?v=35', sony: '../sim/sony/embed.js?v=36' };
 const simModules = {};
 const loadSim = kind => simModules[kind] || (simModules[kind] = import(SIMS[kind]));
 function unmountSim(host) {
@@ -518,7 +519,7 @@ const PAGE = {
         <td><a class="link" href="try.html?cam=eos&model=${encodeURIComponent(c.id)}">${T('Try', 'ลอง')}</a></td></tr>`;
     }).join('');
     $('#eos-later').innerHTML = `${T('Not yet (Magic Lantern itself is experimental there):', 'ยังไม่รองรับ (Magic Lantern บนรุ่นเหล่านี้ยังเป็นรุ่นทดลอง):')} ${(window.MF_EOS_LATER || []).map(n => n.replace(/^Canon /, '')).join(' · ')}`;
-    $('#ps-rows').innerHTML = PSHOT.map(c => `<tr><td><b>${c.n}</b></td><td class="fw hide-s">${c.fw}</td><td>${c.full ? CFG.chdk.full.version : CFG.chdk.beta.version}</td>
+    $('#ps-rows').innerHTML = PSHOT.map(c => `<tr><td><b>${c.n}</b></td><td class="fw hide-s">${c.fw}</td><td>${psRel(c).version}</td>
       <td>${stMark(psSt(c))}<br><span class="faint small">${c.looks.join(', ')}</span></td>
       <td><a class="link" href="try.html?cam=pshot&model=${c.id}">${T('Try', 'ลอง')}</a> · <a class="link" href="install.html?cam=pshot&body=${c.k}">${T('Install', 'ติดตั้ง')}</a></td></tr>`).join('');
     $('#sony-rows').innerHTML = SONY.map(m => `<tr><td><b>${m.n}</b></td><td class="muted">${T(m.note[0], m.note[1])}</td><td>${stMark(m.st)}</td></tr>`).join('');
@@ -663,10 +664,10 @@ function famCols(withLinks) {
 
 /* ---------- install steps ---------- */
 function path(...p) { return `<div class="path">${p.map(x => `<span>${x}</span>`).join('<i>→</i>')}</div>`; }
-/* the PowerShot steps: which camera first, then the steps of the G7 X Mark II or of one of the nine others */
+/* the PowerShot steps: which camera first, then the steps of the G7 X Mark II or of one of the others */
 function psSteps(body, fw) {
   const c = PSHOT.find(c => c.k === body);
-  return [psWhich(body), ...(!c ? [] : c.full ? g7x2Steps() : betaSteps(c, fw))];
+  return [psWhich(body), ...(!c ? [] : c.k === 'g7x2' ? g7x2Steps() : psOtherSteps(c, fw))];
 }
 function psWhich(body) {
   const { full, beta } = CFG.chdk;
@@ -676,8 +677,7 @@ function psWhich(body) {
     <p>${T('Each has a file of its own, and it starts on that camera only.', 'แต่ละรุ่นมีไฟล์ของตัวเอง ใช้ข้ามรุ่นไม่ได้')}</p>
     ${fwCheck(T('Not sure? Let a photo tell you', 'ไม่แน่ใจ? ให้รูปบอก'), T('Choose a JPEG taken with the PowerShot. This page reads the camera and its firmware from it, and shows you the right file.', 'เลือกรูป JPEG ที่ถ่ายด้วยกล้องตัวนั้น หน้านี้จะอ่านรุ่นกับ firmware จากรูป แล้วบอกว่าต้องใช้ไฟล์ไหน'))}
     <h3 class="ps-h">${stMark('stable')} ${full.version}</h3>${cards(PSHOT.filter(c => c.full))}
-    <h3 class="ps-h">${stMark('working')} ${beta.version}</h3>${cards(PSHOT.filter(c => c.ok))}
-    <h3 class="ps-h">${stMark('beta', T('Beta, for testers', 'Beta สำหรับผู้ทดสอบ'))} ${beta.version}</h3>${cards(PSHOT.filter(c => !c.full && !c.ok))}
+    <h3 class="ps-h">${stMark('beta', T('Beta, for testers', 'Beta สำหรับผู้ทดสอบ'))} ${beta.version}</h3>${cards(PSHOT.filter(c => !c.full))}
     <p class="tip" style="margin-top:22px">${T('Other PowerShots can’t run M-Film.', 'PowerShot รุ่นอื่นยังใช้ไม่ได้')} ${T(`A G7 X Mark II with firmware 1.10 or 1.20 can only try <a class="link" href="${GH(CFG.chdk.repo)}/releases/tag/v0.1.2-beta">0.1.2 Beta</a>, a small module in CHDK’s menu, and no such camera has yet.`, `ส่วน G7 X Mark II ที่เป็น firmware 1.10 หรือ 1.20 ลองได้เฉพาะ <a class="link" href="${GH(CFG.chdk.repo)}/releases/tag/v0.1.2-beta">0.1.2 Beta</a> ซึ่งเป็นโมดูลตัวเล็กในเมนู CHDK และยังไม่มีใครลองบนกล้องนั้น`)}</p>`;
 }
 /* The photo check: a JPEG from the camera says which PowerShot it is and its firmware. photofw.js reads it here,
@@ -699,7 +699,7 @@ function fwByHand(c) {
 const fwStep = c => fwCheck(T('Check the firmware', 'เช็ก firmware'), T(`Take a JPEG with the ${psShort(c)}, put the card in this device and choose the photo.`, `ถ่าย JPEG หนึ่งรูปด้วย ${psShort(c)} เสียบการ์ดเข้าเครื่องนี้ แล้วเลือกรูปนั้น`)) + fwByHand(c);
 /* photo: what MF_photoFirmware said; body: the camera whose steps are open, if any */
 function fwSays(photo, body) {
-  const { repo, full, beta } = CFG.chdk;
+  const { repo, full } = CFG.chdk;
   const say = (ok, head, text, more = '') => `<div class="fwc-say ${ok ? 'ok' : 'no'}"><b>${head}</b><p>${text}</p>${more}</div>`;
   const fresh = T('Take a new JPEG with the PowerShot and copy it straight from the card: photo editors and chat apps remove this.', 'ถ่าย JPEG ใหม่ด้วยกล้อง แล้วคัดลอกจากการ์ดโดยตรง เพราะแอปแต่งรูปและแอปแชทมักลบข้อมูลนี้');
   if (!photo) return say(false, T('This file can’t be read', 'อ่านไฟล์นี้ไม่ได้'), T('Choose a JPEG (or a CR2) straight from the camera’s card.', 'เลือกไฟล์ JPEG (หรือ CR2) จากการ์ดของกล้องโดยตรง'));
@@ -714,22 +714,22 @@ function fwSays(photo, body) {
   }
   const go = c.k === body ? '' : `<button class="btn sm" data-body="${c.k}">${T(`Steps for the ${psShort(c)}`, `ไปขั้นตอนของ ${psShort(c)}`)} →</button>`;
   if (!photo.fw) return say(false, T(`${psShort(c)}, but the photo doesn’t say the firmware`, `เป็น ${psShort(c)} แต่รูปไม่มีเลข firmware`), `${fresh} ${T('A print made by M-Film doesn’t have it either.', 'ภาพที่ล้างจาก M-Film ก็ไม่มีข้อมูลนี้')}`);
-  const head = `${psShort(c)} · Firmware ${photo.fw}`, v = c.full ? full : beta;
+  const head = `${psShort(c)} · Firmware ${photo.fw}`, v = psRel(c);
   if (psHas(c.k, photo.fw)) return say(true, head, c.k === body ? T(`This firmware works with M-Film ${v.version}. Go on to the next step.`, `firmware นี้ใช้กับ M-Film ${v.version} ได้ ไปขั้นถัดไปได้เลย`)
     : T(`M-Film ${v.version} is made for it.`, `มี M-Film ${v.version} สำหรับตัวนี้`), go);
-  if (c.full && /^1\.[12]0/.test(photo.fw)) return say(false, head, T(`${full.version} does not start on this firmware. It can only try <a class="link" href="${GH(repo)}/releases/tag/v0.1.2-beta">0.1.2 Beta</a>, which no such camera has run yet.`, `${full.version} เปิดบน firmware นี้ไม่ได้ ลองได้เฉพาะ <a class="link" href="${GH(repo)}/releases/tag/v0.1.2-beta">0.1.2 Beta</a> ซึ่งยังไม่มีใครลองบนกล้องนี้`));
+  if (c.k === 'g7x2' && /^1\.[12]0/.test(photo.fw)) return say(false, head, T(`${full.version} does not start on this firmware. It can only try <a class="link" href="${GH(repo)}/releases/tag/v0.1.2-beta">0.1.2 Beta</a>, which no such camera has run yet.`, `${full.version} เปิดบน firmware นี้ไม่ได้ ลองได้เฉพาะ <a class="link" href="${GH(repo)}/releases/tag/v0.1.2-beta">0.1.2 Beta</a> ซึ่งยังไม่มีใครลองบนกล้องนี้`));
   return say(false, head, T(`There is no M-Film for this firmware. It has to be one of these: ${c.fw}.`, `ยังไม่มี M-Film สำหรับ firmware นี้ ใช้ได้เฉพาะ ${c.fw}`));
 }
 const chdkBtn = text => `<a class="btn ghost" href="${CFG.chdk.chdkTrunk}" target="_blank" rel="noopener">${text}</a>`;
 function g7x2Steps() {
-  const { repo, full } = CFG.chdk, u = n => asset(repo, full.tag, n), guide = `${GH(repo)}/blob/${full.tag}/docs/G7XMARKII-TEST.md`;
+  const c = PSHOT.find(c => c.k === 'g7x2'), { repo, full } = CFG.chdk, u = n => asset(repo, full.tag, n), file = full.file(c.file), guide = `${GH(repo)}/blob/${full.tag}/docs/G7XMARKII-TEST.md`;
   return [
     `<h2>${T('The card and the firmware', 'เตรียมการ์ดและเช็ก firmware')}</h2>
      <ol class="ig-list">
        <li>${T('Copy your pictures off the card, then format it in the camera. It has to be <b>32 GB or smaller</b>: the camera does not start from a larger one.', 'คัดลอกรูปออกจากการ์ดก่อน แล้วฟอร์แมตในกล้อง การ์ดต้อง<b>ไม่เกิน 32 GB</b> ถ้าใหญ่กว่านี้กล้องจะไม่เปิดจากการ์ด')}</li>
        <li>${T('The camera’s firmware has to be <b>1.01a</b> or <b>1.01b</b>. Check it with a photo:', 'firmware ของกล้องต้องเป็น <b>1.01a</b> หรือ <b>1.01b</b> เช็กได้จากรูปถ่าย:')}</li>
      </ol>
-     ${fwStep(PSHOT.find(c => c.full))}
+     ${fwStep(c)}
      <div class="warn"><b>${T('Do not update Canon’s firmware.', 'อย่าอัปเดต firmware ของ Canon')}</b>
      <p>${T('This version does not start on 1.10 or 1.20, and nobody is known to have gone back to 1.01.', 'เวอร์ชันนี้เปิดไม่ได้บน 1.10 และ 1.20 และยังไม่พบว่ามีใครย้อนกลับมาเป็น 1.01 ได้')}</p></div>`,
     `<h2>${T('Let the card start the camera (once)', 'ทำให้กล้องเปิดจากการ์ดได้ (ทำครั้งเดียว)')}</h2>
@@ -742,8 +742,8 @@ function g7x2Steps() {
      <p class="tip" style="margin-top:18px">${T('Needed again only after the card is formatted.', 'ต้องทำใหม่เฉพาะเมื่อฟอร์แมตการ์ด')}</p>`,
     `<h2>${T('Copy M-Film to the card', 'คัดลอก M-Film ลงการ์ด')}</h2>
      <p>${T('One file. Unzip it and copy <b>everything in it</b> to the top level of the card, so that DISKBOOT.BIN and the MFILM folder lie there.', 'มีไฟล์เดียว แตก zip แล้วคัดลอก<b>ทุกอย่างข้างใน</b>ไปไว้หน้าแรกของการ์ด ให้เห็น DISKBOOT.BIN กับโฟลเดอร์ MFILM อยู่ตรงนั้น')}</p>
-     <a class="btn" href="${u(full.file)}">${T('Download', 'ดาวน์โหลด')} ${full.file}</a>
-     <p class="small" style="margin-top:14px"><a class="link" href="${u(full.file + '.sha256')}">${full.file}.sha256</a> · <a class="link" href="${GH(repo)}/releases/tag/${full.tag}">${T('Release page ↗', 'หน้า release ↗')}</a></p>
+     <a class="btn" href="${u(file)}">${T('Download', 'ดาวน์โหลด')} ${file}</a>
+     <p class="small" style="margin-top:14px"><a class="link" href="${u(file + '.sha256')}">${file}.sha256</a> · <a class="link" href="${GH(repo)}/releases/tag/${full.tag}">${T('Release page ↗', 'หน้า release ↗')}</a></p>
      <p class="tip">${T('To update, do the same and replace the files. Rolls and prints stay.', 'ถ้าจะอัปเดต ทำเหมือนกันแล้วเขียนทับไฟล์เดิม ม้วนและภาพที่ล้างแล้วไม่หาย')}</p>`,
     `<h2>${T('Lock the card and turn the camera on', 'ล็อกการ์ดแล้วเปิดกล้อง')}</h2>
      <ol class="ig-list">
@@ -762,10 +762,10 @@ function g7x2Steps() {
      <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:18px"><a class="btn ghost" href="${guide}">${T('All keys and gestures ↗', 'ปุ่มและท่าทัชทั้งหมด ↗')}</a><a class="btn ghost" href="${GH(repo)}/issues/new/choose">${T('Something wrong? Tell us ↗', 'มีปัญหา? แจ้งเรา ↗')}</a></div>`,
   ];
 }
-/* one of the nine others. The files have fixed names on the release, so plain links (no API call needed) */
-function betaSteps(c, fw) {
-  const { repo, beta } = CFG.chdk, u = n => asset(repo, beta.tag, n), file = beta.file(c.file), name = psShort(c);
-  const guide = `${GH(repo)}/blob/${beta.tag}/docs/POWERSHOTS.md`, gb = c.fat16 ? '2 GB' : '32 GB';
+/* the nine others, Full or Beta. The files have fixed names on the release, so plain links (no API call needed) */
+function psOtherSteps(c, fw) {
+  const { repo } = CFG.chdk, rel = psRel(c), u = n => asset(repo, rel.tag, n), file = rel.file(c.file), name = psShort(c);
+  const guide = `${GH(repo)}/blob/${rel.tag}/docs/POWERSHOTS.md`, gb = c.fat16 ? '2 GB' : '32 GB';
   /* with the firmware from the photo, the steps name the package and the folder; without it, "yours" */
   const build = fw && psBuild(c, fw), pack = build && build.slice(0, 5).replace('.', '');
   return [
@@ -802,7 +802,7 @@ function betaSteps(c, fw) {
      <p class="tip" style="margin-top:18px">${T('Needed again only after the card is formatted.', 'ต้องทำใหม่เฉพาะเมื่อฟอร์แมตการ์ด')}</p>`,
     `<h2>${T('Copy M-Film to the card', 'คัดลอก M-Film ลงการ์ด')}</h2>
      <a class="btn" href="${u(file)}">${T('Download', 'ดาวน์โหลด')} ${file}</a>
-     <p class="small" style="margin-top:14px"><a class="link" href="${u(file + '.sha256')}">${file}.sha256</a> · <a class="link" href="${GH(repo)}/releases/tag/${beta.tag}">${T('Release page ↗', 'หน้า release ↗')}</a></p>
+     <p class="small" style="margin-top:14px"><a class="link" href="${u(file + '.sha256')}">${file}.sha256</a> · <a class="link" href="${GH(repo)}/releases/tag/${rel.tag}">${T('Release page ↗', 'หน้า release ↗')}</a></p>
      <ol class="ig-list">
        <li>${T('Unzip it. Copy the <b>MFILM</b> folder to the top level of the card.', 'แตก zip แล้วคัดลอกโฟลเดอร์ <b>MFILM</b> ไปไว้หน้าแรกของการ์ด')}</li>
        <li>${T(`Open the ${build ? `folder <b>Firmware ${build}</b>` : '“Firmware …” folder with <b>your firmware</b> in its name'} and copy the <b>DISKBOOT.BIN</b> in it to the top level, too. Replace the one that is there.`, `เปิดโฟลเดอร์ ${build ? `<b>Firmware ${build}</b>` : '“Firmware …” ที่มี<b>เลข firmware ของคุณ</b>'} แล้วคัดลอก <b>DISKBOOT.BIN</b> ข้างในไปไว้หน้าแรกเหมือนกัน เขียนทับของเดิมได้เลย`)}</li>
@@ -842,7 +842,7 @@ function sonySteps() {
      <ul class="sony-models" style="margin:20px 0 0;padding:0;list-style:none;display:grid;gap:10px;max-width:70ch">
       ${SONY.map(m => `<li style="display:flex;gap:12px;align-items:baseline;flex-wrap:wrap"><b style="min-width:12ch">${m.n}</b>${stMark(m.st)}<span class="muted small">${T(m.note[0], m.note[1])}</span></li>`).join('')}</ul>
      <p class="tip" style="margin-top:18px">${T(S.limits[0], S.limits[1])} ${T('The a6100, a6400 and newer, the a7 III and newer, ZV and RX100 VA and newer cannot install apps at all.', 'a6100, a6400 ขึ้นไป, a7 III ขึ้นไป, ZV และ RX100 VA ขึ้นไป ลงแอปไม่ได้เลย')}</p>
-     <div class="warn"><b>${T('Set the camera to RAW+JPEG.', 'ตั้งกล้องเป็น RAW+JPEG')}</b><p>${T('With RAW alone, version 0.1.0 may not save the picture and can close; the next version changes this by itself. ', 'ถ้าตั้งเป็น RAW อย่างเดียว เวอร์ชัน 0.1.0 อาจไม่บันทึกรูปและปิดตัวเอง รุ่นถัดไปจะสลับให้เอง ')}${T('If the camera hangs, take the battery out and put it back. Use a card with nothing on it you need.', 'ถ้ากล้องค้าง ให้ถอดแบตแล้วใส่ใหม่ และใช้การ์ดที่ไม่มีข้อมูลสำคัญ')}</p></div>`,
+     <div class="warn"><b>${T('Set the camera to RAW+JPEG.', 'ตั้งกล้องเป็น RAW+JPEG')}</b><p>${T('With RAW alone M-Film switches to RAW+JPEG while it runs, and back when you leave. ', 'ถ้าตั้งเป็น RAW อย่างเดียว M-Film จะสลับเป็น RAW+JPEG ให้ตอนเปิดแอป และคืนค่าเดิมตอนออก ')}${T('If the camera hangs, take the battery out and put it back. Use a card with nothing on it you need.', 'ถ้ากล้องค้าง ให้ถอดแบตแล้วใส่ใหม่ และใช้การ์ดที่ไม่มีข้อมูลสำคัญ')}</p></div>`,
 
     `<h2>${T('Download the installer', 'ดาวน์โหลดโปรแกรมติดตั้ง')}</h2>
      <p>${T('A portable program with the app built in: nothing to install on the computer. Pick your computer, then unzip the file.', 'โปรแกรมพกพาที่มีแอปอยู่ในตัวแล้ว ไม่ต้องติดตั้งลงคอม เลือกตามเครื่องของคุณ แล้วแตกไฟล์ zip')}</p>

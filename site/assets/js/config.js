@@ -29,11 +29,10 @@ window.MF_CONFIG = {
      faq.html have the links written out: change them there too) */
   chdk: {
     repo: 'HNGSeries/mfilm-canon-film-simulation-CHDK',
-    /* the G7 X Mark II: M-Film starts from the card. One zip */
-    full: { version: '0.1.2 Full', tag: 'v0.1.2', file: 'MFilm-G7X-Mark-II-0.1.2-Full.zip' },
-    /* the nine other PowerShots: a pre-release, the same M-Film. One zip for each, named after the camera
-       (`file` in app.js's PSHOT) */
-    beta: { version: '0.1.3 Beta', tag: 'v0.1.3-beta', file: cam => `MFilm-${cam}-0.1.3-Beta.zip` },
+    /* The same M-Film for ten PowerShots, one zip for each, named after the camera (`file` in app.js's PSHOT).
+       full: those an owner has used it on. beta: the others, a pre-release */
+    full: { version: '0.1.4 Full', tag: 'v0.1.4', file: cam => `MFilm-${cam}-0.1.4-Full.zip` },
+    beta: { version: '0.1.4 Beta', tag: 'v0.1.4-beta', file: cam => `MFilm-${cam}-0.1.4-Beta.zip` },
     chdkTrunk: 'https://mighty-hoernsche.de/trunk/',   // CHDK 1.7.0 (trunk) builds for each camera and firmware
   },
 
@@ -53,18 +52,18 @@ window.MF_CONFIG = {
   },
 
   /* Sony (PlayMemories Camera Apps). Data from Sonny, 2026-12-15 (MFilm-Sony/web-data-sony-0.1.3-beta.md).
-     Public since 2026-12-17 (0.1.0 Full since 2026-12-20): one fixed release in this repo (made by .github/workflows/sony.yml from sony/),
+     Public since 2026-12-17 (0.1.0 Full since 2026-12-20, then 0.1.4 Full): one fixed release in this repo (made by .github/workflows/sony.yml from sony/),
      so its files are linked by name. The app's source stays private. */
   sony: {
-    version: '0.1.0 Full',
+    version: '0.1.4 Full',
     public: true,
     release: 'HNGSeries/mfilm-canon-film-simulation',   // where the files are published
-    tag: 'sony-v0.1.0',
+    tag: 'sony-v0.1.4',
     files: {
       win: 'MFilm-Sony-Installer-Windows.zip',
       macArm: 'MFilm-Sony-Installer-Mac-Apple-Silicon.zip',
       macIntel: 'MFilm-Sony-Installer-Mac-Intel.zip',
-      apk: 'mfilm-sony-0.1.0.apk',
+      apk: 'mfilm-sony-0.1.4.apk',
       sums: 'SHA256SUMS.txt',
     },
     pmca: 'https://github.com/ma1co/Sony-PMCA-RE/releases/latest',   // pmca-console, for installing by hand
@@ -80,14 +79,14 @@ window.MF_CONFIG = {
         note: ['Full version: tried on a real a6000 (screen, viewfinder, one frame per press).',
                'ตัวเต็ม: ลองบน a6000 จริงแล้ว (จอ ช่องมองภาพ กดหนึ่งครั้งได้หนึ่งเฟรม)'] },
       { id: 'ILCE-6300', n: 'Sony a6300 (ILCE-6300)', st: 'issues',
-        note: ['One owner has it: it opens and takes pictures, but the frame counter stayed at 0/36. We are looking for the cause.',
-               'มีเจ้าของกล้องลองแล้วหนึ่งคน เปิดและถ่ายได้ แต่ตัวนับค้างที่ 0/36 กำลังหาสาเหตุ'] },
+        note: ['One owner tried 0.1.0: it opens and takes pictures, but the frame counter stayed at 0/36. 0.1.4 has two fixes that may cure it; nobody has told us yet.',
+               'มีเจ้าของกล้องลอง 0.1.0 หนึ่งคน เปิดและถ่ายได้ แต่ตัวนับค้างที่ 0/36 ใน 0.1.4 มีจุดที่แก้ซึ่งอาจช่วยได้ แต่ยังไม่มีใครยืนยัน'] },
       { id: 'ILCE-6500', n: 'Sony a6500 (ILCE-6500)', st: 'working',
-        note: ['One owner has shot and developed with it on a real a6500: frame counter, viewfinder, AEL button.',
-               'เจ้าของกล้องหนึ่งคนถ่ายและล้างบน a6500 จริงแล้ว ทั้งตัวนับ ช่องมองภาพ และปุ่ม AEL'] },
+        note: ['One owner has shot with it on a real a6500: frame counter, viewfinder, AEL button.',
+               'เจ้าของกล้องหนึ่งคนถ่ายบน a6500 จริงแล้ว ทั้งตัวนับ ช่องมองภาพ และปุ่ม AEL'] },
       { id: 'ILCE-7M2', n: 'Sony a7 II (ILCE-7M2)', st: 'working',
-        note: ['One owner has shot with it on a real a7 II (firmware 4.01). The grid lines sit right from the next version on.',
-               'เจ้าของกล้องหนึ่งคนถ่ายบน a7 II จริงแล้ว (เฟิร์มแวร์ 4.01) ส่วนเส้นกริดจะตรงกับภาพตั้งแต่รุ่นถัดไป'] },
+        note: ['One owner has shot with it on a real a7 II (firmware 4.01).',
+               'เจ้าของกล้องหนึ่งคนถ่ายบน a7 II จริงแล้ว (เฟิร์มแวร์ 4.01)'] },
       { id: 'ILCE-7', n: 'Sony a7, a7R, a7S, a7R II, a7S II', st: 'beta', k: 5,
         note: ['Each with its own colour (LibRaw); not yet run on a real camera. Please tell us how it goes.',
                'มีสีของแต่ละรุ่น (LibRaw) แต่ยังไม่เคยรันบนกล้องจริง ลองแล้วช่วยบอกผลด้วย'] },
@@ -98,8 +97,8 @@ window.MF_CONFIG = {
         note: ['One owner has shot a whole roll of 36 and developed it in the camera, on a real NEX-5R.',
                'เจ้าของกล้องหนึ่งคนถ่ายครบ 36 รูปและล้างในกล้องได้ บน NEX-5R จริง'] },
       { id: 'NEX-5T', n: 'Sony NEX-5T', st: 'issues',
-        note: ['Shoots and counts on a real NEX-5T, but the film shelf is drawn wrong. Until it is fixed, an empty file <code>MFILM/JAVAUI.TXT</code> on the card puts it right.',
-               'ถ่ายและนับเฟรมได้บน NEX-5T จริง แต่ชั้นฟิล์มวาดเพี้ยน ระหว่างรอแก้ ให้สร้างไฟล์เปล่าชื่อ <code>MFILM/JAVAUI.TXT</code> ไว้ในการ์ด แล้วจะแสดงถูกต้อง'] },
+        note: ['Shoots and counts on a real NEX-5T, but 0.1.0 drew the film shelf wrong. 0.1.4 draws it another way, not yet confirmed on the camera. Still wrong? An empty file <code>MFILM/JAVAUI.TXT</code> on the card puts it right.',
+               'ถ่ายและนับเฟรมได้บน NEX-5T จริง แต่ 0.1.0 วาดชั้นฟิล์มเพี้ยน ใน 0.1.4 แก้วิธีวาดแล้ว แต่ยังไม่มีใครยืนยันบนกล้อง ถ้ายังเพี้ยน ให้สร้างไฟล์เปล่าชื่อ <code>MFILM/JAVAUI.TXT</code> ไว้ในการ์ด'] },
       { id: 'NEX-6', n: 'Sony NEX-6', st: 'beta',
         note: ['Older app system; not yet run on a real camera. Please tell us how it goes.',
                'ระบบแอปรุ่นเก่า ยังไม่เคยรันบนกล้องจริง ลองแล้วช่วยบอกผลด้วย'] },
