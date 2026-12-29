@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The darkroom on a card of problem rolls (mkcard.sh --problems): it develops
+# First gatetest (when the film OS opens at all, fos_gate.h). Then the darkroom on a card of problem rolls (mkcard.sh --problems): it develops
 # what it can, and says why it can't the rest; Delete roll takes exactly
 # what it says, and what it couldn't is still there to delete again; a card
 # that can't take long folder names keeps no empty ones (#65); a roll
@@ -16,7 +16,9 @@ case "${1:-}" in
     --sanitize) san=-san ;;
     *) echo "usage: $0 [--sanitize]" >&2; exit 2 ;;
 esac
-make -s "out/sim$san" "out/devtest$san" out/mkcr2
+make -s "out/sim$san" "out/devtest$san" out/mkcr2 out/gatetest
+# first, when the film OS opens at all (movie mode, LiveView; #211, #219)
+./out/gatetest
 sim=./out/sim$san devtest=./out/devtest$san
 # what the sanitizers say: a report's first line, the summary at its end, or that they broke down
 san_report='runtime error: |(ERROR|SUMMARY): [A-Za-z]+Sanitizer|Sanitizer:? (CHECK failed|has encountered a fatal error)'
@@ -83,10 +85,30 @@ else
 fi
 rm -f "$alog"
 
+# Roll 007's frame 2 was deleted on the camera before it was developed: once its three others are, the roll is
+# developed, and Develop all finds nothing to do on it. (It waited for ever: 3 OF 4 DEVELOPED.)
+FOS_CARD=out/cardp/ "$sim" scenes/darkroom_problems.txt - > "$alog" 2>&1
+grep -qF "darkroom: roll 006" "$alog" && ! grep -qF "darkroom: roll 007" "$alog" \
+    && echo "ok    A frame deleted before developing: the roll doesn't wait for ever" \
+    || { echo "FAIL  A frame deleted before developing: roll 007 is waiting still"; fail=1; }
+rm -f "$alog"
+
+# Develop again with a RAW file gone since (roll 008's first): the print there is can't be made again, so it is
+# refused and nothing goes
+listing() { (cd "$1" && find . | grep -v '/LOOK[0-9]*\.LUT$' | sort); }
+listing out/cardp > out/del-before.txt
+FOS_HIDE=IMG_9998.CR2 FOS_CARD=out/cardp/ "$sim" scenes/darkroom_lost.txt - > "$alog" 2>&1
+listing out/cardp > out/del-after.txt
+if cmp -s out/del-before.txt out/del-after.txt && ! grep -qE "deleted prints|frame [0-9]+ developed" "$alog"; then
+    echo "ok    Develop again: refused where a print has no RAW file any more, nothing goes"
+else
+    echo "FAIL  Develop again: prints without a RAW file cleared: $(comm -23 out/del-before.txt out/del-after.txt | tr '\n' ' ')"; fail=1
+fi
+rm -f "$alog"
+
 # Delete roll, on the card just developed: the files that go are exactly
 # the ones listed, and nothing else changes. (The rolls were developed at the
 # simulator's print size, medium: each print has its zoom file, Fnn.ZOM.)
-listing() { (cd "$1" && find . | grep -v '/LOOK[0-9]*\.LUT$' | sort); }
 dcard=out/cardp
 deletes() {     # deletes <what> <scene> <path that goes>...   (on $dcard)
     local what=$1 scene=$2; shift 2
@@ -131,6 +153,20 @@ deletes "Delete roll: whole roll across IMG_9999, again" delete_whole \
     ./DCIM/100CANON/IMG_9999.CR2 ./DCIM/100CANON/ROLL_008.TXT ./DCIM/101CANON/ROLL_008.TXT
 # the roll in the camera (006 here): nothing goes
 deletes "Delete roll: never the roll in the camera" delete_loaded ""
+# The roll in the camera rewound from the Darkroom page (SET on it): asked first, and MENU leaves it in
+# the camera; SET and SET again rewinds it, once.  No file goes, and it then waits to be developed
+# with the others.
+rlog=out/cardtest-rewind.log
+listing $dcard > out/del-before.txt
+FOS_CARD=$dcard/ "$sim" scenes/darkroom_rewind.txt - > "$rlog" 2>&1
+listing $dcard > out/del-after.txt
+if [ "$(grep -c 'action 1 (0, 0)' "$rlog")" = 1 ] && grep -qE 'darkroom: roll 006 rewound from the list, [1-9][0-9]* to develop' "$rlog" \
+   && cmp -s out/del-before.txt out/del-after.txt; then
+    echo "ok    Darkroom: the roll in the camera rewound from the list, once, and it waits"
+else
+    echo "FAIL  Darkroom: the roll in the camera was not rewound from the list as asked"; grep -E 'action|rewound' "$rlog" || true; fail=1
+fi
+rm -f "$rlog"
 # the whole roll (007) once its prints are gone: straight to "sure?"; Canon's _MG_ names
 deletes "Delete roll: whole roll in Adobe RGB" delete_whole \
     ./DCIM/100CANON/_MG_0505.CR2 ./DCIM/100CANON/_MG_0507.CR2 ./DCIM/100CANON/_MG_0508.CR2 ./DCIM/100CANON/ROLL_007.TXT
@@ -144,8 +180,8 @@ n=$(grep -c "lab: can't remove" "$log" || true)
 
 # A card that makes a long-named folder but can't write into it (a 550D's
 # exFAT card, #65): the prints go in SEP0906-style folders, and no empty
-# long-named one is left, however often the rolls are developed (6 and 7
-# are developed again: they have frames that can't be)
+# long-named one is left, however often the rolls are developed (6 is
+# developed again: it was shot as JPEG)
 long_dirs() { find "$1/DCIM" -mindepth 1 -maxdepth 1 -type d -name '* *' | wc -l | tr -d ' '; }    # (BSD wc pads)
 CARD=out/cardl ./mkcard.sh --problems >/dev/null
 for i in 1 2; do FOS_CARD=out/cardl/ FOS_LONG_DIRS_EMPTY=1 "$sim" scenes/darkroom_problems.txt - >> "$log" 2>&1; done
@@ -174,15 +210,164 @@ expect "Delete roll, no folder removal: the folders counted" "lab: roll 008: del
 # A roll developed again finds its folder whichever of the day's names it
 # has: here "Oct1002 Ektar100 2", the first name free again (another roll
 # of that day deleted since). No second folder, no frame developed again.
+# (Its contact sheet gone, so that it waits: every frame that can be is developed.)
 CARD=out/cardg ./mkcard.sh --problems >/dev/null
 FOS_CARD=out/cardg/ "$sim" scenes/darkroom_problems.txt - >> "$log" 2>&1
 mv "out/cardg/DCIM/Oct1002 Ektar100" "out/cardg/DCIM/Oct1002 Ektar100 2"
+rm out/cardg/ML/DARKROOM/R007/SHEET.BMP
 FOS_CARD=out/cardg/ "$sim" scenes/darkroom_problems.txt - > out/cardtest-gap.log 2>&1
 cat out/cardtest-gap.log >> "$log"
 grep -qF "darkroom: JPEGs in out/cardg/DCIM/Oct1002 Ektar100 2" out/cardtest-gap.log && [ ! -e "out/cardg/DCIM/Oct1002 Ektar100" ] \
     && echo "ok    A gap in the day's names: its own folder" || { echo "FAIL  A gap in the day's names: not its own folder"; fail=1; }
 grep -qE "roll 007 frame [0-9]+ developed" out/cardtest-gap.log \
     && { echo "FAIL  A gap in the day's names: frames developed again"; fail=1; } || echo "ok    A gap in the day's names: nothing developed again"
+
+# More rolls on the card than the darkroom lists (48): the newest are there, the one just shot first, whatever
+# order the card gives them in. (The first 48 read were kept: from the 49th on, the new roll was not in the list.)
+# Roll 008's logs are in two folders, and its number is the lowest but one: left out, it stays out
+CARD=out/cardn ./mkcard.sh --problems >/dev/null
+for n in $(seq 20 69); do
+    printf 'roll = %03d\nfilm = gold200\nexposures = 12\nloaded = 2026-11-01 09:%02d:00\n\n1  IMG_9998.CR2  2026-11-01 09:%02d:30  f/2.8\n' \
+        "$n" $((n - 20)) $((n - 20)) > "out/cardn/DCIM/100CANON/ROLL_$(printf %03d "$n").TXT"
+done
+mlog=out/cardtest-many.log
+FOS_CARD=out/cardn/ "$sim" scenes/darkroom_newest.txt - > "$mlog" 2>&1
+cat "$mlog" >> "$log"
+grep -qF "lab: more than 48 rolls on the card, the newest are listed" "$mlog" && grep -qF "darkroom: roll 069 (gold200): 1 frames, 1 RAW files" "$mlog" \
+    && [ "$(grep -c 'darkroom: roll [0-9]* (' "$mlog")" = 1 ] \
+    && echo "ok    More than 48 rolls: the newest is listed and develops" || { echo "FAIL  More than 48 rolls: roll 069 is not in the list"; fail=1; }
+rm -f "$mlog"
+
+# The battery ran out while developing (#266): what it was writing is there but not whole, 0 bytes
+# (the size goes in the folder when a file is closed) or cut short. The darkroom opens, and so do the
+# Prints; the roll is waiting again, so Develop all takes it; the frames with a file cut short are
+# developed again and only those, and the contact sheet is made whole.
+#   roll 008: F01.BMP 0 bytes, F02.BMP and SHEET.BMP cut short, frame 3's JPEG 0 bytes, frame 4's cut short
+#   roll 007: no SHEET.BMP, F03.ZOM cut short (a print's zoom file is written before the print: a
+#             belt-and-braces case, as only a print cut short leaves the roll waiting)
+#   roll 013: its JPEG folder made but empty, its tag not yet written: that folder is the roll's, not a
+#             "2" beside it
+icard=out/cardi ilog=out/cardtest-cut.log
+CARD=$icard ./mkcard.sh --problems >/dev/null
+FOS_CARD=$icard/ "$sim" scenes/darkroom_problems.txt - >> "$log" 2>&1
+tagged() { dirname "$(ls "$icard"/DCIM/*/"ROLL$1.TXT")"; }
+r7=$icard/ML/DARKROOM/R007 r8=$icard/ML/DARKROOM/R008 r13=$icard/ML/DARKROOM/R013
+j7=$(tagged 007) j8=$(tagged 008) j13=$(tagged 013)
+: > "$r8/F01.BMP"
+truncate -s 10000 "$r8/F02.BMP"
+truncate -s 5000 "$r8/SHEET.BMP"
+: > "$j8/IMG_0001.JPG"
+truncate -s $(( $(stat -c %s "$j8/IMG_0002.JPG") / 2 )) "$j8/IMG_0002.JPG"
+rm "$r7/SHEET.BMP"
+truncate -s 3000 "$r7/F03.ZOM"
+rm -r "$j13" && mkdir "$j13"
+cut_expect() {
+    if grep -qF -- "$2" "$ilog"; then echo "ok    $1"
+    else echo "FAIL  $1: no \"$2\""; fail=1; fi
+}
+reject_cut() { if grep -qE -- "$2" "$ilog"; then echo "FAIL  $1: \"$(grep -m1 -E -- "$2" "$ilog")\""; fail=1; else echo "ok    $1"; fi; }
+# whole <file>...: a print or contact sheet, a zoom file or a JPEG as the darkroom writes it, all of it
+whole() {
+    python3 - "$@" <<'EOF'
+import struct, sys
+bad = []
+for p in sys.argv[1:]:
+    try: d = open(p, 'rb').read()
+    except OSError: bad.append(p + ' (none)'); continue
+    if p.endswith('.BMP'): ok = d[:2] == b'BM' and struct.unpack('<I', d[2:6])[0] == len(d) == 54 + 1024 + 64 + 720 * 480 + 120 * 80 * 3 and b'FOP2' in d[:1200]
+    elif p.endswith('.ZOM'): w, h = struct.unpack('<HH', d[4:8]); ok = d[:4] == b'FOZ1' and len(d) == 16 + w * h
+    else: ok = len(d) >= 4 and d[:2] == b'\xff\xd8' and d[-2:] == b'\xff\xd9'
+    if not ok: bad.append(p + ' (%d bytes)' % len(d))
+print(' '.join(bad)); sys.exit(1 if bad else 0)
+EOF
+}
+rc=0; FOS_CARD=$icard/ "$sim" scenes/prints_cut.txt - > "$ilog" 2>&1 || rc=$?
+[ $rc = 0 ] && echo "ok    Battery out: the Prints open on a sheet cut short" || { echo "FAIL  Battery out: the Prints stopped the simulator (exit $rc)"; fail=1; }
+FOS_CARD=$icard/ "$sim" scenes/darkroom_problems.txt - >> "$ilog" 2>&1
+cat "$ilog" >> "$log"
+reject_cut "Battery out: nothing goes wrong opening it" "$san_report"
+cut_expect "Battery out: roll 008 is waiting again" "darkroom: roll 008 (gold200): 4 frames, 4 RAW files"
+for f in 1 2 3 4; do
+    cut_expect "Battery out: roll 008 frame $f, a file cut short, said" "darkroom: roll 008 frame $f: developed again, a file of it was cut short"
+    cut_expect "Battery out: roll 008 frame $f developed again" "roll 008 frame $f developed"
+done
+cut_expect "Battery out: roll 007's zoom file cut short, said" "darkroom: roll 007 frame 3: its zoom file was cut short"
+cut_expect "Battery out: roll 007 frame 3 developed again" "roll 007 frame 3 developed"
+reject_cut "Battery out: roll 007's whole frames not developed again" "roll 007 frame [14] developed"
+cut_expect "Battery out: roll 013 is waiting again" "darkroom: roll 013 (portra800): 3 frames, 3 RAW files"
+cut_expect "Battery out: roll 013 in its own empty folder" "darkroom: JPEGs in $j13"
+[ ! -e "$j13 2" ] && echo "ok    Battery out: no second folder for roll 013" || { echo "FAIL  Battery out: a second folder for roll 013"; fail=1; }
+n=$(grep -cE "roll 013 frame [123] developed" "$ilog" || true)
+[ "$n" = 3 ] && echo "ok    Battery out: roll 013's JPEGs made again" || { echo "FAIL  Battery out: $n of roll 013's 3 frames developed again"; fail=1; }
+[ -f "$j13/ROLL013.TXT" ] && echo "ok    Battery out: roll 013's folder tagged" || { echo "FAIL  Battery out: roll 013's folder has no tag"; fail=1; }
+if bad=$(whole "$r8"/F0[1-4].BMP "$r8"/F0[1-4].ZOM "$r8/SHEET.BMP" "$j8"/IMG_*.JPG "$r7"/F0[134].ZOM "$r7/SHEET.BMP" \
+         "$r13"/F0[1-3].BMP "$r13/SHEET.BMP" "$j13"/_MG_05{09,10,11}.JPG); then
+    echo "ok    Battery out: every print, zoom file, JPEG and contact sheet whole again"
+else echo "FAIL  Battery out: not whole: $bad"; fail=1; fi
+# and once whole, developing again leaves them be
+FOS_CARD=$icard/ "$sim" scenes/darkroom_problems.txt - > "$ilog" 2>&1
+cat "$ilog" >> "$log"
+reject_cut "Battery out: once whole, nothing developed again" "roll (007|008|013) frame [0-9]+ developed"
+rm -f "$ilog"
+
+# Stopped while a frame's big print was being written (#270): with MENU and SET, or the darkroom left as the
+# camera turns off on a flat battery. Its JPEG and zoom file were only begun: they go, rather than a JPEG
+# ended with FF D9 all the same, which looked whole (v0.2.7 left one: IMG_8677), and the frame is
+# developed again
+for how in stop off; do
+    CARD=$icard ./mkcard.sh --problems >/dev/null
+    FOS_CARD=$icard/ "$sim" scenes/develop_${how}_big.txt - > "$ilog" 2>&1
+    j13=$(sed -n 's/.*darkroom: JPEGs in //p' "$ilog" | head -1)
+    cut_expect "Stopped enlarging ($how): said" "dev: frame 1 stopped while enlarging: its JPEG and zoom file removed"
+    [ -n "$j13" ] && [ ! -e "$j13/_MG_0509.JPG" ] && [ ! -e "$r13/F01.ZOM" ] && [ ! -e "$r13/F01.BMP" ] \
+        && echo "ok    Stopped enlarging ($how): no JPEG, zoom file or print of the frame" \
+        || { echo "FAIL  Stopped enlarging ($how): $(ls "$j13" "$r13" 2>&1 | tr '\n' ' ')"; fail=1; }
+    FOS_CARD=$icard/ "$sim" scenes/darkroom_problems.txt - >> "$ilog" 2>&1
+    cat "$ilog" >> "$log"
+    reject_cut "Stopped enlarging ($how): nothing goes wrong" "$san_report"
+    cut_expect "Stopped enlarging ($how): the frame developed again" "roll 013 frame 1 developed"
+    bad=$(whole "$j13/_MG_0509.JPG" "$r13/F01.ZOM" "$r13/F01.BMP" "$r13/SHEET.BMP") \
+        && echo "ok    Stopped enlarging ($how): its files whole" || { echo "FAIL  Stopped enlarging ($how): not whole: $bad"; fail=1; }
+done
+
+# A card v0.2.7 was stopped on in the middle of a big print, as #270's: its JPEG cut short and ended with
+# FF D9, its zoom file cut short, no print (frame 1 of roll 008, and of 007) or the print whole (frame 2 of
+# 008), and the rolls have no contact sheet. The Prints open on roll 008's first print, not a black page,
+# and the wheel to roll 007 does the same; the darkroom finds those frames by their zoom files and,
+# developing small prints (no zoom files), still makes their JPEGs again; nothing else is developed
+CARD=$icard ./mkcard.sh --problems >/dev/null
+FOS_CARD=$icard/ "$sim" scenes/darkroom_problems.txt - >> "$log" 2>&1
+j7=$(tagged 007) j8=$(tagged 008)
+half() { head -c $(( $(stat -c %s "$1") / 8 )) "$1" > "$1.t" && printf '\377\331' >> "$1.t" && mv "$1.t" "$1"; }
+half "$j8/IMG_9998.JPG"; truncate -s 3000 "$r8/F01.ZOM"; rm "$r8/F01.BMP"
+half "$j8/IMG_9999.JPG"; truncate -s 3000 "$r8/F02.ZOM"
+half "$j7/_MG_0505.JPG"; truncate -s 3000 "$r7/F01.ZOM"; rm "$r7/F01.BMP"
+rm "$r8/SHEET.BMP" "$r7/SHEET.BMP"
+halves=$(echo $(stat -c %s "$j8/IMG_9998.JPG" "$j8/IMG_9999.JPG" "$j7/_MG_0505.JPG"))
+rc=0; FOS_CARD=$icard/ "$sim" scenes/prints_sheetless.txt - > "$ilog" 2>&1 || rc=$?
+[ $rc = 0 ] && echo "ok    v0.2.7's cut JPEG: the Prints open" || { echo "FAIL  v0.2.7's cut JPEG: the Prints stopped the simulator (exit $rc)"; fail=1; }
+cut_expect "v0.2.7's cut JPEG: the Prints open on roll 008's first print" "prints: roll 008 has no contact sheet: its prints, from frame 2"
+cut_expect "v0.2.7's cut JPEG: the wheel to roll 007, on its first print" "prints: roll 007 has no contact sheet: its prints, from frame 3"
+reject_cut "v0.2.7's cut JPEG: no print looked for that isn't there" "can't load .*/(R008/F01|R007/)"
+FOS_CARD=$icard/ FOS_SIZE=0 "$sim" scenes/darkroom_problems.txt - >> "$ilog" 2>&1
+cat "$ilog" >> "$log"
+reject_cut "v0.2.7's cut JPEG: nothing goes wrong" "$san_report"
+for rf in "008 frame 1" "008 frame 2" "007 frame 1"; do
+    cut_expect "v0.2.7's cut JPEG: roll $rf's zoom file cut short, said" "darkroom: roll $rf: its zoom file was cut short"
+    cut_expect "v0.2.7's cut JPEG: roll $rf developed again" "roll $rf developed"
+done
+reject_cut "v0.2.7's cut JPEG: the whole frames not developed again" "roll (008 frame [34]|007 frame [34]|013 frame [0-9]+) developed"
+reject_cut "v0.2.7's cut JPEG: no whole file taken as cut short" "roll (008 frame [34]|007 frame [34]|013 frame [0-9]+).*cut short"
+if bad=$(whole "$j8"/IMG_999[89].JPG "$j7/_MG_0505.JPG" "$r8"/F0[12].BMP "$r7/F01.BMP" "$r8/SHEET.BMP" "$r7/SHEET.BMP"); then
+    echo "ok    v0.2.7's cut JPEG: its JPEGs, prints and contact sheets whole"
+else echo "FAIL  v0.2.7's cut JPEG: not whole: $bad"; fail=1; fi
+kept=
+for f in "$j8/IMG_9998.JPG" "$j8/IMG_9999.JPG" "$j7/_MG_0505.JPG"; do
+    set -- $halves; halves=${halves#* }
+    [ "$(stat -c %s "$f")" -gt $(( $1 * 2 )) ] || kept="$kept $f"
+done
+[ -z "$kept" ] && echo "ok    v0.2.7's cut JPEG: made again, not kept" || { echo "FAIL  v0.2.7's cut JPEG: kept:$kept"; fail=1; }
+rm -f "$ilog"
 
 # A roll shot on a film that has since left the shelf (the cinema print films,
 # #126): it is listed by the name in its log and not developed as some other
@@ -246,6 +431,19 @@ frame() {
     else echo "FAIL  $what: $(tail -1 "$out.log") (exit $rc)"; fail=1; fi
 }
 while read -r name want; do frame "A broken RAW: $name" "$want" "$b/$name.CR2" "$b/$name"; done < "$b/LIST.txt"
+# Canon's own decoder (M-Film Core's EOS M test): a stand-in that serves the frame's samples in the
+# picture's order, and the same four times over as a 16-bit decode would, is found there and only
+# there, and the print is the one developed without it
+develop -r "$b/good.u16" "$b/good.CR2" "$b/hw0.fop" > "$b/hw0.log" 2>&1
+for k in 1 4; do
+    FOS_HWDEC=$k develop -r "$b/good.u16" "$b/good.CR2" "$b/hw$k.fop" > "$b/hw$k.log" 2>&1
+    line=$(grep -m1 "Canon's decoder" "$b/hw$k.log")
+    n=$(echo "$line" | sed -n 's/.*of \([0-9]*\) samples.*/\1/p')
+    if [ $k = 1 ]; then want="$n in the picture's, 0 x4"; else want="0 in the picture's, $n x4"; fi
+    if [ -n "$n" ] && [ "$n" -gt 0 ] && echo "$line" | grep -qF "$want" && cmp -s "$b/hw0.fop" "$b/hw$k.fop"; then
+        echo "ok    Canon's decoder: a stand-in x$k is found in the picture's order, the print unchanged"
+    else echo "FAIL  Canon's decoder: stand-in x$k: ${line:-no line} ($(cmp "$b/hw0.fop" "$b/hw$k.fop" 2>&1))"; fail=1; fi
+done
 # two of the widest frames print right across, not only mkcr2's 1296 columns at the left
 expect "The widest frame: its picture worked out" "picture 260,16 16087x864"
 expect "The widest frame: from edge to edge"      "picture 0,16 16384x864"
@@ -311,6 +509,24 @@ else
 fi
 rm -f "$sopen"
 
+# A run along the shelf with little memory. The labels of the films gone by took all there was and were
+# never given back: names and no canisters, until M-Film was closed (seen on a PowerShot G7 X Mark II,
+# CHDK repository, pull request 12). The shelf at rest must be the same picture as with all the memory.
+qall=out/frames/quick-all qlow=out/frames/quick-low qlog=out/cardtest-quick.log
+rm -rf "$qall" "$qlow"
+FOS_CARD=out/cardp/ "$sim" scenes/shelf_quick.txt "$qall" >> "$log" 2>&1
+FOS_CARD=out/cardp/ FOS_MEM_KB=2000 "$sim" scenes/shelf_quick.txt "$qlow" > "$qlog" 2>&1
+if ! grep -q '^memory: refused' "$qlog"; then
+    echo "FAIL  The shelf: 2000 KB were enough, so this tests nothing"
+    fail=1
+elif cmp -s "$(ls "$qall"/*.idx | tail -1)" "$(ls "$qlow"/*.idx | tail -1)"; then
+    echo "ok    The shelf: its canisters are there after a quick run with little memory"
+else
+    echo "FAIL  The shelf: canisters gone after a quick run with little memory"
+    fail=1
+fi
+rm -rf "$qall" "$qlow" "$qlog"
+
 # A roll loaded outside the film OS while it runs: the shelf's entrance reads the camera's roll, and not
 # the copy the film OS took when it opened.  The camera is given film 5 at 1200 ms, against the film 2
 # that copy holds: on the build before the entrance read the roll, the shelf opened on film 2 and SET
@@ -324,6 +540,46 @@ else
     fail=1
 fi
 rm -f "$sroll"
+
+# The shelf entered again paints each label once.  INFO on the shelf says another length of roll and
+# MENU leaves without loading it; the darkroom gives the labels up, so the shelf has them to paint
+# when it is entered again, for the length it shows.  Painted before that length was said, they were
+# painted for the one the shelf was left with and again in the first frame: the card read twice for
+# each.  Three films loaded last make the whole shelf: 3 as it opens, 3 again for INFO, Home's own
+# canister, and the 3 when the shelf is entered again (Home's is one of them, painted again for the
+# shelf's length) are 10; painted twice, they were 12.
+sagain=out/cardtest-shelf-again.log
+FOS_CARD=out/cardp/ FOS_RECENT=0x030201 "$sim" scenes/shelf_again.txt - > "$sagain" 2>&1
+if grep -qx "labels: 10 painted" "$sagain"; then
+    echo "ok    The shelf: entered again, each label is painted once"
+else
+    echo "FAIL  The shelf: entered again, $(grep '^labels:' "$sagain" || echo 'no label was painted'), 10 expected"
+    fail=1
+fi
+rm -f "$sagain"
+
+# The shelf's canisters are sprites (fos_spr.c): drawn once, then copied. A sprite put back on the
+# backdrop it was taken from must give the canister exactly as it was drawn, pixel for pixel.
+make -s out/sprbench
+sprb=out/cardtest-sprbench.log
+FOS_CARD=out/cardp/ FOS_FONT=out/FOSFONT.BIN FOS_FILMS=out/FOSFILMS.BIN ./out/sprbench none 0 > "$sprb" 2>&1
+if grep -q "^put == draw: yes$" "$sprb"; then
+    echo "ok    The shelf: a canister's sprite is the canister as drawn"
+else
+    echo "FAIL  The shelf: a canister's sprite differs from the canister as drawn"
+    fail=1
+fi
+
+# The canister on its way to the middle of the shelf is the middle's sprite put smaller
+# (fos_spr_put_scaled). It must be that sprite's pixels picked row by row and column by column, at
+# every size, with a light and without, and never a pixel outside the clip.
+if grep -q "^scaled put == picked sprite: yes$" "$sprb"; then
+    echo "ok    The shelf: a sprite put smaller or larger is the sprite, picked"
+else
+    echo "FAIL  The shelf: $(grep '^scaled put differs' "$sprb" | head -1 || echo 'the scaled put was not checked')"
+    fail=1
+fi
+rm -f "$sprb"
 
 # The starred films (TRASH on the shelf, FOS_NFAV at most, in the order starred).  Starring two and
 # taking the second's star off again writes the pair of settings as it should; a sixth is refused and
@@ -354,7 +610,83 @@ if grep -qF "favorites 0x0 0x0" "$fav" && grep -qF "action 0 (1, " "$fav"; then
 else
     echo "FAIL  Favorites: the last star taken off left the shelf wrong"; fail=1
 fi
+# A camera with no trash button (the EOS M: fos_star_hold).  DOWN held stars the film and the shelf
+# stays; DOWN pressed is the next shelf once the button is let go, so the film starred there next is
+# another one; held on the first again its star comes off.  And where the star is TRASH, DOWN held
+# stars nothing.
+FOS_STAR_HOLD=1 FOS_CARD=out/cardp/ FOS_RECENT=0x0a0603 "$sim" scenes/favorites_hold.txt - > "$fav" 2>&1
+if [ "$(grep -oE 'favorites 0x[0-9a-f]+ 0x[0-9a-f]+' "$fav" | tr '\n' ' ')" = "favorites 0x1 0x0 favorites 0x601 0x0 favorites 0x6 0x0 " ]; then
+    echo "ok    Favorites: with no trash button, DOWN held stars and DOWN pressed is the next shelf"
+else
+    echo "FAIL  Favorites: DOWN held did not star as it should"; cat "$fav" | grep favorites; fail=1
+fi
+FOS_CARD=out/cardp/ FOS_RECENT=0x0a0603 "$sim" scenes/favorites_hold.txt - > "$fav" 2>&1
+if ! grep -qF "favorites" "$fav"; then
+    echo "ok    Favorites: with a trash button, DOWN held stars nothing"
+else
+    echo "FAIL  Favorites: DOWN held starred a film on a camera with a trash button"; fail=1
+fi
 rm -f "$fav"
+
+# Settings > Flash (Canon's Flash firing), where Magic Lantern can set it: under Film ISO, SET turns it
+# off and on again.  Where it can't (the simulator without FOS_FLASH), the item isn't there, and the
+# scenes that count their way down the list (lens_wrap and the others here) find what they did before.
+flog=out/cardtest-flash.log
+FOS_FLASH=1 FOS_CARD=out/cardp/ "$sim" scenes/flash.txt - > "$flog" 2>&1
+if [ "$(grep -oE 'flash firing (on|off)' "$flog" | tr '\n' ' ')" = "flash firing off flash firing on " ]; then
+    echo "ok    Flash: the Settings item turns Canon's Flash firing off and on"
+else
+    echo "FAIL  Flash: the Settings item did not set Canon's Flash firing"; grep -E 'flash' "$flog" || true; fail=1
+fi
+FOS_CARD=out/cardp/ "$sim" scenes/flash.txt - > "$flog" 2>&1
+if ! grep -qF "flash firing" "$flog"; then
+    echo "ok    Flash: no item where Magic Lantern can't set it"
+else
+    echo "FAIL  Flash: the item is there on a camera that can't set it"; fail=1
+fi
+rm -f "$flog"
+
+# Manual lens: SET steps the f-stop up and goes round past f/22, the Aperture to the Widest aperture,
+# the Widest aperture to f/0.95, as a choice's SET goes round; it stopped at f/22, and on a camera
+# with SET alone there was no way back (#269). A Widest past the Aperture takes it along, and Left and
+# Right stay at the ends. Each line is "aperture widest" as indexes into fos_fstops (0 f/0.95,
+# 6 f/1.6, 10 f/2.8, 28 f/22): Aperture 10 to 28 and round to 6; Widest 7 to 28 with the Aperture
+# along, round to 0; then Right at f/22, Left, SET to f/22 and round to 0, Left at 0.
+lens=out/cardtest-lens.log
+FOS_CARD=out/cardp/ "$sim" scenes/lens_wrap.txt - > "$lens" 2>&1
+want=
+for a in $(seq 11 28) 6; do want+="$a 6,"; done
+for w in $(seq 7 28); do want+="$((w - 1)) $w,$w $w,"; done
+want+="28 0,28 0,27 0,28 0,0 0,0 0,"
+got=$(grep -oE 'lens: aperture -?[0-9]+ widest -?[0-9]+' "$lens" | sed 's/lens: aperture //; s/ widest / /' | tr '\n' ',' || :)
+if [ "$got" = "$want" ]; then
+    echo "ok    Manual lens: SET goes round past f/22, Left and Right stop at the ends"
+else
+    echo "FAIL  Manual lens: the aperture went"; echo "  got:  $got"; echo "  want: $want"; fail=1
+fi
+rm -f "$lens"
+
+# The camera copies what it reads from the card out of an uncached buffer a word at a time
+# (fos_wcopy.h, used by fork/src/filmroll.c): the same bytes as memcpy for every alignment of the
+# destination and every length, nothing written outside it, nothing read past the source's last word.
+make -s out/wcopytest
+if ./out/wcopytest 2>&1 | grep -q "^wcopy == memcpy: yes$"; then
+    echo "ok    Card reads: the copy in words gives what memcpy gives"
+else
+    echo "FAIL  Card reads: the copy in words differs from memcpy"
+    fail=1
+fi
+
+# Arabic is drawn right to left, and a number or film name in it keeps its own order: the
+# Home's "800T · 14 of 36" (a CineStill 800T roll) came out as "T · 14800" when "800" and "T" were turned apart.
+make -s out/rtltest
+if ./out/rtltest 2>&1 | grep -q "^rtl == unicode: yes$"; then
+    echo "ok    Arabic: numbers and film names keep their order in a line read right to left"
+else
+    echo "FAIL  Arabic: a line read right to left is put in the wrong order"
+    ./out/rtltest | grep "^rtl differs" | head -5
+    fail=1
+fi
 
 # Canon's snprintf doesn't know a precision on %s ("%.8s", "%.*s"): on the camera it prints the
 # format itself, and the darkroom's panel said ".*s" where a missing RAW's name should be (#244).

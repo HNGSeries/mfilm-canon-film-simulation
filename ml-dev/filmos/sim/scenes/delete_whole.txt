@@ -1,7 +1,8 @@
-# Delete roll (cardtest.sh): all of the roll above the newest waiting (the
-# top one if none is above): SET would be prints only, INFO is the whole roll
+# Delete roll (cardtest.sh): all of the roll at the top of the
+# list (008; the newest waiting is at most two below it): SET would be prints only, INFO is the whole roll
 noroll
 open darkroom
+1300 up
 1500 up
 1900 left
 2700 info

@@ -43,7 +43,7 @@ def main():
     for platform, want in [("EOSM.202", "mfilm-eosm-202-0.2.5.zip"), ("5D3.113", "mfilm-5d3-113-0.2.5.zip"),
                            ("EOSM2.103", "mfilm-eosm2-103-0.2.5_BETA.zip"),
                            ("1300D.110", "mfilm-1300d-110-0.2.5_BETA.zip"),
-                           ("1200D.102", "mfilm-1200d-102-0.2.5_BETA.zip"), ("6D.116", "mfilm-6d-116-0.2.5.zip"),
+                           ("1200D.102", "mfilm-1200d-102-0.2.5.zip"), ("6D.116", "mfilm-6d-116-0.2.5.zip"),
                            ("700D.115", "mfilm-700d-115-0.2.5_BETA.zip"),
                            ("70D.112", "mfilm-70d-112-0.2.5.zip")]:      # working since #58
         check(f"{platform} -> {want}", zipname.camera(platform, v, status[platform]), want)

@@ -19,6 +19,9 @@ void *fos_port_open(const char *path, int write)
      * file can be written into it (a 550D's exFAT card, #65) */
     const char *base = strrchr(path, '/'), *dir = base;
     while (dir && dir > path && dir[-1] != '/') dir--;
+    /* FOS_HIDE=text: a file whose path has text in it isn't on the card (a RAW deleted since) */
+    const char *hide = getenv("FOS_HIDE");
+    if (hide && !write && strstr(path, hide)) return 0;
     if (write && base && dir && getenv("FOS_LONG_DIRS_EMPTY") && long_name(dir, (int) (base - dir))) return 0;
     return fopen(path, write ? "wb" : "rb");
 }
@@ -27,6 +30,9 @@ int  fos_port_write(void *f, const void *buf, int size) { return (int) fwrite(bu
 int  fos_port_seek(void *f, int offset) { return fseek(f, offset, SEEK_SET); }
 void fos_port_close(void *f) { if (f) fclose(f); }
 
+void *fos_port_keep(int size) { return malloc((size_t) size); }
+void fos_port_unkeep(void *p) { free(p); }
+
 const char *fos_port_model() { return "Canon EOS M"; }
 
 const char *fos_port_card()
@@ -34,6 +40,8 @@ const char *fos_port_card()
     const char *c = getenv("FOS_CARD");
     return c ? c : "out/card/";
 }
+
+static int listed_size;
 
 int fos_port_list(const char *dir, int (*fn)(void *ctx, const char *name, int is_dir), void *ctx)
 {
@@ -47,12 +55,23 @@ int fos_port_list(const char *dir, int (*fn)(void *ctx, const char *name, int is
         char path[512];
         struct stat st;
         snprintf(path, sizeof(path), "%s/%s", dir, e->d_name);
-        int is_dir = !stat(path, &st) && S_ISDIR(st.st_mode);
+        int found = !stat(path, &st);
+        int is_dir = found && S_ISDIR(st.st_mode);
+        listed_size = found && !is_dir ? (int) st.st_size : 0;
         n++;
         if (!fn(ctx, e->d_name, is_dir)) break;
     }
     closedir(d);
     return n;
+}
+
+int fos_port_listed_size() { return listed_size; }
+
+int fos_port_size(const char *path)
+{
+    struct stat st;
+    if (stat(path, &st) || S_ISDIR(st.st_mode)) return -1;
+    return (int) st.st_size;
 }
 
 int fos_port_mkdir(const char *path)

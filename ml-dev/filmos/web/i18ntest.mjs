@@ -24,7 +24,10 @@ const ROOT = resolve(process.argv[2] || 'site');
 // every page, and the ones that draw more than one thing: each camera family, each PowerShot install step
 const PAGES = [...(await readdir(ROOT)).filter((f) => f.endsWith('.html') && f !== '404.html').sort(),
   'try.html?cam=pshot', 'try.html?cam=sony', 'install.html?cam=sony',
-  ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => `install.html?cam=pshot&step=${n}`)];
+  'install.html?cam=pshot',
+  ...[1, 2, 3, 4, 5, 6].map((n) => `install.html?cam=pshot&body=g7x2&step=${n}`),
+  ...[4, 5].map((n) => `install.html?cam=pshot&body=g5x&step=${n}&fw=1.01c`),       // with the firmware a photo told
+  ...['g15', 'g7x'].flatMap((b) => [2, 3, 4, 5, 6, 7].map((n) => `install.html?cam=pshot&body=${b}&step=${n}`))];
 const SAME_WORDS = 3;          // a pair may be the same in both languages up to this many words
 const SAME = new Set([]);      // guide keys that are rightly the same in both languages (none yet)
 

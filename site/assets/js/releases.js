@@ -1,6 +1,6 @@
 // Releases from GitHub's API, for the download buttons and the Canon EOS guide (install.html). The same zip
 // names as ml-dev/tools/zipname.py (ml-dev/filmos/web/zipnametest.mjs checks they agree), any repository,
-// and a pre-release by its tag (the PowerShot alpha). Each list is kept for an hour in sessionStorage.
+// and a pre-release by its tag (the PowerShot Beta). Each list is kept for an hour in sessionStorage.
 // window.MF_CONFIG (config.js) is read when it is needed, so parseZip and cameraZip work without a page too.
 
 const C = () => globalThis.MF_CONFIG;

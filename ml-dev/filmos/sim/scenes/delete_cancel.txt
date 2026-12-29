@@ -1,6 +1,7 @@
-# Delete roll (cardtest.sh): asked, then not confirmed (MENU), for each kind: nothing goes
+# Delete roll (cardtest.sh), on roll 007, above the newest waiting: asked, then not confirmed (MENU), for each kind: nothing goes
 noroll
 open darkroom
+1200 up
 1500 left
 2300 info
 3100 menu

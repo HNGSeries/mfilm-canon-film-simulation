@@ -9,7 +9,7 @@
  *    up, home and its settings pages instead of the Magic Lantern menu.
  *    The ML menu is gone: what used to open it (two-finger tap, long
  *    press on DOWN, modules) opens home.
- *  - an SLR-viewfinder HUD in LiveView: aperture scale with meter needle,
+ *  - an SLR-viewfinder HUD in LiveView: a bar under the picture with the meter's needle,
  *    red LED readout that lights on half-shutter, frame counter, wind
  *  - PLAY opens the prints the camera has developed, never Canon's
  *    playback of undeveloped frames
@@ -53,9 +53,11 @@
 #include <tasks.h>
 #include <mem.h>
 #include <powersave.h>
+#include <shoot.h>      /* set_flash_firing */
 #ifdef CONFIG_BATTERY_INFO
 #include <battery.h>
 #endif
+extern int is_continuous_af();  /* focus.c: LiveView, the lens on AF and Continuous AF on (#295) */
 #ifdef MODULE
 /* built as ML/modules/filmos.mo (build_fork.sh --module): the core keeps
  * these three names for its shim (filmhook.c), the module's own go by others */
@@ -66,8 +68,11 @@
 #include "filmroll.h"
 #include "fos.h"
 #include "fos_dev.h"
+#include "fos_wcopy.h"
+#include "fos_gate.h"
 
 #include <stdarg.h>
+#ifdef CONFIG_6D2
 /* 界面线程只提交单个事件。主任务串行排版和绘制，避免共享可变文本。 */
 enum zh_event { Z_LOG=1, Z_RAW, Z_REVIEW, Z_BOTH, Z_JPEG, Z_FONT, Z_ISO };
 static volatile unsigned zh_pending;
@@ -76,6 +81,7 @@ static void zh_post(unsigned kind, unsigned arg)
     zh_pending = (kind << 24) | (arg & 0xffffff);
 }
 
+#endif
 
 extern int ml_started;
 extern void set_backlight_level(int level);
@@ -112,6 +118,7 @@ static CONFIG_INT("filmroll.fav",       fav_films,        0);   /* the starred f
 static CONFIG_INT("filmroll.fav_fifth", fav_fifth,        0);   /* and the fifth (FS_FAV2) */
 static CONFIG_INT("filmroll.fade",      page_fade,        1);   /* the short fade between screens */
 static CONFIG_INT("filmroll.canon_off", canon_hidden,     0);   /* the EOS M: Canon's LiveView graphics kept off the HUD (#67) */
+static CONFIG_INT("filmroll.lang",      lang_set,         0);   /* the language: 0 Auto, a FOS_LANG_ + 1 (FS_LANG) */
 
 /* roll state, kept across power cycles */
 static CONFIG_INT("filmroll.loaded",    roll_loaded,      0);
@@ -141,8 +148,155 @@ static char loaded_at[20];
 static int recent_valid = 0;
 static int last_shot_ms = -100000;      /* when poll_frames last saw a new frame */
 static volatile int last_key_ms = 0;    /* when a button other than the shutter was last pressed (handle_filmroll_keys) */
+static volatile int notify_until = 0;   /* our message box is up until then: the plate leaves it be (plate_overdrawn) */
+
+/* a message box over the plate, for ms: noted, so the plate's check doesn't
+ * fight it for the rows it covers (#253) */
+static void film_notify_quiet(int ms)
+{
+    /* ML counts the box down 50 ms a pass, but each pass is msleep(50) plus the
+     * FONT_LARGE draw, so it stays up longer than ms (6 s is about 6.3-7.2 s):
+     * a fifth more, and the moment ML takes to wipe it */
+    int until = get_ms_clock() + ms + ms / 5 + 500;
+    notify_until = until ? until : 1;
+}
 
 /* ---------------------------------------------------------------- debug log */
+
+/* Each line goes to the card at once: the file opened, written and closed.
+ * While Canon is writing a frame to the card, that can wait until the card
+ * is free. A line logged between Canon taking its screen back and the plate
+ * going back over it (hold_again, vram_moved, overdrawn: each logs before
+ * the repaint) would hold the repaint until the frame was written. That fits
+ * what a 50D showed (#240): Canon's screen over the plate for about a second
+ * after a shot, the plate back when the card light went out, and in the log
+ * one such line each time. Not tried on a camera. On the 50D the lines are
+ * kept in memory while a frame is being saved, and written once the card is
+ * free (dbg_flush_step, from the main loop); the other cameras write at
+ * once, as before. */
+#ifdef CONFIG_50D
+#define DBG_KEEP_WHILE_SAVING 1
+#else
+#define DBG_KEEP_WHILE_SAVING 0
+#endif
+
+static void dbg_write(const char *line)
+{
+    FILE *f = FIO_CreateFileOrAppend("ML/FILMROLL.LOG");
+    if (!f)
+        return;
+    my_fprintf(f, "%s\n", line);
+    FIO_CloseFile(f);
+}
+
+#if DBG_KEEP_WHILE_SAVING
+#define DBG_KEPT 32                     /* lines, 6 KB from malloc the first time */
+#define DBG_LINE 192
+static char *dbg_kept;
+static volatile int dbg_n = 0, dbg_lost = 0, dbg_first_ms = 0;
+static int dbg_light_ms = 0, dbg_light_on = 0, dbg_light_looks = 0;
+
+/* Canon still busy with the last frame: taking it (job_state), just after a
+ * new file (Canon may not have started writing yet), or, in the 20 s after
+ * one, the card light on now or a moment ago (it blinks while the card is
+ * written). Only after a shot: the darkroom reads and writes the card for
+ * seconds on end, and its lines go to the card as they come, as before. */
+static int canon_saving()
+{
+    int now = get_ms_clock();
+    int light = (MEM(CARD_LED_ADDRESS) & (LEDON ^ LEDOFF)) == (LEDON & (LEDON ^ LEDOFF));
+    if (dbg_n)
+    {
+        dbg_light_looks++;
+        if (light) dbg_light_on++;
+    }
+    if (light) dbg_light_ms = now ? now : 1;
+    int since_shot = now - last_shot_ms;
+    return lens_info.job_state != 0 || since_shot < 1500
+        || (since_shot < 20000 && dbg_light_ms && now - dbg_light_ms < 300);
+}
+
+/* 1 if the line was kept for later */
+static int dbg_keep(const char *line)
+{
+    if (!canon_saving())
+        return 0;
+    if (!dbg_kept)
+    {
+        static int no_memory = 0;
+        if (no_memory) return 0;
+        dbg_kept = malloc(DBG_KEPT * DBG_LINE);
+        if (!dbg_kept) { no_memory = 1; return 0; }
+    }
+    uint32_t old = cli();
+    if (dbg_n < DBG_KEPT)
+    {
+        if (!dbg_n)
+        {
+            dbg_first_ms = get_ms_clock();
+            dbg_light_looks = dbg_light_on = 0;
+        }
+        snprintf(dbg_kept + dbg_n * DBG_LINE, DBG_LINE, "%s", line);
+        dbg_n++;
+    }
+    else dbg_lost++;
+    sei(old);
+    return 1;
+}
+
+/* the lines kept, oldest first, then how long they waited */
+static void dbg_flush()
+{
+    static volatile int flushing = 0;
+    uint32_t old = cli();
+    int mine = dbg_n && !flushing;
+    if (mine) flushing = 1;
+    sei(old);
+    if (!mine) return;
+
+    int kept = 0, lost = 0, waited = get_ms_clock() - dbg_first_ms, looks = dbg_light_looks, on = dbg_light_on;
+    char line[DBG_LINE];
+    FILE *f = FIO_CreateFileOrAppend("ML/FILMROLL.LOG");
+    for (;;)
+    {
+        /* one at a time, as another task may keep one more meanwhile */
+        old = cli();
+        int more = kept < dbg_n;
+        if (more) memcpy(line, dbg_kept + kept * DBG_LINE, DBG_LINE);
+        else
+        {
+            dbg_n = 0;
+            lost = dbg_lost;
+            dbg_lost = 0;
+            flushing = 0;
+        }
+        sei(old);
+        if (!more) break;
+        kept++;
+        if (f) my_fprintf(f, "%s\n", line);
+    }
+    if (f)
+    {
+        my_fprintf(f, "%7d  log: the %d line%s above kept for %d ms while Canon saved a frame; card light on in %d of %d looks\n",
+                   get_ms_clock(), kept, kept == 1 ? "" : "s", waited, on, looks);
+        if (lost) my_fprintf(f, "%7d  log: %d line%s lost, no room to keep them\n", get_ms_clock(), lost, lost == 1 ? "" : "s");
+        FIO_CloseFile(f);
+    }
+}
+
+/* from the main loop: the lines kept, once Canon has finished with the card,
+ * or after 20 s whatever it says */
+static void dbg_flush_step()
+{
+    if (dbg_n && (!canon_saving() || get_ms_clock() - dbg_first_ms > 20000))
+        dbg_flush();
+}
+#else
+static int canon_saving() { return 0; }
+static int dbg_keep(const char *line) { (void) line; return 0; }
+static void dbg_flush() {}
+static void dbg_flush_step() {}
+#endif
 
 /* field-test trace in ML/FILMROLL.LOG; turn off in System once things work */
 static void dbg(const char *fmt, ...)
@@ -157,11 +311,10 @@ static void dbg(const char *fmt, ...)
     vsnprintf(buf + n, sizeof(buf) - n, fmt, ap);
     va_end(ap);
 
-    FILE *f = FIO_CreateFileOrAppend("ML/FILMROLL.LOG");
-    if (!f)
+    if (dbg_keep(buf))
         return;
-    my_fprintf(f, "%s\n", buf);
-    FIO_CloseFile(f);
+    dbg_flush();                        /* anything kept goes first */
+    dbg_write(buf);
 }
 
 /* The camera waiting for a picture, the screen the film OS opens from.
@@ -173,23 +326,33 @@ static void dbg(const char *fmt, ...)
 #else
 #define FOS_LV_ONLY 0
 #endif
-/* Movie mode as the film OS sees it. On the 50D the movie switch is a menu
- * setting (Live View function settings -> Movie display): once it is on,
- * is_movie_mode() is true for every LiveView frame, recording or not, so the
- * HUD never drew there (#211). Only a recording keeps the screen from the film
- * OS on the 50D. Canon's settings (expsim_step) still follow is_movie_mode(). */
+/* Movie mode as the film OS sees it (fos_gate.h). On the 50D the movie switch
+ * is a menu setting (Live View function settings -> Movie display): once it is
+ * on, is_movie_mode() is true for every LiveView frame, recording or not, so
+ * the HUD never drew there (#211); only a recording counts. On the 5D Mark III,
+ * 6D and 70D the stills/movie switch counts in LiveView only: a 5D Mark III
+ * said movie at start-up with the switch on stills and LiveView off, and the
+ * film OS never opened (#219). Canon's settings (expsim_step) still follow
+ * is_movie_mode(). */
+#if defined(CONFIG_50D)
+#define FOS_MOVIE_KIND FOS_MOVIE_MENU
+#elif defined(CONFIG_5D3) || defined(CONFIG_6D) || defined(CONFIG_70D)
+#define FOS_MOVIE_KIND FOS_MOVIE_SWITCH
+#else
+#define FOS_MOVIE_KIND FOS_MOVIE_MODE
+#endif
 static int film_movie_mode()
 {
 #ifdef CONFIG_50D
-    return RECORDING ? 1 : 0;
+    return fos_movie_blocks(FOS_MOVIE_KIND, lv, is_movie_mode(), RECORDING);
 #else
-    return is_movie_mode();
+    return fos_movie_blocks(FOS_MOVIE_KIND, lv, is_movie_mode(), 0);
 #endif
 }
 
 static int shooting_screen()
 {
-    return (lv || !FOS_LV_ONLY) && display_idle() && !film_movie_mode();
+    return fos_shooting_screen(FOS_LV_ONLY, lv, display_idle(), film_movie_mode());
 }
 
 /* Canon's screen is held while the HUD or the plate is up (hud_step), so
@@ -208,8 +371,11 @@ static int shooting_screen()
 #define FOS_TWO_DIALS 0
 #endif
 
-#define DBG_STATE(what) dbg("%s: ml=%d lv=%d idle=%d movie=%d/%d mode=%d gui=%d", what, \
-                            ml_started, lv, display_idle(), film_movie_mode(), is_movie_mode(), shooting_mode, CURRENT_GUI_MODE)
+/* movie=film OS/Magic Lantern; lvms: Canon's LiveView movie setting that Magic
+ * Lantern reads the stills/movie switch from (0 off, 2 movie) */
+#define DBG_STATE(what) dbg("%s: ml=%d lv=%d idle=%d movie=%d/%d lvms=%d mode=%d gui=%d", what, \
+                            ml_started, lv, display_idle(), film_movie_mode(), is_movie_mode(), lv_movie_select, \
+                            shooting_mode, CURRENT_GUI_MODE)
 
 /* ---------------------------------------------------------------- log file */
 
@@ -230,7 +396,12 @@ static void log_append(const char *text)
     FILE *f = FIO_CreateFileOrAppend(log_path);
     if (!f)
     {
+        film_notify_quiet(3000);
+#ifdef CONFIG_6D2
         zh_post(Z_LOG,0);
+#else
+        NotifyBox(3000, "filmroll: can't write %s", log_path);
+#endif
         return;
     }
     my_fprintf(f, "%s", text);
@@ -347,15 +518,31 @@ static void apply_film(int index)
     msleep(100);
 
     /* these change the current picture style, so it must be selected first */
+#ifdef CONFIG_6D2
     picstyle_set_current_contrast(f->contrast);
+#else
+    lens_set_contrast(f->contrast);
+#endif
     msleep(50);
+#ifdef CONFIG_6D2
     picstyle_set_current_sharpness(f->sharpness);
+#else
+    lens_set_sharpness(f->sharpness);
+#endif
     msleep(50);
     if (f->picstyle != PS_MONO)
     {
+#ifdef CONFIG_6D2
         picstyle_set_current_saturation(f->saturation);
+#else
+        lens_set_saturation(f->saturation);
+#endif
         msleep(50);
+#ifdef CONFIG_6D2
         picstyle_set_current_color_tone(f->color_tone);
+#else
+        lens_set_color_tone(f->color_tone);
+#endif
         msleep(50);
     }
 
@@ -388,6 +575,43 @@ static int expsim_get()
 #endif
 }
 
+/* ---- flash
+ * Canon's Flash firing, from its Flash control menu: whether a flash that is raised or on the hot
+ * shoe fires. Magic Lantern reads it (strobo_firing: 0 it fires, 1 it doesn't, 2 the camera decides,
+ * in its automatic modes) and sets it with set_flash_firing, as its own Flash / No flash and its
+ * Lua API do. It is asked for only when the Flash item is turned in Settings, never by itself, and
+ * Canon keeps it: M-Film has no copy. Whether a flash is raised or charged Magic Lantern doesn't
+ * know, so the viewfinder says nothing of it. Not tried on a camera yet (the EOS M has no flash of
+ * its own). No CONFIG_PROP_REQUEST_CHANGE (the 1300D): the item isn't shown. */
+static volatile int flash_due = -1;     /* what to ask for at the next chance: 1 fires, 0 doesn't, -1 nothing */
+
+static int flash_get()
+{
+#ifdef CONFIG_PROP_REQUEST_CHANGE
+    return flash_due >= 0 ? flash_due : strobo_firing != 1;
+#else
+    return -1;
+#endif
+}
+
+/* called from the main loop: between pictures, and not on a half-press, as the exposure simulation is */
+static void flash_step()
+{
+#ifdef CONFIG_PROP_REQUEST_CHANGE
+    int want = flash_due;
+    if (want < 0 || get_halfshutter_pressed() || !job_state_ready_to_take_pic()) return;
+    flash_due = -1;
+    if ((strobo_firing != 1) == want) return;
+    if (strobo_firing == 2)
+    {
+        dbg("flash: the camera decides in this mode, left as it is");
+        return;
+    }
+    dbg("flash: firing %s asked, Canon's was %d", want ? "on" : "off", strobo_firing);
+    set_flash_firing(want ? 0 : 1);
+#endif
+}
+
 /* called from the main loop */
 static void expsim_step()
 {
@@ -416,7 +640,11 @@ static void expsim_step()
     {
         tries++;
         set_expsim(want);
+#ifdef CONFIG_6D2
         dbg("expsim: %s, Canon's now %d (try %d)", want ? "on" : "off", get_expsim(), tries);
+#else
+        dbg("expsim: %s, Canon's now %d (try %d), meter %d", want ? "on" : "off", get_expsim(), tries, get_ae_value());
+#endif
         if (get_expsim() != want)
         {
             wait_until = get_ms_clock() + 1000;
@@ -446,7 +674,13 @@ static void film_capture_check()
     int review_off = image_review_time == 0;
     if (raw && review_off) return;
     dbg("capture: quality %x, review %d", pic_quality, image_review_time);
+    film_notify_quiet(6000);
+#ifdef CONFIG_6D2
     zh_post(raw ? Z_REVIEW : review_off ? Z_RAW : Z_BOTH,0);
+#else
+    NotifyBox(6000, "Film: in Canon's menu set %s%s%s", raw ? "" : "Image quality RAW",
+              !raw && !review_off ? " and " : "", review_off ? "" : "Image review Off");
+#endif
 }
 
 /* ---------------------------------------------------------------- aperture */
@@ -561,7 +795,12 @@ static void record_frame(int file_number)
     {
         dbg("frame %d: quality %x, no RAW", frames_shot, pic_quality);
         beep();
+        film_notify_quiet(5000);
+#ifdef CONFIG_6D2
         zh_post(Z_JPEG,frames_shot);
+#else
+        NotifyBox(5000, "Frame %d is a JPEG: the darkroom can't develop it. Set Image quality RAW", frames_shot);
+#endif
     }
 
     for (int i = MIN(nrecent, FOS_RECENT - 1); i > 0; i--)
@@ -804,7 +1043,9 @@ static int hold_again(const char *who)
         return 0;
     }
     canon_gui_disable_front_buffer();
-    if (times++ % 50 == 0) dbg("%s: Canon took its screen back, held again (seen %d time%s so far)", who, times, times == 1 ? "" : "s");
+    /* every time while a frame is being saved on the 50D, where those lines wait in memory (#240) */
+    if (times++ % 50 == 0 || (DBG_KEEP_WHILE_SAVING && canon_saving()))
+        dbg("%s: Canon took its screen back, held again (seen %d time%s so far)", who, times, times == 1 ? "" : "s");
     return 1;
 }
 
@@ -946,11 +1187,18 @@ static void ui_task(int open)
     if (stat_all.frames)
     {
         struct fos_stat *s = &stat_all;
-        int n = s->frames, total = s->draw_ms + s->present_ms + s->rest_ms;
-        dbg("film os: %d frames in %d ms = %d/s; per frame %d ms draw (%d canisters) + %d present + %d rest, worst %d, open %d ms, quality %d",
-            n, total, total ? n * 1000 / total : 0, s->draw_ms / n, s->cans_ms / n, s->present_ms / n, s->rest_ms / n,
-            s->worst_ms, s->open_ms, fos_can_quality);
+        /* the labels painted in the frames are their time too: a frame that read the card for one
+         * is the one that stutters, so it is in the total, the rate and the worst. coarse: the
+         * frames whose canisters were drawn coarse (the line fits dbg's 192 with five-figure counts) */
+        int n = s->frames, total = s->draw_ms + s->paint_ms + s->present_ms + s->rest_ms;
+        dbg("film os: %d frames in %d ms = %d/s; per frame %d ms draw (%d canisters) + %d label paint + %d present + %d rest, worst %d, open %d ms, quality %d, %d coarse",
+            n, total, total ? n * 1000 / total : 0, s->draw_ms / n, s->cans_ms / n, s->paint_ms / n, s->present_ms / n,
+            s->rest_ms / n, s->worst_ms, s->open_ms, fos_can_quality, s->coarse);
     }
+    /* every label painted, the ones painted while the shelf rested too: what one costs on this camera */
+    if (stat_all.labels)
+        dbg("film os: %d labels painted in %d ms (%d ms of it in the frames)",
+            stat_all.labels, stat_all.labels_ms, stat_all.paint_ms);
 
     if (ui_after & AFTER_APPLY)
     {
@@ -976,7 +1224,11 @@ static void open_ui(int screen)
         return;
     if (!fos_fonts_ready())
     {
+#ifdef CONFIG_6D2
         zh_post(Z_FONT,0);
+#else
+        NotifyBox(5000, "Film OS: ML/DATA/" FOS_FONT_FILE " is missing");
+#endif
         return;
     }
     ui_running = 1;
@@ -994,6 +1246,21 @@ int fos_port_ms()
 
 static void ui_overdrawn_check(int at_once);
 
+/* A frame that is late already is not held back by a rest every time. The film OS asks for the least
+ * there is then (1 ms), and the least msleep has is one of the camera's 10 ms ticks: on a moving shelf
+ * that was 11 ms of every 74 (an EOS M's log: 48 drawing, 12 on the screen, 11 resting, 13 frames a
+ * second). The tasks below ours wait for us to rest, so they still get their tick every REST_EVERY
+ * ms; the ones above take the processor when they want it, rest or no rest. While a roll develops
+ * every rest is kept: that goes on for minutes, and nothing is on the screen to stutter. */
+#define REST_EVERY 200
+static int rest_due(int ms, int now)
+{
+    static int rested_at = 0;
+    if (ms <= 1 && !dev_busy && now - rested_at < REST_EVERY) return 0;
+    rested_at = now;
+    return 1;
+}
+
 void fos_port_sleep(int ms)
 {
 #ifdef CONFIG_6D2
@@ -1005,7 +1272,7 @@ void fos_port_sleep(int ms)
         else if (film_palette_dirty) film_publish_palette();
     }
 #endif
-    msleep(ms);
+    if (rest_due(ms, get_ms_clock())) msleep(ms);
     int now = get_ms_clock();
 
     /* the Canon dialog under us times out unless poked (CONFIG_MENU_TIMEOUT_FIX) */
@@ -1088,9 +1355,19 @@ static uint16_t shown_sum[FOS_H];        /* 16 bits a row: 1 KB less at boot, an
 
 static uint16_t row_sum(const uint8_t *row)
 {
-    const uint32_t *w = (const uint32_t *) row;
+    const uint32_t *w = (const uint32_t *) row, *end = w + FOS_W / 4;
     uint32_t a = 0, b = 0;
-    for (int x = 0; x < FOS_W / 4; x += 2) { a += w[x]; b += a; }   /* every other 4 pixels */
+    /* every other 4 pixels, four of them a turn: the same sum as one a turn, and a third fewer
+     * instructions (the loop's own count and branch were as much as its work), on every row put on
+     * the screen and on half the rows every 50 ms */
+    for (; w + 8 <= end; w += 8)
+    {
+        a += w[0]; b += a;
+        a += w[2]; b += a;
+        a += w[4]; b += a;
+        a += w[6]; b += a;
+    }
+    for (; w < end; w += 2) { a += w[0]; b += a; }
     uint32_t h = a ^ (b << 1);
     return (uint16_t) (h ^ (h >> 16));
 }
@@ -1106,7 +1383,7 @@ static int vram_moved(const uint8_t *vram)
 {
     static int times = 0;
     if (vram == vram_shown) return 0;
-    if (vram_shown && times++ % 50 == 0)
+    if (vram_shown && (times++ % 50 == 0 || (DBG_KEEP_WHILE_SAVING && canon_saving())))
         dbg("screen: Canon put its other buffer on the screen, %x -> %x (seen %d time%s so far)",
             (uint32_t) (uintptr_t) vram_shown, (uint32_t) (uintptr_t) vram, times, times == 1 ? "" : "s");
     vram_shown = vram;
@@ -1149,7 +1426,7 @@ static int overdrawn(struct overdraw_check *o, const uint8_t *vram, uint8_t *sta
         dbg("%s: drawn over for 2 s on end (rows %d-%d), not checking for %d s", o->what, *y0, *y1, o->rest / 1000);
         return 0;
     }
-    if (o->times++ % 50 == 0)
+    if (o->times++ % 50 == 0 || (DBG_KEEP_WHILE_SAVING && canon_saving()))
         dbg("%s: Canon drew over rows %d-%d (%d of them), put back; seen %d time%s so far, logged every 50th",
             o->what, *y0, *y1, n, o->times, o->times == 1 ? "" : "s");
     return n;
@@ -1455,6 +1732,13 @@ const char *fos_port_card()
     return root;
 }
 
+/* how long the card takes, so a log tells the card's part of a develop from the CPU's: the reads, the
+ * seeks and the writes since the last line, said when a file closes once the reads have come to a
+ * megabyte (a RAW file) or the writes to a quarter of one (a print's JPEG).  The read's time is in
+ * two parts, the card's own and the copy out of the buffer Canon's DMA fills. */
+static int read_bytes, read_calls, seek_calls, write_bytes, write_calls;
+static uint64_t read_us, copy_us, seek_us, write_us;
+
 void *fos_port_open(const char *path, int write)
 {
     /* the path names its card; fos_lab looks on the other one itself */
@@ -1466,7 +1750,11 @@ void *fos_port_open(const char *path, int write)
  * an uncached buffer. Taken at start (card_buffer), while there is memory
  * for it: on a 5D Mark II, asked for only when the darkroom first read a
  * roll's log, it wasn't there, and every read came back empty (#10). */
+#ifdef FEATURE_FILMOS_CORE
+#define BOUNCE (256 * 1024)     /* a RAW chunk (192 KB, fos_dev.c) in one read; a quarter of it if there is no room */
+#else
 #define BOUNCE (64 * 1024)
+#endif
 static uint8_t *bounce = 0;
 static int bounce_size = 0;
 
@@ -1481,18 +1769,38 @@ static int card_buffer()
     return bounce != 0;
 }
 
+static int card_read(void *f, void *buf, int size);
+
 int fos_port_read(void *f, void *buf, int size)
 {
+    int got = card_read(f, buf, size);
+    if (got > 0) read_bytes += got;
+    read_calls++;
+    return got;
+}
+
+static int card_read(void *f, void *buf, int size)
+{
     if (buf != CACHEABLE(buf))
-        return FIO_ReadFile(f, buf, size);
+    {
+        uint64_t t0 = get_us_clock();
+        int got = FIO_ReadFile(f, buf, size);
+        read_us += get_us_clock() - t0;
+        return got;
+    }
     if (!card_buffer()) return -1;
     int done = 0;
     while (done < size)
     {
         int n = MIN(size - done, bounce_size);
+        uint64_t t0 = get_us_clock();
         int got = FIO_ReadFile(f, UNCACHEABLE(bounce), n);
+        uint64_t t1 = get_us_clock();
+        read_us += t1 - t0;
         if (got <= 0) break;
-        memcpy((uint8_t *) buf + done, UNCACHEABLE(bounce), got);
+        /* in words whatever buf's alignment: memcpy would read the uncached buffer a byte at a time */
+        fos_wcopy((uint8_t *) buf + done, UNCACHEABLE(bounce), got);
+        copy_us += get_us_clock() - t1;
         done += got;
         if (got < n) break;
     }
@@ -1501,18 +1809,213 @@ int fos_port_read(void *f, void *buf, int size)
 
 int fos_port_write(void *f, const void *buf, int size)
 {
-    return FIO_WriteFile(f, buf, size);
+    uint64_t t0 = get_us_clock();
+    int put = FIO_WriteFile(f, buf, size);
+    write_us += get_us_clock() - t0;
+    if (put > 0) write_bytes += put;
+    write_calls++;
+    return put;
 }
 
 int fos_port_seek(void *f, int offset)
 {
-    return FIO_SeekSkipFile(f, offset, SEEK_SET) == offset ? 0 : -1;
+    uint64_t t0 = get_us_clock();
+    int at = FIO_SeekSkipFile(f, offset, SEEK_SET);
+    seek_us += get_us_clock() - t0;
+    seek_calls++;
+    return at == offset ? 0 : -1;
 }
 
 void fos_port_close(void *f)
 {
     if (f) FIO_CloseFile(f);
+    if (read_bytes >= 1024 * 1024)
+    {
+        int ms = (int) (read_us / 1000), all = (int) ((read_us + copy_us + seek_us) / 1000);
+        dbg("card: %d KB read in %d ms: card %d ms in %d reads (%d KB/s), copy %d ms, %d seeks %d ms",
+            read_bytes / 1024, all, ms, read_calls, ms > 0 ? (int) ((int64_t) read_bytes / ms * 1000 / 1024) : 0,
+            (int) (copy_us / 1000), seek_calls, (int) (seek_us / 1000));
+        read_bytes = read_calls = seek_calls = 0;
+        read_us = copy_us = seek_us = 0;
+    }
+    if (write_bytes >= 256 * 1024)
+    {
+        int ms = (int) (write_us / 1000);
+        dbg("card: %d KB written in %d ms, %d writes (%d KB/s)", write_bytes / 1024, ms, write_calls,
+            ms > 0 ? (int) ((int64_t) write_bytes / ms * 1000 / 1024) : 0);
+        write_bytes = write_calls = 0;
+        write_us = 0;
+    }
 }
+
+/* FOS_TRY_LJDEC: off in every build.  The first camera test of this (EOS M 2.0.2, 2026-12-19) stopped
+ * the darkroom at the first frame: the log ends at the frame's "dev: ... raw" line with none of the
+ * lines below, the film OS no longer answered its keys, and the camera had to be switched off.  So one
+ * of the steps before the first line never came back; each now says so before it starts, for a build
+ * made on purpose to find which.  No build registers it until that is known and put right. */
+#if defined(FEATURE_FILMOS_CORE) && defined(FOS_TRY_LJDEC)
+/* Canon's own lossless JPEG decoder, a test of M-Film Core on the EOS M 2.0.2: the engine that wrote
+ * the CR2 can read it back, which ML's mlv_play and pic_view already do for lossless MLV and DNG
+ * frames (modules/silent/lossless.c, the addresses there).  The darkroom asks for it on the first two
+ * frames it develops after the camera starts, at 14 and then 16 bits, and compares what it wrote with
+ * its own decode as that goes along; the print is still made from its own decode.  Nothing here waits
+ * forever: a decode that has not finished in 10 s is left alone, its memory with it, and not asked for
+ * again until the camera restarts. */
+#include <exmem.h>
+#include <raw.h>
+
+struct ljdec_args
+{
+    void *address;
+    int depth_type;
+    int is_not_16bpp;
+    int x_2;
+    int x_1;
+    int x_mul;
+    int y_2;
+    int ysize_raw;
+    int y_mul;
+};
+
+static void (*ljdec_setup)(struct ljdec_args *args, void (*read_cbr)(int *), void (*done_cbr)(int *), int *ctx, int *a5);
+static void (*ljdec_start)(struct memSuite *src);
+static void (*ljdec_cleanup)(void);
+static struct semaphore *ljdec_sem;
+static int ljdec_off;                       /* no decoder, or one that did not finish */
+static struct memSuite *ljdec_dst;
+static const uint8_t *ljdec_out;
+static int ljdec_bpp;
+
+static void ljdec_done(int *ctx) { (void) ctx; give_semaphore(ljdec_sem); }
+static void ljdec_read(int *ctx) { (void) ctx; }
+
+/* a suite of one block of size bytes: shoot memory, or one of the RAW buffers if that is too broken up */
+static struct memSuite *ljdec_block(int size, int *srm)
+{
+    *srm = 0;
+    struct memSuite *m = shoot_malloc_suite_contig(size);
+    if (m) return m;
+    m = srm_malloc_suite(1);
+    if (m && (int) GetSizeOfMemoryChunk(GetFirstChunkFromSuite(m)) >= size) { *srm = 1; return m; }
+    if (m) srm_free_suite(m);
+    return 0;
+}
+
+static int ljdec_dst_srm;
+
+static int ljdec_decode(const char *path, int off, int len, int w, int h, int bpp, int *read_ms_out, int *dec_ms)
+{
+    if (ljdec_off || ljdec_dst || len <= 0 || w <= 0 || h <= 0 || (w & 7)) return -1;
+    if (!ljdec_setup)
+    {
+        if (!is_camera("EOSM", "2.0.2")) { ljdec_off = 1; return -1; }
+        ljdec_setup   = (void *) 0xFF42DBD0;
+        ljdec_start   = (void *) 0xFF42DC98;
+        ljdec_cleanup = (void *) 0xFF42DDFC;
+        ljdec_sem = create_named_semaphore("fos_ljdec", SEM_CREATE_LOCKED);
+        if (!ljdec_sem) { ljdec_off = 1; return -1; }
+    }
+    int out_size = bpp == 16 ? w * h * 2 : w * h * 14 / 8;
+    int src_srm = 0;
+    int t0 = get_ms_clock();
+    dbg("ljpeg: asking for a %d KB block for the RAW strip", len / 1024);
+    struct memSuite *src = ljdec_block(len, &src_srm);
+    if (!src) { dbg("ljpeg: no %d KB block for the RAW strip", len / 1024); return -1; }
+    dbg("ljpeg: got it (%s); asking for a %d KB block for the decoded frame", src_srm ? "a RAW buffer" : "shoot memory", out_size / 1024);
+    struct memSuite *dst = ljdec_block(out_size, &ljdec_dst_srm);
+    if (!dst)
+    {
+        dbg("ljpeg: no %d KB block for the decoded frame", out_size / 1024);
+        if (src_srm) srm_free_suite(src); else shoot_free_suite(src);
+        return -1;
+    }
+    void *in = GetMemoryAddressOfMemoryChunk(GetFirstChunkFromSuite(src));
+    void *out = GetMemoryAddressOfMemoryChunk(GetFirstChunkFromSuite(dst));
+    int got = -1;
+    dbg("ljpeg: got it (%s); reading the strip to %x, the frame goes to %x", ljdec_dst_srm ? "a RAW buffer" : "shoot memory", in, out);
+    FILE *f = FIO_OpenFile(path, O_RDONLY | O_SYNC);
+    if (f)
+    {
+        if (FIO_SeekSkipFile(f, off, SEEK_SET) == off) got = FIO_ReadFile(f, in, len);
+        FIO_CloseFile(f);
+    }
+    int t1 = get_ms_clock();
+    if (got != len)
+    {
+        dbg("ljpeg: read %d of %d bytes", got, len);
+        if (src_srm) srm_free_suite(src); else shoot_free_suite(src);
+        if (ljdec_dst_srm) srm_free_suite(dst); else shoot_free_suite(dst);
+        return -1;
+    }
+    struct ljdec_args a;
+    memset(&a, 0, sizeof(a));
+    a.address = out;
+    a.depth_type = 4;
+    a.is_not_16bpp = bpp == 16 ? 0 : 1;
+    a.x_1 = w;
+    a.ysize_raw = h;
+    int ctx = 0;
+    dbg("ljpeg: read; setting Canon's decoder up");
+    ljdec_setup(&a, ljdec_read, ljdec_done, &ctx, &ctx);
+    dbg("ljpeg: set up; starting it");
+    ljdec_start(src);
+    dbg("ljpeg: started; waiting for it");
+    if (take_semaphore(ljdec_sem, 10000) != 0)
+    {
+        /* still running, or never started: its memory may still be written, so it is not given back */
+        ljdec_off = 1;
+        dbg("ljpeg: Canon's decoder did not finish in 10 s (%d bits); not asked again", bpp);
+        return -1;
+    }
+    ljdec_cleanup();
+    if (src_srm) srm_free_suite(src); else shoot_free_suite(src);
+    int t2 = get_ms_clock();
+    dbg("ljpeg: %d KB strip read in %d ms, Canon's decoder %d ms, %d x %d at %d bits", len / 1024, t1 - t0, t2 - t1, w, h, bpp);
+    ljdec_dst = dst;
+    ljdec_out = out;
+    ljdec_bpp = bpp;
+    *read_ms_out = t1 - t0;
+    *dec_ms = t2 - t1;
+    return 0;
+}
+
+/* sample i of what the decoder wrote, in memory order: 16 bits, or Canon's 14 packed 8 to 14 bytes */
+static int ljdec_px(int i)
+{
+    if (!ljdec_out || i < 0) return -1;
+    if (ljdec_bpp == 16) return ((const uint16_t *) ljdec_out)[i];
+    const struct raw_pixblock *p = (const struct raw_pixblock *) (ljdec_out + (i >> 3) * 14);
+    switch (i & 7)
+    {
+        case 0: return p->a;
+        case 1: return p->b_lo | (p->b_hi << 12);
+        case 2: return p->c_lo | (p->c_hi << 10);
+        case 3: return p->d_lo | (p->d_hi << 8);
+        case 4: return p->e_lo | (p->e_hi << 6);
+        case 5: return p->f_lo | (p->f_hi << 4);
+        case 6: return p->g_lo | (p->g_hi << 2);
+        default: return p->h;
+    }
+}
+
+static void ljdec_release(void)
+{
+    if (ljdec_dst)
+    {
+        if (ljdec_dst_srm) srm_free_suite(ljdec_dst); else shoot_free_suite(ljdec_dst);
+    }
+    ljdec_dst = 0;
+    ljdec_out = 0;
+}
+
+static const struct fos_hwdec ljdec = { ljdec_decode, ljdec_px, ljdec_release };
+#endif
+
+/* A DCIM folder holds up to 9999 frames; a folder whose entries go round in
+ * a circle (a card damaged by a power cut) would keep the film OS listing it
+ * for ever, so it stops well past that (#266) */
+#define LIST_MAX 20000
+static int listed_size;
 
 int fos_port_list(const char *dir, int (*fn)(void *ctx, const char *name, int is_dir), void *ctx)
 {
@@ -1522,16 +2025,34 @@ int fos_port_list(const char *dir, int (*fn)(void *ctx, const char *name, int is
     struct fio_file file;
     struct fio_dirent *d = FIO_FindFirstEx(path, &file);
     if (IS_ERROR(d)) return -1;
-    int n = 0;
+    int n = 0, seen = 0;
     do
     {
+        if (++seen > LIST_MAX)
+        {
+            dbg("list: %s has more than %d entries, stopped there", dir, LIST_MAX);
+            break;
+        }
         if (file.name[0] == '.') continue;
         n++;
+        listed_size = (file.mode & ATTR_DIRECTORY) ? 0 : (int) file.size;
         if (!fn(ctx, file.name, (file.mode & ATTR_DIRECTORY) != 0)) break;
     }
     while (FIO_FindNextEx(d, &file) == 0);
     FIO_FindClose(d);
     return n;
+}
+
+int fos_port_listed_size()
+{
+    return listed_size;
+}
+
+int fos_port_size(const char *path)
+{
+    uint32_t size = 0;
+    if (!path || !*path || FIO_GetFileSize(path, &size) != 0) return -1;
+    return (int) size;
 }
 
 int fos_port_mkdir(const char *path)
@@ -1600,6 +2121,19 @@ void *fos_port_alloc(int size)
 }
 
 void fos_port_free(void *p)
+{
+    if (p) free(p);
+}
+
+/* memory that stays, for the chosen language's file: cached, as the fonts' is */
+void *fos_port_keep(int size)
+{
+    void *p = malloc(size);
+    if (!p) dbg("keep: %d bytes failed", size);
+    return p;
+}
+
+void fos_port_unkeep(void *p)
 {
     if (p) free(p);
 }
@@ -1713,8 +2247,39 @@ static int *setting_var(int s)
         case FS_FAV2:       return &fav_fifth;
         case FS_FADE:       return &page_fade;
         case FS_CANON_OFF:  return &canon_hidden;
+        case FS_LANG:       return &lang_set;
     }
     return 0;
+}
+
+/* The language of Canon's own menu, for Settings > Language: Auto. Canon keeps it in a property that
+ * Magic Lantern names and nothing in it reads; which number is which language is not known yet, so
+ * this only writes the number in the log (the handler is heard only in a build whose film OS is in
+ * autoexec.bin), and Auto is English until the numbers are. */
+#ifdef FEATURE_FILMOS_CORE
+static int canon_lang = -1;
+PROP_HANDLER(PROP_LANGUAGE)
+{
+    canon_lang = buf[0];
+}
+#else
+#define canon_lang (-1)
+#endif
+
+static int cam_lang()
+{
+    static int said = -2;
+    if (canon_lang != said)
+    {
+        said = canon_lang;
+        dbg("language: Canon's menu language is %d", canon_lang);
+    }
+#ifdef CONFIG_6D2
+    /* R4.4 实验卡默认简体中文，手动选择的语言仍优先。 */
+    return FOS_LANG_ZHCN;
+#else
+    return -1;
+#endif
 }
 
 int fos_port_get(int s)
@@ -1723,6 +2288,9 @@ int fos_port_get(int s)
     if (s == FS_FSTOP) return current_fstop();
     if (s == FS_SCR_FLIP && !CAN_FLIP) return -1;
     if (s == FS_EXPSIM) return expsim_get();
+    if (s == FS_FLASH) return flash_get();
+    if (s == FS_CAM_LANG) return cam_lang();
+    if (s == FS_CAF) return is_continuous_af() ? 1 : 0;
 #ifndef CONFIG_PROP_REQUEST_CHANGE
     if (s == FS_ISO_LOCK) return -1;                    /* the 1300D: Magic Lantern can't set the ISO */
 #endif
@@ -1740,6 +2308,7 @@ void fos_port_set(int s, int value)
     hud_dirty = 1;
     if (s == FS_SCR_FLIP) flip_step(1);
     if (s == FS_EXPSIM) expsim_due = 1;
+    if (s == FS_FLASH) flash_due = value ? 1 : 0;
     /* screen colour: the whole film OS changes at once */
     if (s == FS_SCR_STD || s == FS_SCR_SAT || s == FS_SCR_WARM || s == FS_SCR_BRIGHT)
     {
@@ -1896,6 +2465,10 @@ void fos_port_stat(const struct fos_stat *s)
     stat_all.present_ms += s->present_ms;
     stat_all.rest_ms += s->rest_ms;
     stat_all.cans_ms += s->cans_ms;
+    stat_all.paint_ms += s->paint_ms;
+    stat_all.labels += s->labels;
+    stat_all.labels_ms += s->labels_ms;
+    stat_all.coarse += s->coarse;
     if (s->worst_ms > stat_all.worst_ms) stat_all.worst_ms = s->worst_ms;
     if (s->open_ms) stat_all.open_ms = s->open_ms;
 }
@@ -2115,7 +2688,12 @@ static int plate_overdrawn()
     /* not up, or about to be drawn or put back anyway: the main loop's check
      * between hud_steps calls hud_step, whose own check would otherwise find
      * the same rows again, count them twice and read the screen twice */
-    if (!plate_on_screen || hud_dirty || hud_stale) return 0;
+    if (!plate_on_screen || !hud_showing || hud_dirty || hud_stale) return 0;
+    /* one of our own messages up over it (film_notify): left to be read,
+     * rather than painted over and drawn again in turn (#253); its rows are
+     * put back once it has gone */
+    if (notify_until && get_ms_clock() - notify_until < 0) return 0;
+    notify_until = 0;
     uint8_t *vram = bmp_vram();
     int y0, y1;
     if (!vram || !overdrawn(&check, vram, stale, &y0, &y1)) return 0;
@@ -2133,7 +2711,7 @@ static void hud_draw(int lit, int blink, int plate, int all, int only_stale)
     h.blink = blink;
     h.fstop = current_fstop();
     h.widest = lens_is_manual() ? lens_widest : 0;
-#ifdef AE_VALUE
+#if !defined(CONFIG_6D2) || defined(AE_VALUE)
     if (lit)
     {
         int ev8 = get_ae_value();               /* meter reading, 1/8 EV, + = too bright */
@@ -2222,7 +2800,35 @@ static void hud_step()
      * screen back then (and taking it again) flashed Canon's screen, and its
      * picture of the frame, over ours (#17). The film OS's pages take the
      * screen at once, and so does anything that isn't a blink. */
-    static int canon_held = 0, gone_since = 0;
+    static int canon_held = 0, gone_since = 0, was_dark = 0;
+    /* The display off by itself, with no Canon screen asked for: the eye
+     * sensor below the viewfinder (the 700D's turns it off as the camera comes
+     * up to the eye), or Canon's own power saving. The plate only went
+     * because the display did, and comes back with it. Giving Canon its
+     * screen back meanwhile, and wiping the plate, left Canon's settings
+     * screen there when the display came on again, until ours was drawn
+     * over it: the screen flashed between the two (#253). So the hold and
+     * the plate are kept while it is off. A button still gives Canon its
+     * screen at once, as does the film OS. */
+    /* LiveView just turned on from the plate (its button): Canon's LiveView
+     * screen wasn't asked for either. Ours comes back on it once LiveView has
+     * settled, a second or so later; giving Canon its screen back meanwhile
+     * showed Canon's overlays over the live picture until ours wiped them, and
+     * the plate stayed over it until then where Canon didn't draw (#253). So
+     * the hold is kept for that long, and the plate wiped off the picture. A
+     * button pressed once LiveView is on, or a Canon screen, still gets
+     * Canon's screen back. */
+    static int lv_seen = 0, lv_on_at = 0;
+#if !FOS_LV_ONLY
+    int dark = canon_held && !lv && !DISPLAY_IS_ON && CURRENT_GUI_MODE == 0 && !ui_running;
+    if (lv && !lv_seen) { int t = get_ms_clock(); lv_on_at = t ? t : 1; }
+    lv_seen = lv;
+    int lv_starting = canon_held && lv && lv_on_at && get_ms_clock() - lv_on_at < 3000 &&
+                      CURRENT_GUI_MODE == 0 && !ui_running;
+#else
+    int dark = 0, lv_starting = 0;
+    (void) lv_seen; (void) lv_on_at;
+#endif
     if (canon_handover && !ui_running)      /* once the film OS has gone, or the hold would be dropped below */
     {
         canon_handover = 0;
@@ -2232,6 +2838,7 @@ static void hud_step()
     if (visible && HUD_HOLDS)
     {
         gone_since = 0;
+        was_dark = 0;
         if (!canon_held)
         {
             canon_gui_disable_front_buffer();
@@ -2259,9 +2866,20 @@ static void hud_step()
         if (!gone_since)
         {
             gone_since = now ? now : 1;
-            if (!visible) dbg("hud: ours gone, Canon's screen still held (lv %d idle %d on %d gui %d job %d half %d)",
-                lv, display_idle(), DISPLAY_IS_ON, CURRENT_GUI_MODE, lens_info.job_state, get_halfshutter_pressed());
+            /* how long since the last frame and the last button: the screen
+             * going off by itself a few seconds after a shot on the 50D (#240) */
+            if (!visible) dbg("hud: ours gone, Canon's screen still held (lv %d idle %d on %d gui %d job %d half %d; shot %d ms ago, button %d ms ago)",
+                lv, display_idle(), DISPLAY_IS_ON, CURRENT_GUI_MODE, lens_info.job_state, get_halfshutter_pressed(),
+                now - last_shot_ms, last_key_ms ? now - last_key_ms : -1);
         }
+        /* on again without ours (a Canon screen came up with it): the
+         * usual wait from here, as if ours had only just gone */
+        if (was_dark && !dark)
+        {
+            gone_since = now ? now : 1;
+            dbg("hud: display on again, ours not back yet (idle %d gui %d)", display_idle(), CURRENT_GUI_MODE);
+        }
+        was_dark = dark;
         /* and while a frame is being taken and saved (job_state), or just was:
          * the screen comes back to ours by itself, so Canon's needn't show for
          * the second or so in between (#17) */
@@ -2270,29 +2888,36 @@ static void hud_step()
         /* a button (Q, MENU, INFO, the dial...) pressed as ours went, or since: that's
          * Canon's screen being asked for, not a blink, so it gets it at once */
         int asked = last_key_ms && last_key_ms - gone_since > -200;
+        /* the button that turned LiveView on isn't one: only one pressed after */
+        if (lv_starting && asked && last_key_ms - lv_on_at < 300) asked = 0;
+        int ours_coming = dark || lv_starting;
         /* however long that takes: a slow card kept the 6D saving for more than
          * the 4 s this waited at most, and Canon's screen showed until it was
          * done (#17). 20 s at most, should the camera never say it has finished. */
         int longest = saving ? 20000 : 4000;
         int unasked = visible && !HUD_HOLDS;        /* the EOS M's setting turned off */
-        if (ui_running || asked || unasked || (now - gone_since > 700 && !shooting) || now - gone_since > longest)
+        if (ui_running || asked || unasked ||
+            (!ours_coming && ((now - gone_since > 700 && !shooting) || now - gone_since > longest)))
         {
             dbg("hud: Canon's screen given back after %d ms%s", now - gone_since,
                 ui_running ? " (to the film OS)" : asked ? " (a button)" : unasked ? " (not hidden any more)" :
                 now - gone_since > longest ? " (waited long enough)" : "");
             canon_held = 0;
             gone_since = 0;
+            was_dark = dark = 0;            /* the plate below is wiped now */
             if (!ui_running) { vram_shown = 0; canon_gui_enable_front_buffer(1); }
             if (unasked) hud_dirty = 1;
         }
     }
 
-    /* the plate off (LiveView on, or a Canon menu over it): hand the screen back */
-    if (plate_drawn && !plate)
+    /* the plate off (LiveView on, or a Canon menu over it): hand the screen
+     * back; not while the display is only off, and the plate kept for it */
+    if (plate_drawn && !plate && !dark)
     {
 #if !FOS_LV_ONLY
         uint8_t *vram = bmp_vram();
-        if (vram && display_idle() && !ui_running)
+        /* and off the live picture while LiveView starts with the screen still ours */
+        if (vram && (display_idle() || (canon_held && lv)) && !ui_running)
         {
             fos_hud_plate_clear(vram, BMPPITCH, &hud_pal);
             film_hud_removed();
@@ -2345,7 +2970,7 @@ static void hud_step()
     if (plate) lit = 1;
 #endif
     int blink = (now / 400) % 2;
-#ifdef AE_VALUE
+#if !defined(CONFIG_6D2) || defined(AE_VALUE)
     int ev8 = lit ? get_ae_value() : 0;
 #else
     /* 仅用于重绘签名，未提供测光读数时不画指针。 */
@@ -2520,6 +3145,11 @@ int handle_filmroll_keys(struct event *event)
     if (ui_running && event->type == 0 && event->param >= 0x69 && event->param <= 0x74 &&
         film_touch(event->param, event->arg, get_ms_clock())) return 0;
 #endif
+#ifdef FEATURE_FILMOS_RETRACT
+    /* test builds only (retract.c): the power-off request is held there while the lens is pulled in */
+    extern int retract_event(struct event *event);
+    retract_event(event);
+#endif
     int key = module_translate_key(event->param, MODULE_KEY_PORTABLE);
     if (key && key != MODULE_KEY_PRESS_HALFSHUTTER && key != MODULE_KEY_UNPRESS_HALFSHUTTER &&
         key != MODULE_KEY_PRESS_FULLSHUTTER && key != MODULE_KEY_UNPRESS_FULLSHUTTER)
@@ -2632,6 +3262,9 @@ static void load_films()
         }
     }
     fio_free(raw);
+#if defined(FEATURE_FILMOS_CORE) && defined(FOS_TRY_LJDEC)
+    fos_dev_hwdec(&ljdec);              /* Canon's decoder, tried on the first two frames developed */
+#endif
     dbg("films: %d (%d bytes, %s)", fos_nfilms, size, blob ? "loaded" : "not usable");
 }
 
@@ -2676,14 +3309,33 @@ static void iso_lock_step()
     if (now - wait_until < 0 || film_movie_mode() || get_halfshutter_pressed() || !job_state_ready_to_take_pic()) return;
     if (logged++ < 20) dbg("iso lock: raw ISO %d, back to the film's %d (raw %d)", lens_info.raw_iso, f->iso, want);
     lens_set_rawiso(want);
+#ifdef CONFIG_6D2
     zh_post(Z_ISO,f->box_iso);
+#else
+    NotifyBox(2000, "ISO locked to the film: %d", f->box_iso);
+#endif
     wait_until = now + 1000;
 #endif
+}
+
+/* Canon's AF method (FlexiZone - Single, - Multi, Face+Tracking on the EOS M), as it stands and
+ * whenever it changes, in the log. Magic Lantern follows it (lv_af_system, propvalues.c) and nothing
+ * in it sets it; which number is which on a given camera is not written down anywhere. A Focus area
+ * item in Settings would have to ask Canon for one of them, and must only ever ask for a number
+ * this log has shown that camera to give. Only read here. */
+static void af_method_log()
+{
+    static int was = -1000;
+    int now = lv_af_system;
+    if (now == was) return;
+    was = now;
+    dbg("af: Canon's AF method is %d", now);
 }
 
 /* Everything runs from one task that waits for ML to finish booting, so
  * nothing touches Canon's GUI state before it exists: start screen first,
  * then frame logging and the HUD. */
+#ifdef CONFIG_6D2
 static void zh_message(char *text, int capacity, unsigned kind, int arg)
 {
     switch (kind) {
@@ -2741,6 +3393,7 @@ static void zh_tick(void)
     shown = 1;
 }
 
+#endif
 static void filmroll_task()
 {
     while (!ml_started)
@@ -2748,6 +3401,7 @@ static void filmroll_task()
     dbg("main: started");
 
     load_fonts();
+    fos_ui_lang();
     load_films();
     dbg("read: %s", card_buffer() ? "card buffer ready" : "no card buffer: the darkroom can't read the card");
     screen_dim_recover();
@@ -2758,7 +3412,9 @@ static void filmroll_task()
     TASK_LOOP
     {
         poll_frames();
+#ifdef CONFIG_6D2
         zh_tick();
+#endif
 
         /* the roll has just been finished: once the camera is quiet, ask
          * whether to develop it now or load a new one first */
@@ -2781,7 +3437,9 @@ static void filmroll_task()
             hud_step();                     /* every 100 ms */
             flip_step(0);
             expsim_step();
+            flash_step();
             iso_lock_step();
+            af_method_log();
         }
 #if !FOS_LV_ONLY
         else if (
@@ -2791,6 +3449,7 @@ static void filmroll_task()
             plate_overdrawn())
             hud_step();                     /* Canon drew over the plate: at once */
 #endif
+        dbg_flush_step();                   /* the lines kept while Canon saved a frame (the 50D, #240) */
 
         int now = get_ms_clock();
         if (now - last_alive > 60000)

@@ -17,7 +17,7 @@
 | ![](../ml-dev/filmos/preview/viewfinder.png) | ![](../ml-dev/filmos/preview/lens.png) |
 | **Settings** หน้าเดียว: Viewfinder, Exposure simulation, Print size, Date stamp, Film mode, Film ISO แล้วต่อไปที่ Manual lens, Advanced, Canon menu, About (เวอร์ชันและผู้สร้าง: M·FILM BY HNGSERIES) และ Support M·FILM ภาพตัวอย่างด้านขวาเปลี่ยนตามแถวที่เลือกและค่าที่ตั้ง (กด INFO ที่ Home เพื่อมาหน้านี้ทันที) | **Manual lens** ม่านรูรับแสงขยับตามค่า f ของเลนส์แมนนวล |
 | ![](../ml-dev/filmos/preview/roll.png) | ![](../ml-dev/filmos/preview/hud.png) |
-| **ม้วนฟิล์ม** หน้าปัดนับรูปแบบกล้องฟิล์ม หมุนจาก S ไปเลขรูปปัจจุบัน และกรอฟิล์มกลับได้ | **HUD ตอนถ่าย: Classic** แบบช่องมอง SLR: สเกลรูรับแสงกับเข็มวัดแสง และไฟ LED แดงแบบ 7 ส่วน |
+| **ม้วนฟิล์ม** หน้าปัดนับรูปแบบกล้องฟิล์ม หมุนจาก S ไปเลขรูปปัจจุบัน และกรอฟิล์มกลับได้ | **HUD ตอนถ่าย: Classic** แบบช่องมอง SLR: แถบใต้ภาพมีไฟ LED แดงแบบ 7 ส่วนกับเข็มวัดแสง ภาพเห็นเต็มความกว้าง |
 | ![](../ml-dev/filmos/preview/hud-minimal.png) | ![](../ml-dev/filmos/preview/hud-rangefinder.png) |
 | **Minimal** เห็นภาพเต็มจอ มุมขวาล่างมีเข็มวัดแสง ค่า f และเลขรูป | **Rangefinder** กรอบเฟรมสว่างที่มุมภาพ แถบล่างมีชัตเตอร์ ค่า f เข็มวัดแสง และเลขรูป |
 | ![](../ml-dev/filmos/preview/hud-clean.png) | ![](../ml-dev/filmos/preview/screen.png) |
@@ -207,14 +207,24 @@ Brightness (โทนกลาง) และ Conversion (Canon / Rec.709 แบ�
 | ทุกหน้า | MENU | ย้อนกลับ |
 | | ชัตเตอร์ครึ่งเดียว | กลับไปถ่ายทันที |
 
+1100D และ 1300D ชื่อปุ่มต่างไป: INFO คือ **DISP** และไม่มีปุ่มถังขยะ ให้กด **Av** สั้นๆ ที่หน้าถ่ายเพื่อเปิด Home
+ได้เฉพาะตอนแป้นหมุนอยู่ที่ P, Tv, Av หรือ M (ที่ Auto สีเขียวและโหมดฉาก Magic Lantern มองไม่เห็นปุ่ม Av)
+ถ้าอยู่ในเมนูของ Canon ให้ออกจากเมนูก่อน (MENU หรือกดชัตเตอร์ครึ่งเดียว) แล้วค่อยกด Av
+MENU ที่ Home พากลับไปหน้าถ่าย และ MENU อีกครั้งที่หน้าถ่ายจะเปิดเมนูของ Canon
+
 เมนูของ Canon (ฟอร์แมตการ์ด, RAW) อยู่ที่ Settings > Canon menu หรือกด MENU ตอนถ่ายตามปกติ
 ค่าของ ML ที่ไม่มีใน Film OS จะเป็นค่าเริ่มต้นของ ML เสมอ
 (ถ้าจำเป็นต้องใช้เมนู ML จริงๆ ให้คืน ML ทางการด้วย `restore_official.ps1`)
 
-ถ้าเปิด Debug log ไว้ ตอนปิด Film OS จะเขียนสรุปความเร็วลง `ML/FILMROLL.LOG` บรรทัดเดียว
-(`film os: N frames in N ms = N/s; per frame N ms draw (N canisters) + N present + N rest, worst N, open N ms`)
+ถ้าเปิด Debug log ไว้ ตอนปิด Film OS จะเขียนสรุปความเร็วลง `ML/FILMROLL.LOG`
+(`film os: N frames in N ms = N/s; per frame N ms draw (N canisters) + N label paint + N present + N rest, worst N, open N ms, quality N, N coarse`)
+`label paint` คือเวลาวาดฉลากกลัก (อ่านจากการ์ด) ที่ตกอยู่ในเฟรม นับรวมในความเร็วและใน `worst` แล้ว
+และอีกบรรทัดบอกว่าวาดฉลากไปกี่อัน ใช้เวลาเท่าไร รวมที่วาดล่วงหน้าตอนชั้นหยุดนิ่ง
+(`film os: N labels painted in N ms (N ms of it in the frames)`)
 ไม่เขียนการ์ดระหว่าง animation
-และถ้ากล้องวาดไม่ทัน Film OS จะลดรายละเอียดกลักฟิล์มเองอัตโนมัติ
+และถ้ากล้องวาดไม่ทัน Film OS จะลดรายละเอียดกลักฟิล์มเองอัตโนมัติ (`quality` 2 คือเต็ม 0 คือต่ำสุด)
+ที่ `quality 0` กลักจะวาดหยาบลง (วาดคอลัมน์เว้นคอลัมน์) เฉพาะตอนชั้นกำลังหมุน หยุดแล้วกลับมาคมเท่าเดิม
+`coarse` คือจำนวนเฟรมที่วาดแบบนั้น
 ถ้ามีปัญหาให้คืน ML ทางการด้วย `restore_official.ps1`
 
 ความเร็ว: ทุกหน้าจอวัดจากโค้ดที่ compile สำหรับ ARMv5 (ชิปเดียวกับกล้อง) ด้วย qemu

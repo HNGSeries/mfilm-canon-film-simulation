@@ -1,6 +1,6 @@
 M-Film for the camera (Film OS + Magic Lantern)
 ================================================
-M-Film by HNGSeries, built on Magic Lantern.
+M-Film by HNGSeries, built on Magic Lantern. Website: https://mfilm.app
 
 What is in here: autoexec.bin, the ML/ folder and ML-SETUP.FIR, for ONE camera model and
 ONE Canon firmware version (the zip's name says which, e.g. mfilm-650d-104-0.2.5.zip = EOS 650D,
@@ -11,15 +11,17 @@ The EOS M2's zip has no ML-SETUP.FIR either: none for the M2 can be traced to Ma
 developers. See "EOS M2" below.
 
 Testers have tried most cameras now. How far each one got, and what's still wrong, is in the
-camera table at https://github.com/HNGSeries/mfilm-canon-film-simulation#cameras
-If nobody has tried yours yet, read TESTING.md there before you use it.
+camera table at https://mfilm.app/cameras.html
+If nobody has tried yours yet, read TESTING.md before you use it:
+https://github.com/HNGSeries/mfilm-canon-film-simulation/blob/main/TESTING.md
 
 Install
   On an EOS M2, read "EOS M2" below first: its steps are different.
   1. Check the camera's Canon firmware (MENU > the last settings tab > Firmware ver.).
      It must be the version in this zip's name. If not, update Canon's firmware first (on the
      1100D, Canon's newest is 1.0.6 and M-Film needs 1.0.5: on 1.0.6, go back to 1.0.5 with
-     Canon's 1.0.5 updater first).
+     Canon's 1.0.5 updater first; on the 650D, Canon's newest is 1.0.5 and M-Film needs 1.0.4:
+     update only to 1.0.4, not 1.0.5, #334).
   2. Format the card in the camera, then copy everything in this zip to its root. The card's top
      level must show autoexec.bin, ML-SETUP.FIR and the ML folder, not a folder with them inside
      (unzipping often makes one). Without the ML folder there, the update in step 3 stops with
@@ -38,6 +40,12 @@ Taking the card out
   battery out and put it back, and it starts again.
 
 1300D
+  Only Canon's internal build 4.4.6 of firmware 1.1.0. Canon shipped 1.1.0 as at least two internal
+  builds, 4.4.6 and 4.4.7, and Canon's menu shows 1.1.0 for both. On 4.4.7 the screen stays black at
+  power on: take the battery out, take this card out, and put the battery back. 4.4.7 isn't supported,
+  so keep this card out of that camera. To stop it looking for a Magic Lantern card at all, connect it
+  to mlinstall and choose Disable Boot Disk:
+  https://github.com/HNGSeries/mfilm-canon-film-simulation/blob/main/TESTING.md#4-remove-it
   In step 2, copy everything but the folder mlinstall-for-your-computer. Step 3 is done from a computer
   instead, with mlinstall (by petabyt, GPL-2.0), which is in that folder: its README.txt says which file is
   for Windows, Mac or Linux.
@@ -75,9 +83,9 @@ Develop on your computer: Darkrooms
   The camera develops a roll slowly, at a smaller size. Darkrooms, a separate program for
   Windows and Mac, develops it on your computer from the full RAW, with the same colour tables.
   Plug the camera in (or put its card in a reader) and open it.
-  Free: one roll a day (up to 36 frames), every film, full size, with a Google account.
+  Free: two rolls a day (up to 36 frames each), every film, full size, with a Google account.
   Darkrooms Full: unlimited rolls and Fast mode, US$14.99 once or US$2.99 a month.
-  https://github.com/HNGSeries/Darkrooms-app/releases/latest
+  https://mfilm.app/darkrooms.html
 
 If the camera doesn't start (black screen, card light stays on): take the battery out, take the
 card out, and the camera starts normally without it. Tell us (see TESTING.md).

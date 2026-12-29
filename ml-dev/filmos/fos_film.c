@@ -24,23 +24,24 @@
  * white balance the camera was on, so it is the light the film stock is
  * balanced for, 5500 or 3200, with no shift. A look's warmth is in its
  * table, not here (#115). */
+/* i18n: sm */
 static const struct fos_film builtin[] =
 {
-    { "portra400", "KODAK", "Portra 400", "C-41", "肤色柔暖 高光柔和",
+    { "portra400", "KODAK", "Portra 400", "C-41", N_("Soft warm skin, gentle highlights"),
       400, 400, PS_STANDARD, -1, -1, 1, 2, 5500, 0, 0,     2, 2, 2, 4, "Portra400", FOS_GROUP_COLOUR, 0 },
-    { "cinestill800t", "CINESTILL", "800T", "C-41", "灯光电影卷 夜景偏蓝",
+    { "cinestill800t", "CINESTILL", "800T", "C-41", N_("Tungsten cine film, night goes blue"),
       800, 800, PS_STANDARD, 1, 1, -1, 2, 3200, 0, 0,      4, 3, 3, 1, "CineStill800T", FOS_GROUP_CINE, 0 },
-    { "ektar100", "KODAK", "Ektar 100", "C-41", "色彩鲜明 颗粒细腻",
+    { "ektar100", "KODAK", "Ektar 100", "C-41", N_("Punchy colour, ultra fine grain"),
       100, 100, PS_LANDSCAPE, 1, 2, 0, 3, 5500, 0, 0,      1, 4, 5, 3, "Ektar100", FOS_GROUP_COLOUR, 0 },
-    { "gold200", "KODAK", "Gold 200", "C-41", "温暖如落日",
+    { "gold200", "KODAK", "Gold 200", "C-41", N_("Golden hour, all day long"),
       200, 200, PS_STANDARD, 1, 1, 2, 2, 5500, 0, 0,       3, 3, 4, 5, "Gold200", FOS_GROUP_COLOUR, 0 },
-    { "superia400", "FUJIFILM", "Superia 400", "C-41", "暗部偏绿 适合日常",
+    { "superia400", "FUJIFILM", "Superia 400", "C-41", N_("Green shadows, everyday snaps"),
       400, 400, PS_STANDARD, 1, 1, 0, 2, 5500, 0, 0,       3, 3, 3, 2, "Superia400", FOS_GROUP_COLOUR, 0 },
-    { "velvia50", "FUJIFILM", "Velvia 50", "E-6", "鲜艳高反差反转片",
+    { "velvia50", "FUJIFILM", "Velvia 50", "E-6", N_("Vivid slide film, hard contrast"),
       50, 100, PS_LANDSCAPE, 3, 4, 0, 3, 5500, 0, 0,       1, 5, 5, 3, "Velvia50", FOS_GROUP_SLIDE, 0 },
-    { "hp5", "ILFORD", "HP5 Plus", "B&W", "经典黑白 宽容度高",
+    { "hp5", "ILFORD", "HP5 Plus", "B&W", N_("Classic B&W, forgiving latitude"),
       400, 400, PS_MONO, 1, 0, 0, 2, 5500, 0, 0,           4, 2, 0, 0, "HP5", FOS_GROUP_BW, 0 },
-    { "trix400", "KODAK", "Tri-X 400", "B&W", "颗粒鲜明 经典街拍",
+    { "trix400", "KODAK", "Tri-X 400", "B&W", N_("Gritty contrast, street classic"),
       400, 400, PS_MONO, 3, 0, 0, 2, 5500, 0, 0,           5, 4, 0, 0, "TriX400", FOS_GROUP_BW, 0 },
 };
 #define NBUILTIN ((int) (sizeof(builtin) / sizeof(builtin[0])))
@@ -48,7 +49,8 @@ static const struct fos_film builtin[] =
 const struct fos_film *fos_films = builtin;
 int fos_nfilms = NBUILTIN;
 
-const char *const fos_group_names[FOS_NGROUPS] = { "彩色负片", "反转片", "黑白", "电影卷" };
+/* i18n: xs */
+const char *const fos_group_names[FOS_NGROUPS] = { N_("COLOUR"), N_("SLIDE"), N_("B&W"), N_("CINE") };
 
 const struct fos_look *fos_more_looks;
 int fos_nmore_looks;
@@ -68,6 +70,11 @@ struct film_rec
     struct fos_label label;
     uint8_t look[LOOK_BYTES];
 };
+
+int fos_film_shown(int film)
+{
+    return film >= 0 && film < fos_nfilms;
+}
 
 int fos_films_load(const uint8_t *blob, int size)
 {
@@ -369,7 +376,7 @@ static void tex_barcode(struct fos_can *c, int u, int v, int h, const char *seed
 
 /* the parts every canister shares: the felt lip, and the back with the
  * DX code, the barcode and the small print. Going round from the lip:
- * DX code and exposures, barcode, then "工艺" reading upwards, all
+ * DX code and exposures, barcode, then "PROCESS" reading upwards, all
  * clear of the front panel (about U_FRONT +- 65). */
 static void paint_common(struct fos_can *c, int body, int text, const char *process)
 {
@@ -804,6 +811,21 @@ static void leader_run(uint8_t *px, int pitch, int n, int v, int dv, int lv_alon
     }
 }
 
+/* n rows of a column shown again in the column after it: a coarse canister's columns that weren't
+ * drawn (fos_can_pose). On its own, four rows a turn: it is every other pixel of such a canister */
+__attribute__((noinline))
+static void column_again(uint8_t *px, int n, int pitch)
+{
+    for (; n >= 4; n -= 4)
+    {
+        px[1] = px[0]; px += pitch;
+        px[1] = px[0]; px += pitch;
+        px[1] = px[0]; px += pitch;
+        px[1] = px[0]; px += pitch;
+    }
+    for (; n > 0; n--, px += pitch) px[1] = px[0];
+}
+
 /* the film leader coming out of the lip: full width at first, then the
  * cut-down tongue, perforated along its edges. It leaves the lip heading
  * away from us, so it tapers a little and rises with distance. */
@@ -830,8 +852,16 @@ static void draw_leader(struct fos_canvas *cv, const struct fos_can *c, const st
     if (!ix_tab_ready) build_ix_tab();
     int xa = fos_clamp(x0, cv->cx0, cv->cx1), xb = fos_clamp(x0 + len, cv->cx0, cv->cx1);
 
+    int ca = 0, cb = 0;                                     /* the rows of the column before */
     for (int x = xa; x < xb; x++)
     {
+        if (p->coarse && ((x - x0) & 1) && x > xa)
+        {
+            /* coarse: every other column is the one before it again */
+            column_again(&cv->px[ca * cv->pitch + x - 1], cb - ca, cv->pitch);
+            continue;
+        }
+        ca = cb = 0;
         int t = x - x0;
         int depth = (t * inv_len) >> 8;                     /* 0 at the lip, 256 at the tip */
         int hw8 = (fw8 / 2) * (256 - depth * 40 / 256) >> 8;
@@ -860,6 +890,7 @@ static void draw_leader(struct fos_canvas *cv, const struct fos_can *c, const st
         int lv_along = lit(c->leader_lv, along * 256 / 4096);
         int sheen_k = (LV_MAX - lv_along) * 60;
         int ya = fos_clamp(top8 >> 8, cv->cy0, cv->cy1), yb = fos_clamp((bot8 >> 8) + 1, cv->cy0, cv->cy1);
+        ca = ya; cb = yb;
         /* position across the film, 0..4096 from its top edge, stepped per row */
         int dv = 4096 * 256 / (2 * hw8 > 0 ? 2 * hw8 : 1);
         int v = ((ya * 256 + 128 - (cy8 - hw8)) * dv) >> 8;
@@ -900,7 +931,14 @@ struct can_geo
     int yc8;                /* cap ellipse centre */
     int xl, xr;             /* the canister's columns */
     int x0, x1;             /* ... those inside the clip */
+    int coarse;             /* every other column only (SKIPPED), each shown twice */
 };
+
+/* A coarse canister's columns that are not worked out or drawn: every other one, counted from the
+ * canister's own left edge, so that the label's columns stay the same ones as it moves along; the
+ * first inside the clip is always drawn, having no column before it to show again. cols[] holds
+ * nothing for a skipped column: ask this before reading it */
+#define SKIPPED(g, x) ((g)->coarse && (((x) - (g)->xl) & 1) && (x) > (g)->x0)
 
 static int prepare(const struct fos_canvas *cv, const struct fos_can *c, const struct fos_can_pose *p,
                    struct can_geo *g)
@@ -919,6 +957,7 @@ static int prepare(const struct fos_canvas *cv, const struct fos_can *c, const s
     if (g->xr - g->xl > MAX_COLS) return 0;
     g->x0 = fos_clamp(g->xl, cv->cx0, cv->cx1);
     g->x1 = fos_clamp(g->xr, cv->cx0, cv->cx1);
+    g->coarse = p->coarse != 0;
 
     /* reciprocals instead of divisions in the loop */
     int inv_pb = (NPROF << 16) / (2 * g->r8), inv_pc = (NPROF << 16) / (2 * g->rc8);
@@ -927,6 +966,7 @@ static int prepare(const struct fos_canvas *cv, const struct fos_can *c, const s
     int fade = p->light;
     for (int x = g->x0; x < g->x1; x++)
     {
+        if (SKIPPED(g, x)) continue;
         struct can_col *k = &cols[x - g->xl];
         int dx8 = x * 256 + 128 - g->cx8;
         int adx = dx8 < 0 ? -dx8 : dx8;
@@ -1002,6 +1042,7 @@ static void draw_cap(struct fos_canvas *cv, const struct fos_can *c, const struc
     int cs = fos_cos(rot * 2), sn = fos_sin(rot * 2);
     for (int x = g->x0; x < g->x1; x++)
     {
+        if (SKIPPED(g, x)) continue;
         const struct can_col *k = &cols[x - g->xl];
         if (k->cov <= 0) continue;
         /* ... and going across: the edge's anti-aliasing follows the steeper */
@@ -1140,6 +1181,7 @@ static void draw_body(struct fos_canvas *cv, const struct fos_can *c, const stru
 
     for (int x = g->x0; x < g->x1; x++)
     {
+        if (SKIPPED(g, x)) continue;
         const struct can_col *k = &cols[x - g->xl];
         if (k->cov <= 0) continue;
         int ya = fos_clamp(row_at(k->top8, 0), cv->cy0, cv->cy1);
@@ -1258,6 +1300,21 @@ static void draw_reflection(struct fos_canvas *cv, const struct fos_can_pose *p,
     }
 }
 
+/* a coarse canister's drawn columns, each shown again in the column after it: from the highest its
+ * cap reaches down to the bottom band's lower edge */
+static void double_columns(struct fos_canvas *cv, const struct can_geo *g)
+{
+    int reach = g->tb8 + g->hb8 + g->bb8, pitch = cv->pitch;
+    for (int x = g->x0; x + 1 < g->x1; x++)
+    {
+        if (SKIPPED(g, x) || !SKIPPED(g, x + 1)) continue;
+        const struct can_col *k = &cols[x - g->xl];
+        if (k->cov <= 0) continue;
+        int ya = fos_clamp(k->cap8 >> 8, cv->cy0, cv->cy1), yb = fos_clamp(row_at(k->top8, reach), ya, cv->cy1);
+        column_again(&cv->px[ya * pitch + x], yb - ya, pitch);
+    }
+}
+
 void fos_can_draw(struct fos_canvas *cv, struct fos_can *c, const struct fos_can_pose *p)
 {
     struct can_geo g;
@@ -1267,6 +1324,9 @@ void fos_can_draw(struct fos_canvas *cv, struct fos_can *c, const struct fos_can
         draw_leader(cv, c, p, (g.yc8 + g.tb8) >> 8, g.s);
     draw_cap(cv, c, &g, p->rot, p->light);
     draw_body(cv, c, &g, p->light, p->fast);
-    if (p->reflect && fos_can_quality > 0)
+    if (g.coarse)
+        double_columns(cv, &g);
+    /* the mirror image reads every column's edge, which a coarse canister doesn't have */
+    else if (p->reflect && fos_can_quality > 0)
         draw_reflection(cv, p, &g);
 }

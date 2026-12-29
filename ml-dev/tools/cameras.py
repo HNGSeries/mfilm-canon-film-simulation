@@ -1,9 +1,11 @@
-"""ml-dev/cameras.txt -> the camera tables in README.md, README.th.md and TESTING.md, and the
-cameras CI builds (.github/workflows/camera.yml). Run after changing cameras.txt:
+"""ml-dev/cameras.txt -> the camera tables in README.md, README.th.md and TESTING.md, the
+website's camera list (site/assets/js/data.js), and the cameras CI builds (.github/workflows/camera.yml).
+Run after changing cameras.txt:
 
     python3 ml-dev/tools/cameras.py
 """
 
+import json
 import re
 from pathlib import Path
 
@@ -113,6 +115,19 @@ def main():
     rows = ["| Camera | Canon firmware it needs | File |", "|---|---|---|"]
     rows += [f"| {c['name']} | {c['fw']} | `{zipname.camera(c['plat'], '<version>', c['status'])}` |" for c in built]
     replace(ROOT / "TESTING.md", "<!-- cameras:start -->", "<!-- cameras:end -->", "\n".join(rows))
+
+    # the website's camera page: its two lists, each on a line of its own
+    site = ROOT / "site" / "assets" / "js" / "data.js"
+    js = lambda v: json.dumps(v, ensure_ascii=False, separators=(",", ":")).replace("'", "\\u0027").replace("<", "\\u003c").replace(">", "\\u003e")
+    lists = {"MF_EOS": [{"id": c["plat"], "n": c["name"], "fw": c["fw"], "st": c["status"], "note": c["note"], "noteth": c["note_th"]}
+                        for c in cams if c["status"] != "no"],
+             "MF_EOS_LATER": [c["name"].partition(" (")[0] for c in cams if c["status"] == "no"]}
+    text = site.read_text(encoding="utf-8")
+    for name, value in lists.items():
+        text, found = re.subn(rf"^window\.{name} = .*;$", lambda m: f"window.{name} = {js(value)};", text, flags=re.M)
+        if found != 1:
+            raise SystemExit(f"{site}: {name} is there {found} times, not once")
+    site.write_text(text, encoding="utf-8")
 
     wf = ROOT / ".github" / "workflows" / "camera.yml"
     text = wf.read_text(encoding="utf-8")

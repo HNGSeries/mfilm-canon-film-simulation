@@ -64,6 +64,19 @@ static void set_roll_card(int roll, const char *card)
     }
 }
 
+/* a roll that is no longer listed: its place is free for another */
+static void drop_roll_card(int roll)
+{
+    for (int i = 0; i < nroll_cards; i++)
+        if (roll_card_numbers[i] == roll)
+        {
+            nroll_cards--;
+            roll_card_numbers[i] = roll_card_numbers[nroll_cards];
+            roll_cards[i] = roll_cards[nroll_cards];
+            return;
+        }
+}
+
 void fos_lab_print_path(char *buf, int size, int roll, int frame)
 {
     const char *card = roll_card(roll);
@@ -127,6 +140,14 @@ static int make_tagged(const char *dir, int roll, int film)
     return 1;
 }
 
+/* one of the day's names, made but empty: the power went between making the
+ * folder and writing its tag (#266). Nobody else's (a camera's own folder
+ * is 100CANON), so the roll takes it rather than leave it behind */
+static int empty_dir(const char *dir)
+{
+    return fos_port_list(dir, first_only, 0) == 0;
+}
+
 /* The day's names for the folder, in the order they are tried: k 0..8 are
  * "Sep0906 Portra400", "Sep0906 Portra400 2" .. " 9" (another roll that
  * day), k 9.. are SEP0906, SEP0906B .. SEP0906Z where the card takes no
@@ -174,7 +195,7 @@ int fos_lab_dcim_dir(char *buf, int size, int roll, int film, const char *when)
     for (int k = 0; k < DAY_NAMES; k++)
     {
         day_dir(buf, size, card, k, m, d, film_name);
-        if (dir_exists(buf)) continue;
+        if (dir_exists(buf) && !empty_dir(buf)) continue;
         if (k >= DAY_LONG) return make_tagged(buf, roll, film) ? 0 : -1;
         if (make_tagged(buf, roll, film) && dir_exists(buf)) return 0;
         k = DAY_LONG - 1;               /* no long names on this card */
@@ -326,7 +347,7 @@ static void each_log(void (*fn)(void *, const char *, const char *, const char *
 
 /* ---------------------------------------------------------------- the catalogue */
 
-struct scan { struct fos_lab_roll *rolls; int n, max; struct fos_lab_roll *cur; };
+struct scan { struct fos_lab_roll *rolls; int n, max; struct fos_lab_roll *cur; int cam, full; };
 
 static void scan_header(void *ctx, const char *k, const char *v)
 {
@@ -347,25 +368,37 @@ static void scan_header(void *ctx, const char *k, const char *v)
 static void scan_frame(void *ctx, int no, const char *file, const char *when, const char *fstop)
 {
     struct fos_lab_roll *r = ((struct scan *) ctx)->cur;
+    /* a frame number past any roll is a damaged log, not a frame (frames_frame skips it too) */
+    if (no < 1 || no > FOS_MAX_FRAMES) return;
     if (no > r->shot) r->shot = no;
     if (strcmp(when, r->last) > 0) snprintf(r->last, sizeof(r->last), "%s", when);
 }
 
 static void scan_log(void *ctx, const char *card, const char *folder, const char *name, int number)
 {
-    set_roll_card(number, card);
     struct scan *s = ctx;
     struct fos_lab_roll *r = 0;
     for (int i = 0; i < s->n; i++)
         if (s->rolls[i].number == number) r = &s->rolls[i];
     if (!r)
     {
-        if (s->n >= s->max) return;
-        r = &s->rolls[s->n++];
+        if (s->n < s->max) r = &s->rolls[s->n++];
+        else
+        {
+            /* a full list: the oldest roll (the lowest number) makes room, or the one just shot would not be in
+             * it. Never the one in the camera. A roll left out stays out when its log in another folder comes:
+             * its number is lower than every one kept */
+            s->full = 1;
+            for (int i = 0; i < s->n; i++)
+                if (s->rolls[i].number != s->cam && (!r || s->rolls[i].number < r->number)) r = &s->rolls[i];
+            if (!r || (number != s->cam && number < r->number)) return;
+            drop_roll_card(r->number);
+        }
         memset(r, 0, sizeof(*r));
         r->number = number;
         r->exposures = 36;
     }
+    set_roll_card(number, card);
     char path[64];
     snprintf(path, sizeof(path), "%sDCIM/%s/%s", card, folder, name);
     s->cur = r;
@@ -373,12 +406,25 @@ static void scan_log(void *ctx, const char *card, const char *folder, const char
     read_log(path, &rd);
 }
 
+/* a roll's prints: only whole ones count. One the battery ran out on (#266)
+ * is empty or short, and its frame is developed again; the listing gives
+ * each print's size, and the sheet's headers are read too */
+struct prints { struct fos_lab_roll *r; const char *dir; };
+
 static int print_entry(void *ctx, const char *name, int is_dir)
 {
-    struct fos_lab_roll *r = ctx;
+    struct prints *p = ctx;
+    struct fos_lab_roll *r = p->r;
     if (is_dir) return 1;
-    if (!strcmp(name, "SHEET.BMP")) r->sheet = 1;
-    else if (name[0] == 'F' && strlen(name) == 7 && !strcmp(name + 3, ".BMP"))
+    int whole = fos_port_listed_size() == FOS_BMP_SIZE;
+    if (!strcmp(name, "SHEET.BMP"))
+    {
+        char path[96];
+        snprintf(path, sizeof(path), "%s/%s", p->dir, name);
+        r->sheet = whole && fos_print_whole(path);
+        r->settled = r->sheet ? fos_print_settled() : 0;
+    }
+    else if (whole && name[0] == 'F' && strlen(name) == 7 && !strcmp(name + 3, ".BMP"))
     {
         int no = atoi(name + 1);
         if (no >= 1 && no <= r->shot) r->developed++;
@@ -400,7 +446,8 @@ static int jpeg_file(void *ctx, const char *name, int is_dir)
     int len = (int) strlen(name);
     if (is_dir) return 1;
     if (len == 11 && !strncmp(name, "ROLL", 4) && !strcmp(name + 7, ".TXT")) s->roll = atoi(name + 4);
-    else if (len > 4 && !strcmp(name + len - 4, ".JPG")) s->count++;
+    /* (one left empty by a power cut, #266, isn't counted: its frame is developed again) */
+    else if (len > 4 && !strcmp(name + len - 4, ".JPG") && fos_port_listed_size() >= 4) s->count++;
     return 1;
 }
 
@@ -422,17 +469,24 @@ static int jpeg_folder(void *ctx, const char *name, int is_dir)
 
 int fos_lab_scan(struct fos_lab_roll *rolls, int max)
 {
-    struct scan s = { rolls, 0, max, 0 };
-    each_log(scan_log, &s);
     struct fos_roll cam;
     fos_port_roll(&cam);
+    struct scan s = { rolls, 0, max, 0, cam.loaded ? cam.number : -1, 0 };
+    each_log(scan_log, &s);
+    if (s.full)
+    {
+        char msg[80];
+        snprintf(msg, sizeof(msg), "lab: more than %d rolls on the card, the newest are listed", max);
+        fos_port_log(msg);
+    }
     for (int i = 0; i < s.n; i++)
     {
         struct fos_lab_roll *r = &rolls[i];
         const char *card = roll_card(r->number);
         char dir[64];
         snprintf(dir, sizeof(dir), "%sML/DARKROOM/R%03d", card, r->number);
-        fos_port_list(dir, print_entry, r);
+        struct prints p = { r, dir };
+        fos_port_list(dir, print_entry, &p);
 
         /* Check alternate card if no prints were found on roll_card */
         if (!r->developed && !r->sheet)
@@ -441,7 +495,7 @@ int fos_lab_scan(struct fos_lab_roll *rolls, int max)
             if (alt)
             {
                 snprintf(dir, sizeof(dir), "%sML/DARKROOM/R%03d", alt, r->number);
-                fos_port_list(dir, print_entry, r);
+                fos_port_list(dir, print_entry, &p);
             }
         }
         r->in_camera = cam.loaded && cam.number == r->number;
@@ -664,6 +718,32 @@ int fos_lab_frames(int roll, struct fos_lab_frame *frames, int max)
         }
     }
     return n;
+}
+
+/* the frame's print, whole by its size, on either card (fos_lab_scan counts them on both) */
+static int has_print(int roll, int no)
+{
+    const char *cards[2] = { fos_port_card(), other_card(fos_port_card()) };
+    for (int c = 0; c < 2 && cards[c]; c++)
+    {
+        char path[64];
+        snprintf(path, sizeof(path), "%sML/DARKROOM/R%03d/F%02d.BMP", cards[c], roll, no);
+        if (fos_port_size(path) == FOS_BMP_SIZE) return 1;
+    }
+    return 0;
+}
+
+void fos_lab_look(struct fos_lab_roll *r, struct fos_lab_frame *frames)
+{
+    if (r->looked) return;
+    int n = fos_lab_frames(r->number, frames, FOS_MAX_FRAMES);
+    r->looked = 1;
+    r->left = r->fixed = 0;
+    for (int i = 0; i < n; i++)
+    {
+        if (!frames[i].missing) r->left++;
+        else r->fixed += has_print(r->number, i + 1);
+    }
 }
 
 /* ---------------------------------------------------------------- deleting a roll */

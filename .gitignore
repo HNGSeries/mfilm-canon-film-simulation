@@ -31,3 +31,5 @@ site/fos/
 # the newest release's camera zips, for the install page (pages.yml, ml-dev/filmos/web/dl.py)
 site/dl/
 ml-dev/filmos/web/out/
+# made by ml-dev/tools/sitemap.py when the site is published (pages.yml)
+site/sitemap.xml

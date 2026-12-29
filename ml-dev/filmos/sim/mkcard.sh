@@ -25,6 +25,8 @@ make -s out/tables/TABLES.txt >/dev/null
 cp out/tables/LOOK*.LUT "$CARD/ML/DARKROOM/"
 # the canister labels, as the zip puts them in ML/DATA
 mkdir -p "$CARD/ML/DATA" && cp ../cans/FOSCANS.BIN "$CARD/ML/DATA/"
+# the languages, as the zip puts them in ML/DATA/LANG (FOS_LANG=th ./out/sim ... shows the film OS in one)
+mkdir -p "$CARD/ML/DATA/LANG" && cp ../lang/pack/*.BIN "$CARD/ML/DATA/LANG/"
 DIR="$CARD/DCIM/100CANON"
 file=100
 photos=()

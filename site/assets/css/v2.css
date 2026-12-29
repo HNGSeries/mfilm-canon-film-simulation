@@ -248,9 +248,6 @@ a.fam:hover .go { color: var(--amber); }
 .lt a:hover b { color: var(--amber); }
 .lt .iso { font-size: 13px; color: var(--faint); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .lt .d { font-size: 13px; color: var(--faint); margin-top: 2px; }
-.fam-filter { display: flex; gap: 18px; align-items: center; font-size: 14px; color: var(--muted); flex-wrap: wrap; }
-.fam-filter label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
-.fam-filter input { accent-color: var(--amber); }
 
 /* film detail */
 .fd { display: grid; grid-template-columns: 1fr 360px; gap: 48px; padding-top: 40px; }
@@ -296,7 +293,26 @@ html[data-lang="th"] .ct th { text-transform: none; letter-spacing: 0; font-size
 .pick3 b { font-size: 22px; font-weight: 600; }
 .pick3 .meta { font-size: 14px; color: var(--faint); }
 .pick3 button[aria-pressed="true"] b { color: var(--amber); }
-@media (max-width: 860px) { .pick3 { grid-template-columns: 1fr; } .pick3 button { border-right: 0; border-bottom: 1px solid var(--hair); } }
+.pick3.ps { border-bottom: 1px solid var(--hair); }
+.pick3.ps button { align-content: start; padding: 18px 20px; gap: 6px; }
+.pick3.ps button:nth-child(3n) { border-right: 0; }
+.pick3.ps button:nth-child(n+4) { border-top: 1px solid var(--hair); }
+.ps-h { font-size: 17px; margin: 30px 0 12px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+@media (max-width: 860px) { .pick3 { grid-template-columns: 1fr; } .pick3 button { border-right: 0; border-bottom: 1px solid var(--hair); } .pick3.ps { grid-template-columns: 1fr 1fr; } .pick3.ps button, .pick3.ps button:nth-child(n+4) { border-top: 0; border-right: 0; padding: 14px 12px 14px 0; } }
+/* the photo check: a photo says the PowerShot's model and firmware (app.js fwCheck) */
+.ig-step .fwc { border: 1px dashed var(--hair-strong); border-radius: 6px; padding: 20px; margin: 24px 0; transition: border-color .2s; }
+.ig-step .fwc.over { border-color: var(--amber); }
+.fwc-t { display: block; font-size: 19px; font-weight: 600; margin-bottom: 6px; }
+.fwc label.btn { position: relative; cursor: pointer; }
+.fwc label.btn:focus-within { outline: 2px solid var(--ink); outline-offset: 3px; }
+.fwc input { position: absolute; inset: 0; opacity: 0; cursor: pointer; font-size: 0; }
+.ig-step .fwc-own { font-size: 14px; margin: 12px 0 0; }
+.fwc-say { border-top: 1px solid var(--hair); margin-top: 18px; padding-top: 16px; }
+.fwc-say > b { display: block; font-size: 19px; font-weight: 600; margin-bottom: 4px; overflow-wrap: anywhere; }
+.fwc-say.ok > b { color: var(--amber); } .fwc-say.no > b { color: var(--err); }
+.ig-step .fwc-say p { margin-bottom: 0; } .fwc-say .btn { margin-top: 14px; }
+.fwc-hand { margin: -8px 0 24px; font-size: 15px; color: var(--muted); } .fwc-hand summary { cursor: pointer; }
+.ig-step .fwc-hand p { margin: 10px 0 0; }
 .ig { width: min(860px, 100%); margin: 0 auto; }
 .ig-bar { position: sticky; top: var(--header-h); z-index: 6; background: var(--ground); display: grid; grid-template-columns: auto 1fr auto; gap: 18px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--hair); }
 .ig-segs { display: flex; gap: 4px; } .ig-segs i { flex: 1; height: 2px; background: var(--hair-strong); transition: background .3s; } .ig-segs i.on { background: var(--amber); }
@@ -306,6 +322,9 @@ html[data-lang="th"] .ct th { text-transform: none; letter-spacing: 0; font-size
 .ig-step .n { width: 40px; height: 40px; border-radius: 50%; border: 1.5px solid var(--amber); color: var(--amber); display: grid; place-items: center; font-weight: 600; font-variant-numeric: tabular-nums; margin-bottom: 18px; }
 .ig-step h2, .ig-step h3 { font-size: 26px; margin-bottom: 12px; }
 .ig-step p { color: var(--muted); margin-bottom: 14px; max-width: 64ch; }
+.ig-list { list-style: decimal; padding-left: 22px; margin: 0 0 20px; max-width: 68ch; color: var(--muted); display: grid; gap: 14px; }
+.ig-list li::marker { color: var(--faint); font-variant-numeric: tabular-nums; }
+.ig-list b { color: var(--ink); font-weight: 600; }
 .path { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0; font-size: 15px; }
 .path span { background: var(--raised); border-radius: 6px; padding: 5px 10px; font-weight: 600; }
 .path i { color: var(--faint); font-style: normal; }
@@ -315,9 +334,6 @@ html[data-lang="th"] .ct th { text-transform: none; letter-spacing: 0; font-size
 .warn p { color: var(--muted); font-size: 15px; }
 .gate { display: flex; gap: 10px; align-items: flex-start; font-size: 15px; color: var(--muted); margin-top: 14px; cursor: pointer; }
 .gate input { accent-color: var(--amber); margin-top: 5px; }
-.risk { width: 100%; border-collapse: collapse; font-size: 15px; margin: 12px 0; }
-.risk td, .risk th { border-bottom: 1px solid var(--hair); padding: 10px 12px 10px 0; text-align: left; vertical-align: top; }
-.risk th { color: var(--faint); font-weight: 600; font-size: 13px; border-bottom-color: var(--hair-strong); }
 
 /* ---------- darkrooms ---------- */
 .dr-hero { display: grid; grid-template-columns: 1fr 1.2fr; gap: 56px; align-items: center; padding: 72px 0 0; }
@@ -402,8 +418,6 @@ a.link.small:hover, .ct td > a.link:hover { text-decoration-color: var(--amber);
 .ct summary { min-height: 44px; display: flex; align-items: center; }
 .ct summary::after { top: 50%; transform: translateY(-55%); }
 .ct details[open] summary::after { transform: translateY(-55%) rotate(45deg); }
-.fam-filter label { min-height: 44px; }
-.fam-filter input { width: 18px; height: 18px; margin: 0; }
 .foot a { padding: 6px 0; }
 .sc-play { margin-top: 14px; }
 /* touch screens and small windows: every control at least 44px tall */

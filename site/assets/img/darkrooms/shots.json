@@ -1,23 +1,30 @@
 {
- "rolls": {
-  "src": "assets/img/darkrooms/rolls-034.webp",
+ "darkroom": {
+  "src": "assets/img/darkrooms/darkroom-035.webp",
   "w": 1600,
   "h": 1000,
-  "alt": "Darkrooms 0.3.4: the rolls on the shelf",
-  "version": "0.3.4"
+  "alt": "Darkrooms 0.3.5 under the red light: a print in the developer, a Kodachrome 64 canister, and finished frames on the drying line above",
+  "version": "0.3.5"
+ },
+ "rolls": {
+  "src": "assets/img/darkrooms/rolls-035.webp",
+  "w": 1600,
+  "h": 1000,
+  "alt": "Darkrooms 0.3.5: the rolls on the card, one opened to its frames",
+  "version": "0.3.5"
  },
  "picker": {
-  "src": "assets/img/darkrooms/picker-034.webp",
+  "src": "assets/img/darkrooms/picker-035.webp",
   "w": 1600,
   "h": 1000,
-  "alt": "Darkrooms 0.3.4: choosing the film for a roll",
-  "version": "0.3.4"
+  "alt": "Darkrooms 0.3.5: choosing a film from its canister",
+  "version": "0.3.5"
  },
  "cans": {
-  "src": "assets/img/darkrooms/cans-034.webp",
+  "src": "assets/img/darkrooms/cans-035.webp",
   "w": 1600,
-  "h": 833,
-  "alt": "Darkrooms 0.3.4: the film cans",
-  "version": "0.3.4"
+  "h": 824,
+  "alt": "Darkrooms 0.3.5: the film canisters",
+  "version": "0.3.5"
  }
 }

@@ -13,8 +13,13 @@
 #define C_PANEL_HI  FC(RAMP_GRAY, 32)
 #define C_LINE      FC(RAMP_GRAY, 40)
 #define C_TEXT      FC(RAMP_GRAY, 240)
+#ifdef CONFIG_6D2
 #define C_TEXT2     FC(RAMP_GRAY, 198)
 #define C_TEXT3     FC(RAMP_GRAY, 155)
+#else
+#define C_TEXT2     FC(RAMP_GRAY, 170)
+#define C_TEXT3     FC(RAMP_GRAY, 112)
+#endif
 #define C_ACCENT    FC(RAMP_AMBER, 186)
 #define C_ACCENT2   FC(RAMP_AMBER, 120)
 #define C_RED       FC(RAMP_RED, 150)
@@ -106,6 +111,7 @@ void ui_aperture(int cx, int cy, int R, int open, int angle);
 void shelf_enter(int arg);
 void shelf_leave();
 void shelf_key(int key);
+void shelf_released(int key);       /* a press of the rear dial ended (the star held, below) */
 int  shelf_update(int dt);
 void shelf_draw();
 
@@ -155,11 +161,17 @@ void prints_draw();
 struct fos_can *ui_can(int film);
 void ui_cans_free();
 extern int ui_cans_ms;              /* time spent drawing canisters, for the frame stats */
+extern int ui_paint_ms, ui_paints;             /* time spent painting labels (the card is read for each): not the frame's own */
+extern int ui_coarse;               /* the shelf's canisters, as drawn last, are coarse (fos_can_pose) */
 void ui_cans_exposures(int exposures);
 
 /* the starred films (FS_FAV, FS_FAV2), fos_shelf.c: the list, in the order starred, and a star put on
  * or taken off (1 starred, 0 unstarred, -1 not: FOS_NFAV are already) */
 int fos_fav_list(int *out);
 int fos_fav_toggle(int film);
+/* the star is DOWN held (FOS_STAR_HOLD, fos_gfx.h): a camera with no trash button. Then the shelf's
+ * DOWN waits for the button let go to be the next shelf, and held until the first repeat it stars the
+ * film in the middle instead. The simulator sets it to try it (FOS_STAR_HOLD=1) */
+extern int fos_star_hold;
 
 #endif

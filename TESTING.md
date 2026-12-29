@@ -34,12 +34,17 @@ From the [latest release](../../releases/latest) (or the newest run under *Actio
 | Canon EOS 650D / Rebel T4i / Kiss X6i | 1.0.4 | `mfilm-650d-104-<version>.zip` |
 | Canon EOS 700D / Rebel T5i / Kiss X7i | 1.1.5 | `mfilm-700d-115-<version>_BETA.zip` |
 | Canon EOS 1100D / Rebel T3 / Kiss X50 | 1.0.5 | `mfilm-1100d-105-<version>.zip` |
-| Canon EOS 1200D / Rebel T5 / Kiss X70 | 1.0.2 | `mfilm-1200d-102-<version>_BETA.zip` |
+| Canon EOS 1200D / Rebel T5 / Kiss X70 | 1.0.2 | `mfilm-1200d-102-<version>.zip` |
 | Canon EOS 1300D / Rebel T6 / Kiss X80 | 1.1.0 | `mfilm-1300d-110-<version>_BETA.zip` |
 | Canon EOS M2 | 1.0.3 | `mfilm-eosm2-103-<version>_BETA.zip` |
 <!-- cameras:end -->
 
 The firmware must match exactly (MENU → last settings tab → *Firmware ver.*).
+
+**650D / T4i: 1.0.4 only.** Canon's newest firmware for the 650D is 1.0.5, and M-Film needs 1.0.4: don't
+update to 1.0.5. From an older one (1.0.1, say), 1.0.4 is a normal update. We haven't found a Canon page
+that still offers the 1.0.4 file (`v104-t4i-650d-x6i-win.zip`), and no one has told us of a 650D going
+back from 1.0.5 to 1.0.4 ([#334](../../issues/334)). If you know of an official link, tell us there.
 
 **One file a camera (since 0.2).** The film OS is a module that loads after the camera has started
 (`ML/modules/filmos.mo`), on every camera: Magic Lantern then takes about as much of the camera's memory
@@ -72,6 +77,16 @@ first: the M2's card must not be formatted, and neither camera uses *Firmware ve
 
 ### Canon EOS 1300D
 
+> **Only Canon's internal build 4.4.6 of firmware 1.1.0.** Canon shipped 1.1.0 as at least two internal
+> builds, 4.4.6 and 4.4.7, and Canon's menu shows 1.1.0 for both. Magic Lantern's 1300D port is made for 4.4.6:
+> on 4.4.7 the screen stays black at power on and nothing is written to the card, not even
+> `ML/FILMROLL.LOG` ([#299](../../issues/299),
+> [magiclantern_simplified#310](https://github.com/reticulatedpines/magiclantern_simplified/issues/310)).
+> If that happens, take the battery out, take the M-Film card out, and put the battery back: the camera
+> starts without Magic Lantern again. 4.4.7 isn't supported, so keep the M-Film card out of that camera.
+> To stop it looking for a Magic Lantern card at all, connect it to mlinstall and choose
+> **Disable Boot Disk** ([Remove it](#4-remove-it)).
+
 The 1300D has no `ML-SETUP.FIR`: Magic Lantern doesn't make one for it. Step 2 above is done from a
 computer instead, with [mlinstall](https://github.com/petabyt/mlinstall) (free, GPL), as Magic
 Lantern's developers suggest. From 0.2.4 the 1300D's zip carries it, in the folder `mlinstall-for-your-computer`
@@ -89,14 +104,19 @@ Magic Lantern's 1300D port is new (October 2026) and marked experimental by its 
 4. Card back in the camera, camera on, then step 4 above.
 
 Good to know before you start:
-- **Two firmwares called 1.1.0.** Canon shipped the 1300D's 1.1.0 in two builds, and Magic Lantern may
-  not tell them apart ([magiclantern_simplified#310](https://github.com/reticulatedpines/magiclantern_simplified/issues/310)).
-  If the camera hangs at power on: battery out, put the old card back. Tell us either way: `ML/FILMROLL.LOG`
-  and Magic Lantern's crash log, if there is one, say which build yours is.
+- **Two builds called 1.1.0** (the note above). Magic Lantern can't tell them apart yet, so it starts on
+  4.4.7 too and hangs there. If yours starts and shows the film shelf, it is most likely 4.4.6: tell us,
+  and attach `ML/FILMROLL.LOG`.
 - **Loading a roll doesn't change the camera's settings here.** Magic Lantern can't change ISO, white
   balance or picture style on the 1300D yet, so set ISO yourself. The film's look comes when the roll is
   developed, in the camera or in Darkrooms.
-- **No trash button:** a short press of **Av** opens Home.
+- **The buttons have other names here.** INFO is **DISP**, and there is no trash button: a short press
+  of **Av** opens Home (0.2.4 still shows INFO and TRASH on screen; releases after it show DISP and
+  AV). Av opens Home only with the dial on
+  **P, Tv, Av or M**: on the green Auto square and the scene modes Magic Lantern doesn't see the Av
+  button at all. In Canon's menu it doesn't work either: leave the menu first (MENU or a half-press of
+  the shutter), then Av. MENU on M-Film's Home goes back to the camera, and MENU again on the shooting
+  screen opens Canon's own menu.
 - **Don't add Magic Lantern's RAW video modules** (`mlv_lite` and the like) to the card: Magic Lantern
   has reports of them damaging 1300Ds for good
   ([magiclantern_simplified#199](https://github.com/reticulatedpines/magiclantern_simplified/pull/199)).
@@ -128,7 +148,7 @@ Go through these and note what happens (a photo of the screen helps a lot):
 - [ ] **Colours** look right (shelf canisters: Portra yellow, Ektar red; Settings → Advanced → Screen colour has a chart).
 - [ ] **Buttons**: the dial and arrows move along the shelf, SET loads a film, MENU goes back,
       half-shutter returns to the camera. Which buttons do nothing?
-- [ ] **Trash** (a short Av press on the 1300D) opens Home; **PLAY** opens the prints instead of Canon's playback.
+- [ ] **Trash** (a short Av press on the 1100D and 1300D, with the dial on P, Tv, Av or M) opens Home; **PLAY** opens the prints instead of Canon's playback.
 - [ ] Load a roll and shoot a few frames **through the viewfinder**, and a few in **LiveView**.
       Does the frame count go up? Is the HUD drawn in LiveView?
 - [ ] *Settings → Viewfinder*: try **Minimal**, **Rangefinder** and **Clean**. Is each drawn whole, and does
@@ -175,6 +195,27 @@ card, so nothing is being written to the camera while it waits.
   written whole.
 - If the firmware is right and it still stays on *Loading*, tell us: the camera, the zip, the card's size
   and whether the card light blinks ([#87](../../issues/87)).
+
+### If the installer says the Canon firmware is the wrong version
+
+"Incorrect firmware version", though *Firmware ver.* shows the number in the table
+([#322](../../issues/322)). This comes from Magic Lantern's installer, before M-Film starts. It checks the
+Canon firmware **in the camera**, not the files on the card, so copying M-Film again doesn't change it.
+- Check that the zip is the one for your camera.
+- What it asks for is Canon's own firmware installed again, the same version, with Canon's updater. We
+  haven't tried this on every camera: it helped a 550D ([#48](../../issues/48)). Only use Canon's official
+  file for your exact camera and version, with a full battery and the M-Film card out.
+- If it says so again after that, stop there, and send us a photo of the message and of the *Firmware ver.*
+  screen, and the zip's name.
+
+### If the camera says "Error loading 'ML/MODULES/...sym': File does not exist"
+
+A file is missing from `ML/modules` on the card, and without it Magic Lantern loads no modules, M-Film
+included ([#320](../../issues/320)). Your pictures and rolls aren't affected.
+- Copy `DCIM` and `ML/FILMROLL.LOG` to the computer first.
+- From the zip of the **same M-Film version**, copy the files in `ML/modules` into `ML/modules` on the card.
+  Don't replace the whole `ML` folder: `ML/DARKROOM` has your prints, `ML/SETTINGS` your settings.
+- Eject the card on the computer before taking it out.
 
 ### If the camera says "ML directory not found"
 

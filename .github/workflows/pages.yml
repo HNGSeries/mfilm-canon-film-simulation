@@ -2,17 +2,18 @@ name: mfilm.app
 
 # The website (site/) on GitHub Pages, with the film OS built for the browser:
 # the same screens as the camera, compiled to WebAssembly (ml-dev/filmos/web).
-# Settings > Pages > Source must be "GitHub Actions"; the domain is site/CNAME.
+# Settings > Pages > Source must be "GitHub Actions"; the domain (mfilm.app) is set under Settings > Pages
+# (site/CNAME only records it: an Actions deploy reads the domain from Settings).
 on:
   push:
     branches: ["main"]
     # every file the site is made from (ml-dev/filmos/web/build.sh and sitedata.py read them)
     paths: ["site/**", "ml-dev/filmos/**", "ml-dev/films/**", "ml-dev/references/**", "ml-dev/cameras.txt",
-            "ml-dev/tools/zipname*.py", "FILMS.md", "VERSION", "LICENSE", "THIRD_PARTY.md", "docs/films/**", "docs/images/**",
+            "ml-dev/tools/zipname*.py", "ml-dev/tools/sitemap.py", "FILMS.md", "VERSION", "LICENSE", "THIRD_PARTY.md", "docs/films/**", "docs/images/**",
             ".github/workflows/pages.yml"]
   pull_request:
     # ml-dev/films: the colour tables on the page's card come from there, and the check below develops with them
-    paths: ["site/**", "ml-dev/filmos/**", "ml-dev/films/**", "ml-dev/cameras.txt", "ml-dev/tools/zipname*.py",
+    paths: ["site/**", "ml-dev/filmos/**", "ml-dev/films/**", "ml-dev/cameras.txt", "ml-dev/tools/zipname*.py", "ml-dev/tools/sitemap.py",
             ".github/workflows/pages.yml"]
   workflow_dispatch:
 
@@ -74,10 +75,17 @@ jobs:
           npm install --no-save --no-package-lock --silent playwright@1.64.1
           npx playwright install --with-deps chromium
           node ml-dev/filmos/web/pagetest.mjs site || { echo "once more"; node ml-dev/filmos/web/pagetest.mjs site; }
+      - name: The PowerShots and the Sonys on the try page open, load a roll and shoot
+        run: node ml-dev/filmos/web/camtest.mjs site || { echo "once more"; node ml-dev/filmos/web/camtest.mjs site; }
       - name: The install page writes a camera's zip onto a card
         run: node ml-dev/filmos/web/installtest.mjs site
+      - name: The install page tells a PowerShot and its firmware from a photo
+        run: node ml-dev/filmos/web/fwtest.mjs site
       - name: The page's text is all there, in English and in Thai
         run: node ml-dev/filmos/web/i18ntest.mjs site
+      # every page, each family's install and try page, each film's page: for search engines (robots.txt names it)
+      - name: sitemap.xml
+        run: python ml-dev/tools/sitemap.py site
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site

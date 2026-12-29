@@ -1,5 +1,5 @@
-/* fos_hud: the SLR viewfinder over LiveView - an aperture scale with the
- * meter needle on the right, a strip of red seven-segment LEDs below.
+/* fos_hud: the SLR viewfinder over LiveView - a strip of red seven-segment
+ * LEDs along the bottom, the meter's needle among them.
  *
  * Unlike the film OS screens this draws with Canon's palette (LiveView
  * shows through index 0, and Canon keeps drawing its own bits), so it
@@ -17,16 +17,12 @@
 
 #define W        720
 #define H        480
-#define STRIP_W  64                     /* meter strip on the right */
 #define BAR_H    44                     /* LED readout at the bottom */
-#define VIEW_W   (W - STRIP_W)
 #define VIEW_H   (H - BAR_H)
-#define THIRD_PX 14                     /* scale spacing per 1/3 stop */
-#define SCALE_TOP 26                    /* y of f/22; f/1 sits 27 thirds below */
 
 /* the focusing screen's box in the middle of the view */
 #define BOX_N    129
-#define BOX_X    (VIEW_W / 2 - 64)
+#define BOX_X    (W / 2 - 64)
 #define BOX_Y    (VIEW_H / 2 - 64)
 
 static uint8_t *vr;
@@ -50,11 +46,6 @@ static void band(uint8_t *buf, int pitch, int y0, int n, const struct fos_hud_pa
 {
     vr = buf; vp = pitch; pal = p;
     org_y = y0; band_h = n;
-}
-
-static int fstop_y(int index)
-{
-    return SCALE_TOP + (fos_nfstops - 1 - index) * THIRD_PX;
 }
 
 /* text through a coverage map: grey on black, or red LEDs (two levels) */
@@ -164,14 +155,6 @@ static int seg_text(int x, int y, const char *s, int lit)
     return x - x0;
 }
 
-/* the meter's pointer: a red wedge pointing at the scale */
-static void needle(int y, uint8_t c)
-{
-    int x0 = W - STRIP_W + 4;
-    for (int r = -7; r <= 7; r++)
-        fill(x0, y + r, 16 - 2 * (r < 0 ? -r : r), 1, c);
-}
-
 /* ---------------------------------------------------------------- the HUD */
 
 /* the battery, 21 x 10: its charge as a bar, red when it is nearly flat */
@@ -206,7 +189,11 @@ static void focus_screen(int cx, int cy)
 static int counter(int x, int ty, int base, const struct fos_hud *h, int lit)
 {
     if (h->finished)
+#ifdef CONFIG_6D2
         return text_led(&fos_font_mdb,x,base-3,"拍完",h->blink,0);
+#else
+        return seg_text(x, ty, h->blink ? "End" : "   ", 1);
+#endif
     char n[8];
     snprintf(n, sizeof(n), "%d", h->frame);
     int w = seg_text(x, ty, n, lit);
@@ -256,7 +243,7 @@ void fos_hud_draw(uint8_t *vram, int pitch, const struct fos_hud *h, const struc
 }
 
 /* the parts of screen row y the HUD draws on, as x0, x1 pairs: for the
- * classic one the meter strip, the focusing screen's box and the LED bar.
+ * classic one the focusing screen's box and the LED bar.
  * Returns how many numbers it put in x: 0, 2 or 4. fos_hud_clear wipes
  * these, and a camera that puts the HUD together off-screen copies them. */
 int fos_hud_spans(int style, int y, int x[4])
@@ -286,52 +273,17 @@ int fos_hud_spans(int style, int y, int x[4])
     }
     if (y >= VIEW_H) { x[0] = 0; x[1] = W; return 2; }
     if (y >= BOX_Y && y < BOX_Y + BOX_N) { x[n++] = BOX_X; x[n++] = BOX_X + BOX_N; }
-    x[n++] = W - STRIP_W; x[n++] = W;
     return n;
 }
 
-/* the classic one: an SLR's finder */
+/* the classic one: an SLR's finder, read along the bottom. Until 0.3 an aperture scale with the
+ * meter's needle stood down the right side too: it covered that part of the picture, so the frame
+ * looked narrower than the one taken. The needle is on the bar now, as in the other finders: the
+ * light against the aperture set, two stops either way. */
 static void hud_classic(const struct fos_hud *h, const struct fos_hud_palette *p)
 {
     uint8_t bg = p->black;
     char label[8];
-
-    /* the meter strip */
-    int sx = W - STRIP_W;
-    fill(sx, 0, STRIP_W, VIEW_H, bg);
-    fill(sx, 0, 1, VIEW_H, p->gray[18]);
-    /* red zones: more light than f/22 can take, less than the lens can open to */
-    fill(sx + 27, 4, 4, SCALE_TOP - 11, p->dark_red);
-    fill(sx + 27, fstop_y(h->widest) + 9, 4, 20, p->dark_red);
-    for (int i = 1; i < fos_nfstops; i++)
-    {
-        int y = fstop_y(i);
-        int usable = i >= h->widest;
-        if ((i - 1) % 3)
-        {
-            fill(sx + 27, y, 4, 1, p->gray[usable ? 30 : 14]);      /* thirds */
-            continue;
-        }
-        fos_format_fstop(label, sizeof(label), i);
-        fill(sx + 24, y, 8, 1, p->gray[usable ? 55 : 22]);
-        text_gray(&fos_font_xs, sx + 36, y + 5, label, i == h->fstop ? 100 : usable ? 62 : 26, 0);
-    }
-    /* the aperture you set: white tick */
-    fill(sx + 20, fstop_y(h->fstop) - 1, 14, 3, p->white);
-    /* the needle points at the aperture the meter asks for, and blinks
-     * at either end when that is out of reach */
-    if (h->lit && h->meter)
-    {
-        int y;
-        int out = h->want > fos_nfstops - 1 || h->want < h->widest;
-        if (h->want > fos_nfstops - 1) y = SCALE_TOP - 12;
-        else if (h->want < h->widest) y = fstop_y(h->widest) + 18;
-        else y = fstop_y(h->want);
-        if (!out || h->blink)
-            needle(y, p->red);
-    }
-    /* the battery, under the scale */
-    if (h->batt >= 0) batt_icon(sx + 23, VIEW_H - 15, h->batt);
 
     /* the LED strip */
     int by = VIEW_H;
@@ -341,7 +293,11 @@ static void hud_classic(const struct fos_hud *h, const struct fos_hud_palette *p
     int base = ty + DIG_H;
 
     /* wind reminder: blinks whether or not the meter is on */
+#ifdef CONFIG_6D2
     text_led(&fos_font_mdb, 20, base - 3, "过片", h->need_wind && h->blink, 24);
+#else
+    text_led(&fos_font_mdb, 20, base - 3, "WIND", h->need_wind && h->blink, 24);
+#endif
 
     /* shutter speed: 1/125 shows as 125, slow speeds keep their seconds mark */
     seg_text(132, ty, h->shutter, h->lit);
@@ -351,24 +307,29 @@ static void hud_classic(const struct fos_hud *h, const struct fos_hud_palette *p
     fos_format_fstop(label, sizeof(label), h->fstop);
     seg_text(274, ty, label, h->lit);
 
-    /* meter on */
-    for (int r = -6; r <= 6; r++)
-    {
-        int w2 = fos_isqrt(36 - r * r);
-        fill(392 - w2, by + BAR_H / 2 + r, 2 * w2 + 1, 1, h->lit ? p->red : p->gray[9]);
-    }
+    /* the meter */
+    meter_line(356, 428, by + 28, h);
 
     /* the frame counter, END at the end */
-    counter(452, ty, base, h, h->lit || h->finished);
+    int x = 456;
+    x += counter(x, ty, base, h, h->lit || h->finished);
 
-    /* which film, quietly */
+    /* the battery in the corner, and beside it which film, quietly, where there is room */
+    int right = W - 20;
+    if (h->batt >= 0)
+    {
+        right -= 21;
+        batt_icon(right, by + (BAR_H - 10) / 2 + 1, h->batt);
+        right -= 12;
+    }
     if (h->film)
     {
         int w = fos_text_w(&fos_font_xs, h->film, 32);
-        text_gray(&fos_font_xs, W - 22 - w, base - 6, h->film, 40, 32);
+        if (right - w >= x + 14)
+            text_gray(&fos_font_xs, right - w, base - 6, h->film, 40, 32);
     }
 
-    if (h->focus_screen) focus_screen(VIEW_W / 2, VIEW_H / 2);
+    if (h->focus_screen) focus_screen(W / 2, VIEW_H / 2);
 }
 
 /* the minimal one: the view to its edges, and in the corner the meter
@@ -383,7 +344,11 @@ static void hud_minimal(const struct fos_hud *h, const struct fos_hud_palette *p
     char label[8];
     if (h->batt >= 0) batt_icon(x0 + 12, by + 15, h->batt);
     if (h->need_wind)
+#ifdef CONFIG_6D2
         text_led(&fos_font_mdb, x0 + 46, base - 3, "过片", h->blink, 16);
+#else
+        text_led(&fos_font_mdb, x0 + 46, base - 3, "WIND", h->blink, 16);
+#endif
     else
         meter_line(x0 + 46, x0 + 106, by + 24, h);
     text_gray(&fos_font_xs, x0 + 122, base - 4, "f", h->lit ? 70 : 30, 0);
@@ -430,7 +395,11 @@ static void hud_range(const struct fos_hud *h, const struct fos_hud_palette *p)
     int cw = counter(488, ty, base, h, 1);
     /* the film, or the wind reminder in its place */
     if (h->need_wind)
+#ifdef CONFIG_6D2
         text_led(&fos_font_mdb, W - 86, base - 3, "过片", h->blink, 16);
+#else
+        text_led(&fos_font_mdb, W - 86, base - 3, "WIND", h->blink, 16);
+#endif
     else if (h->film)
     {
         int w = fos_text_w(&fos_font_xs, h->film, 32);
@@ -462,7 +431,11 @@ static void hud_clean(const struct fos_hud *h, const struct fos_hud_palette *p)
     int ty = by + (MIN_H - DIG_H) / 2 + 1, base = ty + DIG_H;
     if (h->batt >= 0) batt_icon(x0 + 12, by + 15, h->batt);
     if (h->need_wind && !h->flash)
+#ifdef CONFIG_6D2
         text_led(&fos_font_mdb, x0 + 60, base - 3, "过片", h->blink, 24);
+#else
+        text_led(&fos_font_mdb, x0 + 60, base - 3, "WIND", h->blink, 24);
+#endif
     else
         counter(x0 + 60, ty, base, h, 1);
 }
@@ -515,7 +488,11 @@ void fos_hud_plate_rows(uint8_t *buf, int pitch, int y0, int rows, const struct 
     fill(0, 0, W, H, p->black);
 
     /* the maker's plate: name, and the film loaded */
+#ifdef CONFIG_6D2
     int nx = 28 + text_gray(&fos_font_sm, 28, 40, "M" "\x80" "胶卷", 46, 40);
+#else
+    int nx = 28 + text_gray(&fos_font_sm, 28, 40, "M" "\x80" "FILM", 46, 40);
+#endif
     if (h->batt >= 0)
     {
         batt_icon(nx + 20, 29, h->batt);
@@ -539,7 +516,11 @@ void fos_hud_plate_rows(uint8_t *buf, int pitch, int y0, int rows, const struct 
     fill(28, 92, W - 56, 1, p->gray[18]);
 
     /* three windows: shutter, aperture, frames */
+#ifdef CONFIG_6D2
     static const char *const names[3] = { "快门", "光圈", "张数" };
+#else
+    static const char *const names[3] = { "SHUTTER", "APERTURE", "FRAME" };
+#endif
     const int col[3] = { 28, 268, 488 };
     for (int i = 0; i < 3; i++)
         text_gray(&fos_font_xs, col[i], 132, names[i], 40, 48);
@@ -551,7 +532,11 @@ void fos_hud_plate_rows(uint8_t *buf, int pitch, int y0, int rows, const struct 
     text_gray(&fos_font_md, col[1], ty + 62, "f", h->lit ? 70 : 30, 0);
     (void) w;
     if (h->finished)
+#ifdef CONFIG_6D2
         text_led(&fos_font_lg,col[2],ty+46,"拍完",h->blink,0);
+#else
+        seg_text(col[2], ty, h->blink ? "End" : "   ", 1);
+#endif
     else
     {
         snprintf(b, sizeof(b), "%d", h->frame);
@@ -575,8 +560,13 @@ void fos_hud_plate_rows(uint8_t *buf, int pitch, int y0, int rows, const struct 
             text_gray(&fos_font_xs, x - tw / 2, my + 30, b, 40, 0);
         }
     }
+#ifdef CONFIG_6D2
     text_gray(&fos_font_xs, mx0 - 70, my + 5, "欠曝", 30, 24);
     text_gray(&fos_font_xs, mx1 + 16, my + 5, "过曝", 30, 24);
+#else
+    text_gray(&fos_font_xs, mx0 - 70, my + 5, "UNDER", 30, 24);
+    text_gray(&fos_font_xs, mx1 + 16, my + 5, "OVER", 30, 24);
+#endif
     if (h->lit && h->meter)
     {
         int thirds = h->want - h->fstop;            /* + : brighter than the aperture set wants (over) */
@@ -596,7 +586,11 @@ void fos_hud_plate_rows(uint8_t *buf, int pitch, int y0, int rows, const struct 
     for (int i = 0; i < n; i++)
         fill(fx + i * fw, 364, fw - 3 > 1 ? fw - 3 : 1, 10, i < done ? p->gray[60] : i == done ? p->red : p->gray[14]);
     if (h->need_wind)
+#ifdef CONFIG_6D2
         text_led(&fos_font_mdb, 28, 420, "请过片", h->blink, 24);
+#else
+        text_led(&fos_font_mdb, 28, 420, "WIND ON", h->blink, 24);
+#endif
 
     /* the way back to the film OS */
 #ifdef FOS_TRASH_ICON
@@ -611,7 +605,7 @@ void fos_hud_plate_rows(uint8_t *buf, int pitch, int y0, int rows, const struct 
         }
     text_gray(&fos_font_xs, hx, H - 22, hint, 36, 24);
 #else
-    const char *hint = FOS_KEY_TRASH "  主页     PLAY  成片";
+    const char *hint = FOS_KEY_TRASH "  Home     PLAY  Prints";
     int hw = fos_text_w(&fos_font_xs, hint, 24);
     text_gray(&fos_font_xs, W - 28 - hw, H - 22, hint, 36, 24);
 #endif

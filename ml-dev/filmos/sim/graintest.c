@@ -529,6 +529,38 @@ static void check_no_room(void)
     ok("with no room for the plate, the grain is drawn and nothing is kept", built && refused > 0 && same && !held, b);
 }
 
+/* The plate the camera builds in two passes, a row of draws blended along and then seven rows down,
+ * and read a run at a time by pointer, holds and gives what plate_px's 49 draws a cell and plate_at's
+ * fold a cell did, to the byte: mono and colour, a draw a pixel up to the widest clump, over the
+ * shadows, the mid tones and the highlights, and from the frame's own origin, so the bands' mirrored
+ * reads and the wraps at the plate's width are all in it (FOS_PLATE_SLOW is the old way) */
+static uint8_t fast_px[H * W * 3], slow_px[H * W * 3];
+static void check_plate_fast(void)
+{
+    char b[200];
+    static const int cs[] = { 0, 128, 384, 640 }, lv[] = { 30, 120, 220 };
+    int cases = 0, differ = 0;
+    setenv("FOS_PLATE", "8", 1);
+    for (int m = 0; m < 2; m++)
+        for (unsigned i = 0; i < sizeof(cs) / sizeof(cs[0]); i++)
+            for (unsigned l = 0; l < sizeof(lv) / sizeof(lv[0]); l++)
+            {
+                unsetenv("FOS_PLATE_SLOW");
+                fos_dev_test_plate_reset();
+                fos_dev_test_grain(fast_px, W, H, cs[i], W, STOCK_GRAIN, m, lv[l]);
+                setenv("FOS_PLATE_SLOW", "1", 1);
+                fos_dev_test_plate_reset();
+                fos_dev_test_grain(slow_px, W, H, cs[i], W, STOCK_GRAIN, m, lv[l]);
+                cases++;
+                if (memcmp(fast_px, slow_px, sizeof(fast_px))) differ++;
+            }
+    unsetenv("FOS_PLATE_SLOW");
+    unsetenv("FOS_PLATE");
+    fos_dev_test_plate_reset();
+    snprintf(b, sizeof(b), "%d of %d prints differ", differ, cases);
+    ok("the plate built in two passes and read in runs is the plate cell by cell", differ == 0, b);
+}
+
 int main(int argc, char **argv)
 {
     char b[200];
@@ -752,6 +784,7 @@ int main(int argc, char **argv)
         ok("the strength's absolute scale is the one the checks were read at", s == 2400, b);
     }
     check_no_room();
+    check_plate_fast();
     font_checks();
 
     printf("graintest: %s\n", fail ? "failed" : "all passed");

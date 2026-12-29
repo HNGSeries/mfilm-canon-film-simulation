@@ -35,7 +35,7 @@ static void card_canister(int t_ms)
 {
     if (!ui_roll.loaded) return;
     struct fos_can *c = ui_can(ui_roll.film);
-    struct fos_can_pose p = { (CARD_X + CARD_W / 2) * 256, CAN_FLOOR, CAN_SCALE, 0, 256, 256, 70, 0 };
+    struct fos_can_pose p = { (CARD_X + CARD_W / 2) * 256, CAN_FLOOR, CAN_SCALE, 0, 256, 256, 70, 0, 0 };
     p.rot = (int) ((int64_t) t_ms * 65536 / 24000);
     fos_can_draw(cv, c, &p);
 }
@@ -55,19 +55,19 @@ static void film_card()
 {
     fos_rrect(cv, CARD_X, CARD_Y, CARD_W, CARD_H, 18, FC(RAMP_GRAY, 15), OPAQUE);
     int cx = CARD_X + CARD_W / 2;
-    char b[64];
+    char b[200];
     if (!ui_roll.loaded)
     {
         /* an empty chamber */
         fos_rrect_line(cv, cx - 40, CARD_Y + 60, 80, 132, 14, 2, FC(RAMP_GRAY, 48), OPAQUE);
-        fos_text_c(cv, &fos_font_lg, cx, CARD_Y + 240, "未装卷", C_TEXT, OPAQUE, 0);
-        fos_text_c(cv, &fos_font_sm, cx, CARD_Y + 266, "装卷后就能拍照", C_TEXT3, OPAQUE, 0);
+        fos_text_c(cv, &fos_font_lg, cx, CARD_Y + 240, T("No film"), C_TEXT, OPAQUE, 0);
+        fos_text_cfit(cv, &fos_font_sm, cx, CARD_Y + 266, T("Load a roll to start shooting"), C_TEXT3, OPAQUE, 0, CARD_W - 16);
         return;
     }
 
-    fos_text_c(cv, &fos_font_xs, cx, CARD_Y + 26, "机内", C_TEXT3, OPAQUE, 48);
+    fos_text_c(cv, &fos_font_xs, cx, CARD_Y + 26, T("IN CAMERA"), C_TEXT3, OPAQUE, 48);
     int y = CARD_Y + 250;
-    snprintf(b, sizeof(b), "第%03d卷", ui_roll.number);
+    snprintf(b, sizeof(b), T("ROLL %03d"), ui_roll.number);
     fos_text_c(cv, &fos_font_xs, cx, y, b, C_ACCENT, OPAQUE, 64);
     fos_text_c(cv, &fos_font_lg, cx, y + 30, fos_films[ui_roll.film].name, C_TEXT, OPAQUE, 0);
 
@@ -83,10 +83,10 @@ static void film_card()
         fos_fill(cv, sx + shot * (fw + gap), sy, fw, 12, C_ACCENT);
     int left = n - shot;
     if (left > 0)
-        snprintf(b, sizeof(b), "已拍%d张 " T_DOT " 剩%d张", shot, left);
+        snprintf(b, sizeof(b), T("%d shot " T_DOT " %d left"), shot, left);
     else
-        snprintf(b, sizeof(b), ui_realistic() ? "本卷已拍完 " T_DOT " 倒卷后换卷" : "本卷已拍完 " T_DOT " 待冲洗");
-    fos_text_c(cv, &fos_font_sm, cx, sy + 36, b, left > 0 ? C_TEXT2 : C_RED, OPAQUE, 0);
+        snprintf(b, sizeof(b), "%s", ui_realistic() ? T("End of roll " T_DOT " rewind to load") : T("End of roll " T_DOT " ready to develop"));
+    fos_text_cfit(cv, &fos_font_sm, cx, sy + 36, b, left > 0 ? C_TEXT2 : C_RED, OPAQUE, 0, CARD_W - 16);
 }
 
 /* ---------------------------------------------------------------- home */
@@ -143,8 +143,8 @@ static void home_bake()
 {
     ui_bg_plain();
     ui_to_bg(1);
-    ui_status_bar("主页");
-    struct hint h[] = { { "^v", "选择" }, { "SET", "打开" }, { FOS_KEY_INFO, "设置" }, { "PLAY", "成片" }, { "MENU", "相机" } };
+    ui_status_bar(T("HOME"));
+    struct hint h[] = { { "^v", T("Select") }, { "SET", T("Open") }, { FOS_KEY_INFO, T("Settings") }, { "PLAY", T("Prints") }, { "MENU", T("Camera") } };
     ui_hints(h, 5);
     film_card();
     ui_to_bg(0);
@@ -267,7 +267,8 @@ int home_update(int dt)
     return moving;
 }
 
-static const char *hud_names[] = { "经典", "简约", "旁轴", "纯净", "关闭" };
+/* i18n: sm mdb */
+static const char *hud_names[] = { N_("Classic"), N_("Minimal"), N_("Rangefinder"), N_("Clean"), N_("Off") };
 static const char *const size_letters[] = { "S", "M", "L" };
 
 static void home_row(int i, int selected)
@@ -275,42 +276,43 @@ static void home_row(int i, int selected)
     int action = home_rows[i], y = home_y[i], h = home_y[i + 1] - y, first = i == 0;
     const char *title = "";
     int icon = ICON_FILM;
-    char sub[96], tb[48];
+    char sub[240], tb[160];
     int left = ui_roll.exposures - ui_roll.shot;
     switch (action)
     {
         case HA_LOAD:
-            title = "装入胶卷";
-            snprintf(sub, sizeof(sub), "选择喜欢的胶卷开始拍摄");
+            title = T("Load film");
+            snprintf(sub, sizeof(sub), "%s", T("Choose a stock and start shooting"));
             break;
         case HA_ROLL:
             icon = ICON_ROLL;
-            snprintf(tb, sizeof(tb), "%s " T_DOT " %d/%d", fos_films[ui_roll.film].name, ui_roll.shot, ui_roll.exposures);
+            snprintf(tb, sizeof(tb), /* i18n: lg mdb */ T("%s " T_DOT " %d of %d"), fos_films[ui_roll.film].name, ui_roll.shot, ui_roll.exposures);
             title = tb;
-            snprintf(sub, sizeof(sub), "剩%d张 " T_DOT " 最近拍摄 " T_DOT " %s本卷", left, ui_realistic() ? "倒回" : "结束");
+            snprintf(sub, sizeof(sub), ui_realistic() ? T("%d left " T_DOT " the last frames " T_DOT " rewind the roll")
+                                                       : T("%d left " T_DOT " the last frames " T_DOT " finish the roll"), left);
             break;
         case HA_END:
             icon = ICON_PRINTS;
-            snprintf(tb, sizeof(tb), ui_realistic() ? "倒回第%03d卷" : "冲洗第%03d卷", ui_roll.number);
+            snprintf(tb, sizeof(tb), /* i18n: lg mdb */ ui_realistic() ? T("Rewind roll %03d") : T("Develop roll %03d"), ui_roll.number);
             title = tb;
-            snprintf(sub, sizeof(sub), "%s " T_DOT " 已拍完%d张", fos_films[ui_roll.film].name, ui_roll.exposures);
+            snprintf(sub, sizeof(sub), T("%s " T_DOT " all %d frames shot"), fos_films[ui_roll.film].name, ui_roll.exposures);
             break;
         case HA_FILM:
-            title = roll_done() ? "换新卷" : "换胶卷";
-            snprintf(sub, sizeof(sub), "%s", roll_done() ? "本卷已送到暗房" :
-                     ui_realistic() ? "先倒回本卷" : "先结束本卷");
+            title = roll_done() ? T("Load a new film") : T("Change film");
+            snprintf(sub, sizeof(sub), "%s", roll_done() ? T("This roll waits in the darkroom") :
+                     ui_realistic() ? T("Rewinds this roll first") : T("Finishes this roll first"));
             break;
         case HA_DARK:
             icon = ICON_PRINTS;
-            title = "暗房";
-            snprintf(sub, sizeof(sub), "冲洗胶卷 " T_DOT " 查看成片");
+            title = T("Darkroom");
+            snprintf(sub, sizeof(sub), "%s", T("Develop your rolls " T_DOT " your prints"));
             break;
         case HA_SETTINGS:
             icon = ICON_SYSTEM;
-            title = "设置";
-            snprintf(sub, sizeof(sub), "%s取景器 " T_DOT " %s尺寸 " T_DOT " %s",
-                     hud_names[fos_port_get(FS_HUD) ? fos_clamp(fos_port_get(FS_HUD_STYLE), 0, FOS_HUD_STYLES - 1) : FOS_HUD_STYLES],
-                     size_letters[fos_clamp(fos_port_get(FS_SIZE), 0, FOS_SIZES - 1)], ui_realistic() ? "拟真" : "基础");
+            title = T("Settings");
+            snprintf(sub, sizeof(sub), T("%s viewfinder " T_DOT " %s prints " T_DOT " %s"),
+                     T(hud_names[fos_port_get(FS_HUD) ? fos_clamp(fos_port_get(FS_HUD_STYLE), 0, FOS_HUD_STYLES - 1) : FOS_HUD_STYLES]),
+                     size_letters[fos_clamp(fos_port_get(FS_SIZE), 0, FOS_SIZES - 1)], ui_realistic() ? T("Realistic") : T("Basic"));
             break;
     }
     int x = LIST_X + 20;
@@ -320,13 +322,13 @@ static void home_row(int i, int selected)
         fos_rrect_line(cv, LIST_X, y + 4, LIST_W, h - 8, 12, 1, selected ? C_ACCENT : C_ACCENT2, OPAQUE);
         ui_icon(icon, x + 14, y + h / 2, C_ACCENT, OPAQUE);
         fos_text(cv, &fos_font_lg, x + 46, y + 46, title, C_TEXT, OPAQUE, 0);
-        fos_text_fit(cv, &fos_font_sm, x + 46, y + 70, sub, C_TEXT2, OPAQUE, 0, FOS_BIG(FOS_W, LIST_X + LIST_W - 36 - (x + 46)));
+        fos_text_fit(cv, &fos_font_sm, x + 46, y + 70, sub, C_TEXT2, OPAQUE, 0, LIST_X + LIST_W - 36 - (x + 46));
         fos_tri(cv, LIST_X + LIST_W - 22, y + h / 2, 9, 0, C_ACCENT, OPAQUE);
         return;
     }
     ui_icon(icon, x + 14, y + h / 2, selected ? C_ACCENT : C_TEXT3, OPAQUE);
     fos_text(cv, &fos_font_mdb, x + 46, y + 31, title, selected ? C_TEXT : C_TEXT2, OPAQUE, 0);
-    fos_text_fit(cv, &fos_font_sm, x + 46, y + 52, sub, C_TEXT3, OPAQUE, 0, FOS_BIG(FOS_W, LIST_X + LIST_W - 36 - (x + 46)));
+    fos_text_fit(cv, &fos_font_sm, x + 46, y + 52, sub, C_TEXT3, OPAQUE, 0, LIST_X + LIST_W - 36 - (x + 46));
     fos_tri(cv, LIST_X + LIST_W - 22, y + h / 2, 8, 0, selected ? C_TEXT2 : FC(RAMP_GRAY, 60), OPAQUE);
 }
 
@@ -403,73 +405,85 @@ struct item
     const char *help;
 };
 
-static const char *const apkey_choices[] = { "Av 拨轮", "上下键", "仅菜单" };
-static const char *const start_choices[] = { "关闭", "无胶卷时", "总是" };
-static const char *const mode_choices[] = { "基础", "拟真" };
-static const char *const iso_choices[] = { "自由", "锁定" };
-static const char *const flip_choices[] = { "自动", "正常", "倒置", "镜像" };
-static const char *const size_choices[] = { "小", "中", "大" };
+/* i18n: mdb */
+static const char *const apkey_choices[] = { N_("Dial in Av"), N_("Up / Down"), N_("Menu only") };
+/* i18n: mdb */
+static const char *const start_choices[] = { N_("Off"), N_("When no film"), N_("Always") };
+/* i18n: mdb */
+static const char *const mode_choices[] = { N_("Basic"), N_("Realistic") };
+/* i18n: mdb */
+static const char *const iso_choices[] = { N_("Free"), N_("Locked") };
+/* i18n: mdb */
+static const char *const flip_choices[] = { N_("Auto"), N_("Normal"), N_("Upside down"), N_("Mirrored") };
+/* i18n: mdb */
+static const char *const size_choices[] = { N_("Small"), N_("Medium"), N_("Large") };
 
+/* i18n: md sm */
 static const struct item settings_items[] =
 {
-    { "取景器", IT_CHOICE, VS_FINDER, hud_names, FOS_HUD_STYLES + 1, "选择实时取景时显示的信息" },
-    { "曝光模拟", IT_TOGGLE, FS_EXPSIM, 0, 0, "开启可预览实际曝光 关闭会提亮画面方便手动对焦" },
-    { "成片尺寸", IT_CHOICE, FS_SIZE, size_choices, FOS_SIZES, "尺寸越大能放得越大 冲洗也更慢" },
-    { "日期印记", IT_TOGGLE, FS_STAMP, 0, 0, "在每张成片的角落印上拍摄日期" },
-    { "拍摄模式", IT_CHOICE, FS_MODE, mode_choices, 2, "基础模式拍完直接冲洗 拟真模式要先倒卷" },
-    { "胶卷 ISO", IT_CHOICE, FS_ISO_LOCK, iso_choices, 2, "锁定时使用胶卷感光度 自由时可自行调整" },
-    { "手动镜头", IT_PAGE, PAGE_LENS, 0, 0, "手动设置相机无法读取的转接镜头光圈" },
-    { "高级设置", IT_PAGE, PAGE_ADVANCED, 0, 0, "指示灯 过片 开机 屏幕色彩与调试日志" },
-    { "佳能菜单", IT_ACTION, FA_CANON_MENU, 0, 0, "进入佳能原厂菜单 可设置 RAW 等选项" },
-    { "关于", IT_INFO, -2, 0, 0, FOS_NAME " 作者 HNGSeries " T_DOT " 西文字体 Barlow 设计 Jeremy Tribby (SIL OFL)" },
-    { "支持 " FOS_NAME, IT_INFO, -3, 0, 0, "手机扫码支持开发者" },
+    { N_("Viewfinder"), IT_CHOICE, VS_FINDER, hud_names, FOS_HUD_STYLES + 1, N_("What shows over LiveView while you shoot.") },
+    { N_("Exposure simulation"), IT_TOGGLE, FS_EXPSIM, 0, 0, N_("On: LiveView shows the exposure you'll get. Off: bright, to focus a manual lens.") },
+    { N_("Print size"), IT_CHOICE, FS_SIZE, size_choices, FOS_SIZES, N_("How big the darkroom develops. Bigger prints zoom in further and take longer.") },
+    { N_("Date stamp"), IT_TOGGLE, FS_STAMP, 0, 0, N_("The day it was shot in the corner of each print, like a compact's data back.") },
+    { N_("Film mode"), IT_CHOICE, FS_MODE, mode_choices, 2, N_("Basic: a finished roll goes straight to the darkroom. Realistic: rewind it first.") },
+    { N_("Film ISO"), IT_CHOICE, FS_ISO_LOCK, iso_choices, 2, N_("Locked: the ISO stays at the film's while a roll is in. Free: turn it as you like.") },
+    { N_("Flash"), IT_TOGGLE, FS_FLASH, 0, 0, N_("On: a flash that is raised, or on the hot shoe, fires. Off: it never does.") },
+    { N_("Manual lens"), IT_PAGE, PAGE_LENS, 0, 0, N_("The aperture of an adapted lens, which the camera can't read.") },
+    { N_("Advanced"), IT_PAGE, PAGE_ADVANCED, 0, 0, N_("LEDs, wind lever, start up, screen colour, the debug log.") },
+    { N_("Canon menu"), IT_ACTION, FA_CANON_MENU, 0, 0, N_("Leave and open the camera's own menu (format card, RAW...).") },
+    { N_("About"), IT_INFO, -2, 0, 0, N_(FOS_NAME " by HNGSeries " T_DOT " Barlow typeface by Jeremy Tribby (SIL OFL)") },
+    { N_("Support " FOS_NAME), IT_INFO, -3, 0, 0, N_("Scan the code with your phone to buy the developer a coffee.") },
+    { N_("Language"), IT_CHOICE, FS_LANG, 0, FOS_NLANG + 1, N_("Auto: the language of the camera's own menu, where M" T_DOT "FILM has it.") },
 };
 
+/* i18n: md sm */
 static const struct item lens_items[] =
 {
-    { "镜头", IT_INFO, -1, 0, 0, "手动镜头不传递光圈信息 请在这里设置" },
-    { "光圈", IT_FSTOP, FS_FSTOP, 0, 0, "按镜头光圈环设置 取景器显示并记入拍摄记录" },
-    { "最大光圈", IT_FSTOP, FS_LENS_WIDE, 0, 0, "手动镜头的最大光圈 即最小光圈数值" },
-    { "光圈控制", IT_CHOICE, FS_APKEYS, apkey_choices, 3, "实时取景时调整光圈的方式" },
+    { N_("Lens"), IT_INFO, -1, 0, 0, N_("Adapted manual lenses report no aperture: set it here.") },
+    { N_("Aperture"), IT_FSTOP, FS_FSTOP, 0, 0, N_("The f-stop on the lens ring. Shown in the HUD, logged for the lab.") },
+    { N_("Widest aperture"), IT_FSTOP, FS_LENS_WIDE, 0, 0, N_("Your manual lens' widest f-stop: the ring stops there.") },
+    { N_("Aperture control"), IT_CHOICE, FS_APKEYS, apkey_choices, 3, N_("How to turn the aperture ring in LiveView.") },
 };
 
+/* i18n: md sm */
 static const struct item advanced_items[] =
 {
-    { "半按亮灯", IT_TOGGLE, FS_LEDS, 0, 0, "测光或转动拨轮时点亮读数" },
-    { "对焦屏", IT_TOGGLE, FS_FOCUS, 0, 0, "模拟裂像对焦屏或旁轴黄斑 仅供装饰" },
-    { "手动过片", IT_TOGGLE, FS_WIND, 0, 0, "每拍一张按 SET 过片" },
-    { "取景器显示电量", IT_TOGGLE, FS_HUD_BATT, 0, 0, "在读数旁显示电量" },
-    { "启动页面", IT_CHOICE, FS_STARTUP, start_choices, 3, "选择开机时是否显示胶卷库" },
-    { "开机动画", IT_TOGGLE, FS_BOOTANIM, 0, 0, "开机时播放光圈动画" },
-    { "页面渐变", IT_TOGGLE, FS_FADE, 0, 0, "胶卷库 暗房和成片之间使用渐变切换" },
-    { "隐藏佳能图标", IT_TOGGLE, FS_CANON_OFF, 0, 0, "隐藏佳能曝光标尺 图标和对焦框" },
-    { "屏幕色彩", IT_PAGE, PAGE_SCREEN, 0, 0, "按眼前景物校准屏幕色彩" },
-    { "屏幕方向", IT_CHOICE, FS_SCR_FLIP, flip_choices, 4, "自动跟随屏幕方向 显示颠倒时可手动选择" },
-    { "回放只显示成片", IT_TOGGLE, FS_PLAYLOCK, 0, 0, "开启后隐藏还没冲洗的原片" },
-    { "重新应用胶卷设置", IT_ACTION, FA_REAPPLY, 0, 0, "手动改过照片风格 白平衡或 ISO 后可重新应用" },
-    { "调试日志", IT_TOGGLE, FS_DEBUG, 0, 0, "写入 ML/FILMROLL.LOG 用于排查问题" },
+    { N_("LEDs on half-press"), IT_TOGGLE, FS_LEDS, 0, 0, N_("Like a real SLR: the readout lights while metering, and when you turn a dial.") },
+    { N_("Focusing screen"), IT_TOGGLE, FS_FOCUS, 0, 0, N_("A split-image circle, or the rangefinder's patch (decoration only).") },
+    { N_("Wind lever"), IT_TOGGLE, FS_WIND, 0, 0, N_("After each frame the viewfinder asks for SET, to wind on.") },
+    { N_("Battery in the viewfinder"), IT_TOGGLE, FS_HUD_BATT, 0, 0, N_("A small battery beside the readout.") },
+    { N_("Start screen"), IT_CHOICE, FS_STARTUP, start_choices, 3, N_("The film shelf when the camera turns on.") },
+    { N_("Boot animation"), IT_TOGGLE, FS_BOOTANIM, 0, 0, N_("The aperture opening on the name at power on.") },
+    { N_("Page fade"), IT_TOGGLE, FS_FADE, 0, 0, N_("A short fade between the shelf, the darkroom and the prints. Off: they change at once.") },
+    { N_("Hide Canon's graphics"), IT_TOGGLE, FS_CANON_OFF, 0, 0, N_("Canon's exposure scale and icons stay off the viewfinder. Its focus frame goes too.") },
+    { N_("Screen colour"), IT_PAGE, PAGE_SCREEN, 0, 0, N_("Match these colours to what you see around you.") },
+    { N_("Screen orientation"), IT_CHOICE, FS_SCR_FLIP, flip_choices, 4, N_("Auto follows the hinge. Set one if the screen shows the wrong way round.") },
+    { N_("PLAY shows prints only"), IT_TOGGLE, FS_PLAYLOCK, 0, 0, N_("Canon's playback would show frames the darkroom hasn't developed.") },
+    { N_("Re-apply film settings"), IT_ACTION, FA_REAPPLY, 0, 0, N_("After changing picture style, white balance or ISO by hand.") },
+    { N_("Debug log"), IT_TOGGLE, FS_DEBUG, 0, 0, N_("Writes ML/FILMROLL.LOG for troubleshooting.") },
 };
 
 static const char *const std_choices[] = { "Canon", "Rec.709" };
 
+/* i18n: md sm */
 static const struct item screen_items[] =
 {
-    { "转换", IT_CHOICE, FS_SCR_STD, std_choices, 2, "选择屏幕色彩转换方式" },
-    { "色彩", IT_LEVEL, FS_SCR_SAT, 0, 0, "调整色彩饱和度" },
-    { "色温", IT_LEVEL, FS_SCR_WARM, 0, 0, "整体偏蓝或偏暖 也影响白色" },
-    { "亮度", IT_LEVEL, FS_SCR_BRIGHT, 0, 0, "调整中间调亮度 保留黑白两端" },
-    { "重置", IT_ACTION, ACT_SCR_RESET, 0, 0, "恢复默认色彩" },
+    { N_("Conversion"), IT_CHOICE, FS_SCR_STD, std_choices, 2, N_("How colours are sent to the screen. Canon's way suits the EOS M.") },
+    { N_("Colour"), IT_LEVEL, FS_SCR_SAT, 0, 0, N_("Less or more saturated.") },
+    { N_("Warmth"), IT_LEVEL, FS_SCR_WARM, 0, 0, N_("Towards blue or towards amber, white included.") },
+    { N_("Brightness"), IT_LEVEL, FS_SCR_BRIGHT, 0, 0, N_("Deeper or lighter mid tones; black and white stay.") },
+    { N_("Reset"), IT_ACTION, ACT_SCR_RESET, 0, 0, N_("Back to the colours as designed.") },
 };
 
 #define NITEMS(a) ((int) (sizeof(a) / sizeof((a)[0])))
 #define P_KNOBS   14            /* one per row: more rows than any page has */
 
-static struct { const char *title; const char *sub; const struct item *items; int n; int parent; } pages[PAGE_COUNT] =
+static struct { const char *title; const char *sub; const struct item *items; int n; int parent; } pages[PAGE_COUNT] =   /* i18n: lg sm */
 {
-    { "设置", "取景器 / 成片 / 拍摄模式", settings_items, NITEMS(settings_items), -1 },
-    { "手动镜头", "转接镜头的光圈", lens_items, NITEMS(lens_items), PAGE_SETTINGS },
-    { "高级设置", "相机和拍摄偏好", advanced_items, NITEMS(advanced_items), PAGE_SETTINGS },
-    { "屏幕色彩", "调整时即可预览效果", screen_items, NITEMS(screen_items), PAGE_ADVANCED },
+    { N_("Settings"), N_("The viewfinder, the prints, the film mode"), settings_items, NITEMS(settings_items), -1 },
+    { N_("Manual lens"), N_("Aperture for adapted lenses"), lens_items, NITEMS(lens_items), PAGE_SETTINGS },
+    { N_("Advanced"), N_("The details, and what you set once"), advanced_items, NITEMS(advanced_items), PAGE_SETTINGS },
+    { N_("Screen colour"), N_("Live: the whole film OS changes as you go"), screen_items, NITEMS(screen_items), PAGE_ADVANCED },
 };
 
 static int page, page_sel, page_top;
@@ -483,8 +497,11 @@ static int pg_get(int setting)
     return fos_port_get(setting);
 }
 
+static int lang_changed;        /* the language was set: the page is drawn anew in it */
+
 static void pg_set(int setting, int v)
 {
+    if (setting == FS_LANG) lang_changed = 1;
     if (setting == VS_FINDER)
     {
         fos_port_set(FS_HUD, v < FOS_HUD_STYLES);
@@ -564,11 +581,11 @@ static void page_bake()
 {
     ui_bg_plain();
     ui_to_bg(1);
-    ui_status_bar("设置");
-    fos_text(cv, &fos_font_lg, P_X + 4, 80, pages[page].title, C_TEXT, OPAQUE, 0);
-    fos_text(cv, &fos_font_sm, P_X + 4, 104, pages[page].sub, C_TEXT3, OPAQUE, 0);
-    struct hint h[] = { { "^v", "选择" }, { "<>", "更改" }, { "SET", "切换" }, { "MENU", "返回" } };
-    struct hint hs[] = { { "^v", "选择" }, { "<>", "调整" }, { "MENU", "返回" } };
+    ui_status_bar(T("SETTINGS"));
+    fos_text(cv, &fos_font_lg, P_X + 4, 80, T(pages[page].title), C_TEXT, OPAQUE, 0);
+    fos_text(cv, &fos_font_sm, P_X + 4, 104, T(pages[page].sub), C_TEXT3, OPAQUE, 0);
+    struct hint h[] = { { "^v", T("Select") }, { "<>", T("Change") }, { "SET", T("Toggle") }, { "MENU", T("Back") } };
+    struct hint hs[] = { { "^v", T("Select") }, { "<>", T("Adjust") }, { "MENU", T("Back") } };
     if (page == PAGE_SCREEN) ui_hints(hs, 3);
     else ui_hints(h, 4);
     fos_rrect(cv, PV_X, PV_Y, PV_W, PV_H, 16, FC(RAMP_GRAY, 15), OPAQUE);
@@ -671,6 +688,11 @@ void page_key(int k)
             if (it->kind == IT_TOGGLE) change(it, 0);
             else if (it->kind == IT_CHOICE)
                 pg_set(it->setting, (pg_get(it->setting) + 1) % it->n);
+            /* SET goes round, as on a choice: past f/22 back to the widest the lens opens
+             * (the Aperture) or to f/0.95 (the Widest aperture), so SET alone reaches every stop
+             * (it stopped at f/22, #269); Left and Right still stop at the ends */
+            else if (it->kind == IT_FSTOP && pg_get(it->setting) >= fos_nfstops - 1)
+                fos_port_set(it->setting, it->setting == FS_FSTOP ? fos_port_get(FS_LENS_WIDE) : 0);
             else if (it->kind == IT_FSTOP) change(it, 1);
             else if (it->kind == IT_PAGE) ui_go(SCR_PAGE, it->setting, GO_PUSH);
             else if (it->kind == IT_ACTION && it->setting == ACT_SCR_RESET)
@@ -679,14 +701,14 @@ void page_key(int k)
                 fos_port_set(FS_SCR_SAT, 0);
                 fos_port_set(FS_SCR_WARM, 0);
                 fos_port_set(FS_SCR_BRIGHT, 0);
-                ui_toast("默认屏幕色彩");
+                ui_toast(T("Screen colour as designed"));
             }
             else if (it->kind == IT_ACTION)
             {
                 fos_port_action(it->setting, 0, 0);
                 if (it->setting == FA_CANON_MENU) ui_leave();
                 if (it->setting == FA_REAPPLY)
-                    ui_toast(ui_roll.loaded ? "回到拍摄画面后应用胶卷设置" : "尚未装卷");
+                    ui_toast(ui_roll.loaded ? T("Film settings go in when you return to the camera") : T("No film loaded"));
             }
             break;
         case FK_MENU:
@@ -700,6 +722,14 @@ void page_key(int k)
     }
     if (page_sel < page_top) page_top = page_sel;
     if (page_sel >= page_top + P_ROWS) page_top = page_sel - P_ROWS + 1;
+    if (lang_changed)
+    {
+        /* the texts baked into the page are in the old language: all of it again */
+        lang_changed = 0;
+        fos_ui_lang();
+        page_bake();
+        dirty = D_ALL;
+    }
     page_damage(dirty);
 }
 
@@ -734,7 +764,7 @@ int page_update(int dt)
 
 static void preview_caption(const char *s)
 {
-    fos_text_cfit(cv, &fos_font_xs, PV_X + PV_W / 2, PV_Y + PV_H - 14, s, C_TEXT3, OPAQUE, FOS_BIG(48, 16), FOS_BIG(FOS_W, PV_W - 16));
+    fos_text_cfit(cv, &fos_font_xs, PV_X + PV_W / 2, PV_Y + PV_H - 14, s, C_TEXT3, OPAQUE, FOS_BIG(48, 16), PV_W - 16);
 }
 
 /* a dusk scene through the viewfinder, with the HUD as set */
@@ -777,7 +807,11 @@ static void preview_finder()
                 fos_fill(cv, sx + sw - 12, sy + 8 + i * 12, 5, 1, FC(RAMP_GRAY, 120));
             fos_tri(cv, sx + sw - 16, sy + 8 + 5 * 12, 6, 0, FC(RAMP_RED, 150), OPAQUE);
             fos_text(cv, &fos_font_xs_fine, sx + 50, sy + sh - 3, "125   f4   12", led, OPAQUE, 16);
+#ifdef CONFIG_6D2
             if (wind) fos_text(cv, &fos_font_xs_fine, sx + 6, sy + sh - 3, "过片", FC(RAMP_RED, 150), OPAQUE, 16);
+#else
+            if (wind) fos_text(cv, &fos_font_xs_fine, sx + 6, sy + sh - 3, "WIND", FC(RAMP_RED, 150), OPAQUE, 16);
+#endif
             if (batt) fos_rrect_line(cv, sx + sw - 16, sy + sh - 24, 10, 6, 1, 1, FC(RAMP_GRAY, 150), OPAQUE);
             break;
         case FOS_HUD_MINIMAL:
@@ -815,16 +849,17 @@ static void preview_finder()
         fos_rrect_line(cv, vx - 11, vy - 8, 22, 16, 1, 1, FC(RAMP_GRAY, 200), OPAQUE);
 
     /* what that means */
-    static const char *const about[] = { "单反标尺 指针和指示灯", "角落显示读数",
-                                         "亮框和指针", "拍摄后只显示张数",
-                                         "仅佳能原厂画面" };
-    const char *l2 = expsim == 0 ? "提亮画面方便对焦" :
+    /* i18n: sm */
+    static const char *const about[] = { N_("An SLR finder: LEDs and a needle"), N_("A small readout in the corner"),
+                                         N_("Bright frame lines and a needle"), N_("The count after a shot, no more"),
+                                         N_("Canon's own screen only") };
+    const char *l2 = expsim == 0 ? T("LiveView bright, to focus by") :
                      style == FOS_HUD_STYLES ? "" :
-                     style == FOS_HUD_CLEAN ? "不叠加信息" :
-                     fos_port_get(FS_LEDS) ? "半按点亮指示灯" : "指示灯常亮";
-    fos_text_cfit(cv, &fos_font_sm, PV_X + PV_W / 2, sy + sh + 32, about[fos_clamp(style, 0, FOS_HUD_STYLES)], C_TEXT2, OPAQUE, 0, FOS_BIG(FOS_W, PV_W - 16));
-    fos_text_cfit(cv, &fos_font_sm, PV_X + PV_W / 2, sy + sh + 54, l2, C_TEXT3, OPAQUE, 0, FOS_BIG(FOS_W, PV_W - 16));
-    preview_caption("实时取景预览");
+                     style == FOS_HUD_CLEAN ? T("Nothing over the picture") :
+                     fos_port_get(FS_LEDS) ? T("LEDs light on half-press") : T("LEDs always lit");
+    fos_text_cfit(cv, &fos_font_sm, PV_X + PV_W / 2, sy + sh + 32, T(about[fos_clamp(style, 0, FOS_HUD_STYLES)]), C_TEXT2, OPAQUE, 0, PV_W - 16);
+    fos_text_cfit(cv, &fos_font_sm, PV_X + PV_W / 2, sy + sh + 54, l2, C_TEXT3, OPAQUE, 0, PV_W - 16);
+    preview_caption(T("LIVEVIEW PREVIEW"));
 }
 
 /* the print sizes, one inside the other: what the darkroom will make */
@@ -840,11 +875,13 @@ static void preview_size()
         fos_rrect_line(cv, cx - w[i] / 2, by - h, w[i], h, 4, on ? 2 : 1, on ? C_ACCENT : FC(RAMP_GRAY, 70), OPAQUE);
         fos_text(cv, &fos_font_xs, cx - w[i] / 2 + 7, by - h + 16, size_letters[i], on ? C_ACCENT : C_TEXT3, OPAQUE, 0);
     }
-    static const char *const what[FOS_SIZES] = { "720 " T_TIMES " 480 屏幕尺寸", "宽高各为原片三分之一", "宽高各为原片一半" };
-    static const char *const more[FOS_SIZES] = { "最快 不可放大", "约原片九分之一 可放大", "约原片四分之一 最慢" };
-    fos_text_cfit(cv, &fos_font_sm, cx, by + 28, what[sel], C_TEXT2, OPAQUE, 0, FOS_BIG(FOS_W, PV_W - 16));
-    fos_text_cfit(cv, &fos_font_sm, cx, by + 50, more[sel], C_TEXT3, OPAQUE, 0, FOS_BIG(FOS_W, PV_W - 16));
-    preview_caption("成片尺寸");
+    /* i18n: sm */
+    static const char *const what[FOS_SIZES] = { N_("720 " T_TIMES " 480, the screen's"), N_("A third of the sensor each way"), N_("Half the sensor each way") };
+    /* i18n: sm */
+    static const char *const more[FOS_SIZES] = { N_("The quickest. No zoom."), N_("About 2 MP from 18. Zooms in."), N_("About 4.5 MP from 18. Slowest.") };
+    fos_text_cfit(cv, &fos_font_sm, cx, by + 28, T(what[sel]), C_TEXT2, OPAQUE, 0, PV_W - 16);
+    fos_text_cfit(cv, &fos_font_sm, cx, by + 50, T(more[sel]), C_TEXT3, OPAQUE, 0, PV_W - 16);
+    preview_caption(T("PRINT SIZE"));
 }
 
 /* a print with the date in its corner, as the data back burns it in */
@@ -857,8 +894,8 @@ static void preview_stamp()
     fos_disc(cv, (x + w - 46) * 256, (y + 34) * 256, 13 * 256, FC(RAMP_GRAY, 250), OPAQUE);
     if (fos_port_get(FS_STAMP))
         fos_text_r(cv, &fos_font_mdb, x + w - 10, y + h - 9, "'26 11 09", FC(RAMP_ORANGE, 200), OPAQUE, 24);
-    fos_text_cfit(cv, &fos_font_sm, PV_X + PV_W / 2, y + h + 40, fos_port_get(FS_STAMP) ? "每张都印上日期" : "不印日期", C_TEXT2, OPAQUE, 0, FOS_BIG(FOS_W, PV_W - 16));
-    preview_caption("日期印记");
+    fos_text_cfit(cv, &fos_font_sm, PV_X + PV_W / 2, y + h + 40, fos_port_get(FS_STAMP) ? T("The day, on every print") : T("No date on the prints"), C_TEXT2, OPAQUE, 0, PV_W - 16);
+    preview_caption(T("DATE STAMP"));
 }
 
 /* the two film modes: what happens at the end of a roll */
@@ -866,10 +903,10 @@ static void preview_mode()
 {
     int cx = PV_X + PV_W / 2, real = ui_realistic();
     ui_icon(ICON_ROLL, cx, PV_Y + 60, C_ACCENT, OPAQUE);
-    fos_text_c(cv, &fos_font_lg, cx, PV_Y + 116, real ? "拟真" : "基础", C_TEXT, OPAQUE, 0);
-    fos_text_cfit(cv, &fos_font_sm, cx, PV_Y + 146, real ? "像胶片相机一样" : "拍完直接冲洗", C_TEXT2, OPAQUE, 0, FOS_BIG(FOS_W, PV_W - 16));
-    fos_text_cfit(cv, &fos_font_sm, cx, PV_Y + 168, real ? "冲洗前要先倒卷" : "没有可倒回的胶卷", C_TEXT2, OPAQUE, 0, FOS_BIG(FOS_W, PV_W - 16));
-    preview_caption("拍摄模式");
+    fos_text_c(cv, &fos_font_lg, cx, PV_Y + 116, real ? T("Realistic") : T("Basic"), C_TEXT, OPAQUE, 0);
+    fos_text_cfit(cv, &fos_font_sm, cx, PV_Y + 146, real ? T("Rewind the roll, as on a film") : T("Shoot the roll, develop it."), C_TEXT2, OPAQUE, 0, PV_W - 16);
+    fos_text_cfit(cv, &fos_font_sm, cx, PV_Y + 168, real ? T("camera, before it is developed.") : T("Nothing to rewind."), C_TEXT2, OPAQUE, 0, PV_W - 16);
+    preview_caption(T("FILM MODE"));
 }
 
 static void preview_iso()
@@ -879,10 +916,10 @@ static void preview_iso()
     if (ui_roll.loaded) snprintf(b, sizeof(b), "ISO %d", fos_films[fos_clamp(ui_roll.film, 0, fos_nfilms - 1)].box_iso);
     else snprintf(b, sizeof(b), "ISO 400");
     fos_text_c(cv, &fos_font_xl, cx, PV_Y + 100, b, locked ? C_ACCENT : C_TEXT, OPAQUE, 0);
-    fos_text_c(cv, &fos_font_xs, cx, PV_Y + 130, locked ? "锁定" : "自由", C_TEXT3, OPAQUE, 48);
-    fos_text_cfit(cv, &fos_font_sm, cx, PV_Y + 166, locked ? "感光度跟随胶卷" : "装卷时设置感光度", C_TEXT2, OPAQUE, 0, FOS_BIG(FOS_W, PV_W - 16));
-    fos_text_cfit(cv, &fos_font_sm, cx, PV_Y + 188, locked ? "转拨轮后仍会恢复" : "之后可用拨轮更改", C_TEXT2, OPAQUE, 0, FOS_BIG(FOS_W, PV_W - 16));
-    preview_caption("胶卷感光度");
+    fos_text_c(cv, &fos_font_xs, cx, PV_Y + 130, locked ? T("LOCKED") : T("FREE"), C_TEXT3, OPAQUE, 48);
+    fos_text_cfit(cv, &fos_font_sm, cx, PV_Y + 166, locked ? T("A film has one speed: turn") : T("Loading a roll sets the film's ISO;"), C_TEXT2, OPAQUE, 0, PV_W - 16);
+    fos_text_cfit(cv, &fos_font_sm, cx, PV_Y + 188, locked ? T("the dial and it comes back.") : T("the dial changes it after that."), C_TEXT2, OPAQUE, 0, PV_W - 16);
+    preview_caption(T("FILM ISO"));
 }
 
 static void preview_lens()
@@ -892,16 +929,16 @@ static void preview_lens()
     ui_aperture(cx, cy, 68, open, 3000 + (4096 - open) * 3);
     const struct item *it = &pages[page].items[page_sel];
     int idx = it->setting == FS_LENS_WIDE ? fos_port_get(FS_LENS_WIDE) : fos_port_get(FS_FSTOP);
-    char ap[8], b[24];
+    char ap[8], b[120];
     fos_format_fstop(ap, sizeof(ap), idx);
     snprintf(b, sizeof(b), "f/%s", ap);
     fos_text_c(cv, &fos_font_xl, cx, cy + 126, b, C_TEXT, OPAQUE, 0);
     if (it->setting == FS_LENS_WIDE)
-        snprintf(b, sizeof(b), "镜头最大光圈");
+        snprintf(b, sizeof(b), "%s", T("WIDEST THE LENS OPENS"));
     else
-        snprintf(b, sizeof(b), "按光圈环设置");
-    fos_text_cfit(cv, &fos_font_xs, cx, cy + 148, b, C_ACCENT2, OPAQUE, 32, FOS_BIG(FOS_W, PV_W - 16));
-    preview_caption("光圈");
+        snprintf(b, sizeof(b), "%s", T("SET ON THE RING"));
+    fos_text_cfit(cv, &fos_font_xs, cx, cy + 148, b, C_ACCENT2, OPAQUE, 32, PV_W - 16);
+    preview_caption(T("APERTURE"));
 }
 
 /* swatches of the labels' inks and a grey wedge: compare with the boxes */
@@ -910,14 +947,18 @@ static void preview_chart()
     static const struct { int ramp, level; const char *name; } inks[8] =
     {
         { RAMP_AMBER, 190, "GOLD" }, { RAMP_RED, 150, "RED" }, { RAMP_ORANGE, 160, "PORTRA" }, { RAMP_CRIMSON, 128, "EKTAR" },
+#ifdef CONFIG_6D2
         { RAMP_GREEN, 140, "FUJI" }, { RAMP_VIOLET, 118, "VELVIA" }, { RAMP_BLUE, 160, "ILFORD" }, { RAMP_LEADER, 120, "胶卷" },
+#else
+        { RAMP_GREEN, 140, "FUJI" }, { RAMP_VIOLET, 118, "VELVIA" }, { RAMP_BLUE, 160, "ILFORD" }, { RAMP_LEADER, 120, "FILM" },
+#endif
     };
     int x0 = PV_X + 14, y0 = PV_Y + 16, sw = 50, gap = 6;
     for (int i = 0; i < 8; i++)
     {
         int x = x0 + (i % 4) * (sw + gap), y = y0 + (i / 4) * 74;
         fos_rrect(cv, x, y, sw, 44, 8, FC(inks[i].ramp, inks[i].level), OPAQUE);
-        fos_text_cfit(cv, &fos_font_xs, x + sw / 2, y + 60, inks[i].name, C_TEXT3, OPAQUE, 16, FOS_BIG(FOS_W, PV_W - 16));
+        fos_text_cfit(cv, &fos_font_xs, x + sw / 2, y + 60, inks[i].name, C_TEXT3, OPAQUE, 16, PV_W - 16);
     }
     /* eleven steps from black to white: the darkest two should still differ */
     int wy = y0 + 160, ww = PV_W - 28;
@@ -929,7 +970,7 @@ static void preview_chart()
     fos_rrect_line(cv, x0 - 1, wy - 1, ww + 2, 38, 2, 1, FC(RAMP_GRAY, 60), OPAQUE);
     fos_text(cv, &fos_font_xs, x0, wy + 54, "0", C_TEXT3, OPAQUE, 0);
     fos_text_r(cv, &fos_font_xs, x0 + ww, wy + 54, "100%", C_TEXT3, OPAQUE, 0);
-    preview_caption("测试图");
+    preview_caption(T("TEST CHART"));
 }
 
 /* the donation links as QR codes (ML/DATA/FOSQR.BIN, see tools/genqr.py),
@@ -1032,8 +1073,8 @@ static void preview_support()
     {
         int up = nfollow ? 24 : 0;
         ui_aperture(cx, PV_Y + 80 - up, 40, 1700, 5000);
-        fos_text_c(cv, &fos_font_lg, cx, PV_Y + 162 - up, "谢谢", C_TEXT, OPAQUE, 0);
-        fos_text_cfit(cv, &fos_font_sm, cx, PV_Y + 186 - up, "感谢使用 " FOS_NAME, C_TEXT2, OPAQUE, 0, FOS_BIG(FOS_W, PV_W - 16));
+        fos_text_c(cv, &fos_font_lg, cx, PV_Y + 162 - up, T("Thank you"), C_TEXT, OPAQUE, 0);
+        fos_text_cfit(cv, &fos_font_sm, cx, PV_Y + 186 - up, T("for shooting film with " FOS_NAME), C_TEXT2, OPAQUE, 0, PV_W - 16);
         fy = PV_Y + 196;
     }
     else if (nqr == 1)
@@ -1051,25 +1092,25 @@ static void preview_support()
     if (nfollow) draw_follows(cx, fy);
     /* the big UI's letters leave no room for the caption under the accounts */
     if (!nfollow || !FOS_BIG(0, 1))
-        fos_text_cfit(cv, &fos_font_xs, cx, PV_Y + PV_H - 14, "支持", C_TEXT3, OPAQUE, 48, FOS_BIG(FOS_W, PV_W - 16));
+        fos_text_cfit(cv, &fos_font_xs, cx, PV_Y + PV_H - 14, T("SUPPORT"), C_TEXT3, OPAQUE, 48, PV_W - 16);
 }
 
 static void preview_about()
 {
     int cx = PV_X + PV_W / 2;
-    fos_text_cfit(cv, &fos_font_xs, cx, PV_Y + PV_H - 14, "关于", C_TEXT3, OPAQUE, 48, FOS_BIG(FOS_W, PV_W - 16));
+    fos_text_cfit(cv, &fos_font_xs, cx, PV_Y + PV_H - 14, T("ABOUT"), C_TEXT3, OPAQUE, 48, PV_W - 16);
     ui_aperture(cx, PV_Y + 56, 40, 1700, 5000);
     fos_text_c(cv, &fos_font_lg, cx, PV_Y + 132, FOS_NAME, C_TEXT, OPAQUE, 64);
-    char m[48];
-    snprintf(m, sizeof(m), "适用机型 %s", fos_port_model());
-    fos_text_cfit(cv, &fos_font_sm, cx, PV_Y + 156, m, C_TEXT2, OPAQUE, 0, FOS_BIG(FOS_W, PV_W - 16));
+    char m[160];
+    snprintf(m, sizeof(m), T("Film OS for the %s"), fos_port_model());
+    fos_text_cfit(cv, &fos_font_sm, cx, PV_Y + 156, m, C_TEXT2, OPAQUE, 0, PV_W - 16);
     /* who made it, then what it stands on */
-    fos_text_cfit(cv, &fos_font_xs, cx, PV_Y + 186, FOS_NAME " 作者 HNGSERIES", C_TEXT2, OPAQUE, 24, FOS_BIG(FOS_W, PV_W - 16));
-    char b[48];
-    snprintf(b, sizeof(b), "版本 %s " T_DOT " %s", fos_port_version(), __DATE__);
-    fos_text_cfit(cv, &fos_font_xs, cx, PV_Y + 204, b, C_TEXT3, OPAQUE, 24, FOS_BIG(FOS_W, PV_W - 16));
-    fos_text_cfit(cv, &fos_font_xs, cx, PV_Y + 222, "内置魔灯", C_TEXT3, OPAQUE, 24, FOS_BIG(FOS_W, PV_W - 16));
-    fos_text_cfit(cv, &fos_font_xs, cx, PV_Y + 240, "西文字体 Barlow " T_DOT " SIL OFL", C_TEXT3, OPAQUE, 24, FOS_BIG(FOS_W, PV_W - 16));
+    fos_text_cfit(cv, &fos_font_xs, cx, PV_Y + 186, FOS_NAME " BY HNGSERIES", C_TEXT2, OPAQUE, 24, PV_W - 16);
+    char b[160];
+    snprintf(b, sizeof(b), T("VERSION %s " T_DOT " %s"), fos_port_version(), __DATE__);
+    fos_text_cfit(cv, &fos_font_xs, cx, PV_Y + 204, b, C_TEXT3, OPAQUE, 24, PV_W - 16);
+    fos_text_cfit(cv, &fos_font_xs, cx, PV_Y + 222, "MAGIC LANTERN INSIDE", C_TEXT3, OPAQUE, 24, PV_W - 16);
+    fos_text_cfit(cv, &fos_font_xs, cx, PV_Y + 240, "BARLOW TYPEFACE " T_DOT " SIL OFL", C_TEXT3, OPAQUE, 24, PV_W - 16);
 }
 
 /* an on / off switch; k = 0..1 where the knob is */
@@ -1110,9 +1151,62 @@ static void level_slider(int rx, int cy, float k, int value, int selected)
 static void page_row(const struct item *it, int i, int y, int selected)
 {
     int base = y + 30;
-    fos_text(cv, &fos_font_md, P_X + 22, base, it->label, selected ? C_TEXT : C_TEXT2, OPAQUE, 0);
     int rx = P_X + P_W - 20;
-    char b[48];
+    char b[200], v[200];
+    /* the language's row says what it is in English as well, for whoever cannot read the language set */
+    if (it->setting == FS_LANG && fos_lang_now() != FOS_LANG_EN) snprintf(b, sizeof(b), "%s / Language", T(it->label));
+    else snprintf(b, sizeof(b), "%s", T(it->label));
+    /* the value, written before the label so the two can be measured together */
+    v[0] = 0;
+    const struct fos_font *lf = &fos_font_md, *vf = &fos_font_mdb;
+    int vw = 0;                         /* what the value takes at the right, beside its text */
+    switch (it->kind)
+    {
+        case IT_CHOICE:
+        case IT_FSTOP:
+        {
+            int k = pg_get(it->setting);
+            if (it->setting == FS_LANG)
+                snprintf(v, sizeof(v), "%s", k > 0 && k <= FOS_NLANG ? fos_lang_name(k - 1) : /* i18n: mdb */ T("Auto"));
+            else if (it->kind == IT_CHOICE)
+                snprintf(v, sizeof(v), "%s", T(it->choices[fos_clamp(k, 0, it->n - 1)]));
+            else
+            {
+                char ap[8];
+                fos_format_fstop(ap, sizeof(ap), k);
+                snprintf(v, sizeof(v), "f/%s", ap);
+            }
+            vw = selected ? 32 : 0;
+            break;
+        }
+        case IT_INFO:
+            vf = &fos_font_md;
+            if (it->setting == -1)
+                snprintf(v, sizeof(v), "%s", fos_port_lens_manual() ? T("Manual") : fos_port_lens_name());
+            else if (it->setting == -3)
+            {
+                if (nqr < 0) qr_load();
+                snprintf(v, sizeof(v), "%s", nqr > 0 ? T("Scan the code") : "");
+            }
+            else
+                snprintf(v, sizeof(v), "%s", fos_port_version());
+            break;
+        default:
+            break;
+    }
+#ifdef FOS_BIGUI
+    /* a long label and its value: both in the normal UI's size when they would meet */
+    if (v[0] && fos_text_w(lf, b, 0) + fos_text_w(vf, v, 0) + vw + 16 > rx - (P_X + 22))
+    {
+        lf = &fos_font_md_fine;
+        vf = vf == &fos_font_md ? &fos_font_md_fine : &fos_font_mdb_fine;
+    }
+    else if (!v[0] && it->kind != IT_LEVEL)
+        lf = fos_fit_font(lf, b, 0, rx - (P_X + 22) - (it->kind == IT_TOGGLE ? 64 : 16));
+#else
+    (void) vw;
+#endif
+    fos_text(cv, lf, P_X + 22, base, b, selected ? C_TEXT : C_TEXT2, OPAQUE, 0);
     switch (it->kind)
     {
         case IT_TOGGLE:
@@ -1121,16 +1215,7 @@ static void page_row(const struct item *it, int i, int y, int selected)
         case IT_CHOICE:
         case IT_FSTOP:
         {
-            int v = pg_get(it->setting);
-            if (it->kind == IT_CHOICE)
-                snprintf(b, sizeof(b), "%s", it->choices[fos_clamp(v, 0, it->n - 1)]);
-            else
-            {
-                char ap[8];
-                fos_format_fstop(ap, sizeof(ap), v);
-                snprintf(b, sizeof(b), "f/%s", ap);
-            }
-            int w = fos_text_w(&fos_font_mdb, b, 0);
+            int w = fos_text_w(vf, v, 0);
             fcol vc = selected ? C_ACCENT : C_TEXT2;
             if (selected)
             {
@@ -1138,7 +1223,7 @@ static void page_row(const struct item *it, int i, int y, int selected)
                 fos_tri(cv, rx - 4, y + P_ROW_H / 2 - 1, 7, 0, C_TEXT3, OPAQUE);
                 rx -= 14;
             }
-            fos_text_r(cv, &fos_font_mdb, rx, base, b, vc, OPAQUE, 0);
+            fos_text_r(cv, vf, rx, base, v, vc, OPAQUE, 0);
             break;
         }
         case IT_ACTION:
@@ -1149,16 +1234,7 @@ static void page_row(const struct item *it, int i, int y, int selected)
             level_slider(rx, y + P_ROW_H / 2, knob[i].x, fos_port_get(it->setting), selected);
             break;
         case IT_INFO:
-            if (it->setting == -1)
-                snprintf(b, sizeof(b), "%s", fos_port_lens_manual() ? "手动" : fos_port_lens_name());
-            else if (it->setting == -3)
-            {
-                if (nqr < 0) qr_load();
-                snprintf(b, sizeof(b), "%s", nqr > 0 ? "扫码" : "");
-            }
-            else
-                snprintf(b, sizeof(b), "%s", fos_port_version());
-            fos_text_r(cv, &fos_font_md, rx, base, b, C_TEXT3, OPAQUE, 0);
+            fos_text_r(cv, vf, rx, base, v, C_TEXT3, OPAQUE, 0);
             break;
     }
 }
@@ -1206,7 +1282,7 @@ void page_draw()
         /* help for the selected row, fading in */
         float a = clampf(help_fade / 260.0f, 0, 1);
         if (!ui_toast_up())
-            fos_text_fit(cv, &fos_font_sm, P_X + 22, HINTS_Y - 14, items[page_sel].help, C_TEXT3, (int) (ease_out(a) * 256), 0, FOS_BIG(FOS_W, FOS_W - P_X - 22 - 16));
+            fos_text_fit(cv, &fos_font_sm, P_X + 22, HINTS_Y - 14, T(items[page_sel].help), C_TEXT3, (int) (ease_out(a) * 256), 0, FOS_W - P_X - 22 - 16);
     }
     if (!(what & D_LIST)) return;
     fos_clip(cv, 0, P_LIST_Y - 2, PV_X - 4, P_LIST_Y + P_ROWS * P_ROW_H + 2);
@@ -1244,9 +1320,9 @@ static void roll_bake()
 {
     ui_bg_plain();
     ui_to_bg(1);
-    ui_status_bar("胶卷");
-    struct hint h1[] = { { "SET", ui_realistic() ? "倒卷" : "结束本卷" }, { "MENU", "返回" } };
-    struct hint h2[] = { { "SET", "装入胶卷" }, { "MENU", "返回" } };
+    ui_status_bar(T("ROLL"));
+    struct hint h1[] = { { "SET", ui_realistic() ? T("Rewind roll") : T("Finish roll") }, { "MENU", T("Back") } };
+    struct hint h2[] = { { "SET", T("Load film") }, { "MENU", T("Back") } };
     if (ui_roll.loaded) ui_hints(h1, 2); else ui_hints(h2, 2);
     ui_to_bg(0);
 }
@@ -1372,7 +1448,7 @@ static void counter_dial(float frames)
     if (frames < -0.75f) snprintf(b, sizeof(b), "S");
     else snprintf(b, sizeof(b), "%d", shown < 0 ? 0 : shown);
     fos_text_c(cv, &fos_font_num, DIAL_CX, DIAL_CY + 26, b, C_TEXT, OPAQUE, 0);
-    fos_text_c(cv, &fos_font_xs, DIAL_CX, DIAL_CY + 52, "张数", C_TEXT3, OPAQUE, 48);
+    fos_text_c(cv, &fos_font_xs, DIAL_CX, DIAL_CY + 52, T("FRAMES"), C_TEXT3, OPAQUE, 48);
 }
 
 void roll_draw()
@@ -1392,33 +1468,33 @@ void roll_draw()
     ui_bg_restore(0, 0, FOS_W, FOS_H);
     counter_dial(dial.x);
     int x = 336;
-    char b[96];
+    char b[200];
     if (!ui_roll.loaded)
     {
-        fos_text(cv, &fos_font_xs, x, 96, "未装卷", C_ACCENT, OPAQUE, 64);
-        fos_text(cv, &fos_font_lg, x, 132, "相机内无胶卷", C_TEXT, OPAQUE, 0);
-        fos_text(cv, &fos_font_sm, x, 160, "请从胶卷库中选一卷", C_TEXT3, OPAQUE, 0);
+        fos_text(cv, &fos_font_xs, x, 96, T("NO ROLL"), C_ACCENT, OPAQUE, 64);
+        fos_text(cv, &fos_font_lg, x, 132, T("The camera is empty"), C_TEXT, OPAQUE, 0);
+        fos_text(cv, &fos_font_sm, x, 160, T("Load a roll from the film shelf."), C_TEXT3, OPAQUE, 0);
         return;
     }
     const struct fos_film *f = &fos_films[ui_roll.film];
-    snprintf(b, sizeof(b), "第%03d卷", ui_roll.number);
+    snprintf(b, sizeof(b), T("ROLL %03d"), ui_roll.number);
     fos_text(cv, &fos_font_xs, x, 96, b, C_ACCENT, OPAQUE, 64);
     fos_text(cv, &fos_font_lg, x, 132, f->name, C_TEXT, OPAQUE, 0);
-    snprintf(b, sizeof(b), "%s " T_DOT " ISO %d " T_DOT " %d张", f->process, f->box_iso, ui_roll.exposures);
+    snprintf(b, sizeof(b), T("%s " T_DOT " ISO %d " T_DOT " %d exposures"), f->process, f->box_iso, ui_roll.exposures);
     fos_text(cv, &fos_font_sm, x, 158, b, C_TEXT2, OPAQUE, 0);
     if (ui_roll.loaded_at[0])
     {
-        snprintf(b, sizeof(b), "已装入%s", ui_roll.loaded_at);
+        snprintf(b, sizeof(b), T("Loaded %s"), ui_roll.loaded_at);
         fos_text(cv, &fos_font_sm, x, 180, b, C_TEXT3, OPAQUE, 0);
     }
 
     /* the last frames, newest first */
     int y = 220;
-    fos_text(cv, &fos_font_xs, x, y, "最近拍摄", C_TEXT3, OPAQUE, 48);
+    fos_text(cv, &fos_font_xs, x, y, T("LAST FRAMES"), C_TEXT3, OPAQUE, 48);
     fos_fill(cv, x, y + 8, 340, 1, C_LINE);
     y += 34;
     if (!ui_roll.nrecent)
-        fos_text(cv, &fos_font_sm, x, y, "还没拍照 " T_MDASH " 新胶卷", C_TEXT3, OPAQUE, 0);
+        fos_text(cv, &fos_font_sm, x, y, T("Nothing shot yet " T_MDASH " the roll is fresh."), C_TEXT3, OPAQUE, 0);
     for (int i = 0; i < ui_roll.nrecent && i < FOS_RECENT; i++, y += 30)
     {
         snprintf(b, sizeof(b), "%d", ui_roll.recent[i].no);
@@ -1431,20 +1507,20 @@ void roll_draw()
     if (rewinding && ui_realistic())
     {
         float t = clampf(rewind_t / 900.0f, 0, 1);
-        fos_text_c(cv, &fos_font_lg, 360, 420, "正在倒卷" T_ELLIPSIS, FC(RAMP_GRAY, (int) (240 * ease_out(t))), OPAQUE, 0);
+        fos_text_c(cv, &fos_font_lg, 360, 420, T("Rewinding" T_ELLIPSIS), FC(RAMP_GRAY, (int) (240 * ease_out(t))), OPAQUE, 0);
     }
-    char body[96];
+    char body[320];
     int left = ui_roll.exposures - ui_roll.shot;
     if (left > 0)
     {
-        snprintf(b, sizeof(b), ui_realistic() ? "倒回第%03d卷?" : "结束第%03d卷?", ui_roll.number);
-        snprintf(body, sizeof(body), "剩%d张未拍 可立即冲洗或换卷", left);
+        snprintf(b, sizeof(b), ui_realistic() ? T("Rewind roll %03d?") : T("Finish roll %03d?"), ui_roll.number);
+        snprintf(body, sizeof(body), T("%d frames stay unexposed. Develop it now, or load a new roll first."), left);
     }
     else
     {
-        snprintf(b, sizeof(b), "第%03d卷已拍完", ui_roll.number);
-        snprintf(body, sizeof(body), ui_realistic() ? "倒卷后可冲洗或换新卷"
-                                                    : "可以立即冲洗或先装新卷");
+        snprintf(b, sizeof(b), T("Roll %03d is finished"), ui_roll.number);
+        snprintf(body, sizeof(body), "%s", ui_realistic() ? T("Rewind it, then develop it now or load a new roll first.")
+                                                          : T("Develop it now, or load a new roll first."));
     }
-    ui_sheet3(sheet.x, b, body, "立即冲洗", "新胶卷", left > 0 ? "取消" : "稍后");
+    ui_sheet3(sheet.x, b, body, T("Develop now"), T("New roll"), left > 0 ? T("Cancel") : T("Not now"));
 }

@@ -4,6 +4,72 @@ The camera side, version by version. The files for each are in the
 [releases](https://github.com/HNGSeries/mfilm-canon-film-simulation/releases); Darkrooms has
 [its own](https://github.com/HNGSeries/Darkrooms-app/releases). [ภาษาไทย](CHANGELOG.th.md)
 
+## 0.3.0
+
+Film OS 2: a faster shelf and darkroom, the film OS in 25 languages, and on the EOS M, M-Film Core.
+
+- **M-Film Core on the EOS M** ([#284](../../pull/284)). The EOS M's zip is Magic Lantern cut down to what M-Film
+  uses, with the film OS built in instead of loaded as a module. The camera starts straight into M-Film; there is
+  no Magic Lantern menu. On an EOS M the shelf went from 13.5 to 20-28 frames a second, and a Medium print from
+  72-89 s a frame to 48-50 s. Every other camera keeps the full Magic Lantern build, with the rest of what is new here.
+- **The shelf draws each canister once** ([#284](../../pull/284)) and then only copies it, so a turn of the dial is
+  a fraction of the work it was. The canister in the middle stands larger again. Tried on the EOS M's Core
+  build; not yet with the module build on the other cameras.
+- **Faster developing** ([#284](../../pull/284)): the grain is built in two passes, and the RAW is read without a
+  seek before every piece. The copy out of Canon's card buffer goes in words instead of bytes: on an EOS M it
+  took 6 to 8.5 s of a frame, now 1.5 s.
+- **25 languages** ([#284](../../pull/284)): *Settings → Language*, the EOS M's own menu languages: English, German,
+  French, Dutch, Danish, Portuguese, Finnish, Italian, Ukrainian, Norwegian, Swedish, Spanish, Greek, Russian,
+  Polish, Czech, Hungarian, Romanian, Turkish, Arabic, Thai, Chinese (Simplified and Traditional), Korean and
+  Japanese, film descriptions included. *Auto* shows English for now. The viewfinder's words stay English. The
+  translations are not checked by native speakers yet. Tried on an EOS M, every language up to Chinese
+  (Simplified); Chinese (Traditional), Korean and Japanese not yet.
+- **All 79 films** on every camera, Core too ([#288](../../pull/288)). Tried on an EOS M.
+- **Rewind from the Darkroom** ([#284](../../pull/284)): SET on the roll in the camera asks to rewind it, and it
+  then waits in the list to be developed. Tried on an EOS M.
+- **EOS M: hold DOWN to star a film** ([#284](../../pull/284)); the EOS M has no TRASH key while the film OS is
+  up. Not tried on a camera yet.
+- **Settings → Flash** ([#284](../../pull/284)) turns Canon's flash firing on and off, on a camera that can.
+  Not tried on a camera yet.
+- **Classic viewfinder** ([#284](../../pull/284)): the strip down the right is gone; one bar under the picture.
+  Not tried on a camera yet.
+- **Links go to mfilm.app** ([#284](../../pull/284)): the darkroom's line and the card's README.
+
+The colour tables are 0.2.6's: a roll develops to the same colour as in 0.2.8.
+
+## 0.2.8
+
+A faster film shelf, and three fixes from reports. Nothing new to press: the shelf, its labels and the prints are
+what they were.
+
+- **Changing shelf and loading a roll start sooner** ([#265](../../pull/265)): the shelf's background is kept
+  instead of drawn again, and a canister's label is painted when it first shows, the next ones while the shelf
+  rests. The first frame of a new shelf takes a third of the work it did (15.3 M instructions to 4.7 M, counted on
+  the simulator built for the camera's processor), a roll's loading the same (13.6 M to 4.6 M).
+- **A slow camera spins the shelf faster** ([#271](../../pull/271)). An EOS M's log had the shelf at 13 frames a
+  second with the canisters already at their simplest. Two changes for such a camera:
+  a frame that is already late no longer waits another 10 ms before the next, and while the shelf moves the
+  canisters are drawn at half their width, each column shown twice. At rest they are whole and sharp, as
+  before. A camera that keeps up draws them whole all the time. A moving frame is 27% less work on the simulator;
+  on the EOS M that should be near 19 or 20 frames a second, which has not been measured on a camera yet.
+- **The debug log says more about the shelf** ([#271](../../pull/271)): the time labels took
+  (`+ N label paint`, and a line `N labels painted in N ms`), and how many frames were drawn the quick way
+  (`quality N, N coarse`). A shelf entered again paints each label once, not twice.
+- **A develop the battery cut off is picked up again** ([#266](../../issues/266)). A power cut while developing
+  left a print, contact sheet or JPEG on the card that was there but not whole, and the darkroom counted the roll
+  as done. It now checks that each file is whole, says in the log which frame isn't, and develops that frame
+  again. The reporter tried it on an EOS M: the roll went on developing after the interruption.
+- **A frame stopped halfway leaves no JPEG that looks finished** ([#270](../../issues/270)). Developing stopped
+  in the middle of a Medium or Large print (MENU, or the camera turning off) still closed the JPEG as if it were
+  whole: a picture with only its top rows. Such a file is now removed and the frame stays due; a card that 0.2.7
+  left that way has those frames developed again. A roll without a contact sheet opens Prints on its first print
+  instead of a black page. Not tried on a camera yet.
+- **Settings > Manual lens: SET goes round past f/22** ([#269](../../issues/269)). SET stepped the Aperture and
+  the Widest aperture up to f/22 and stopped there; now it goes round to the widest stop, so SET alone reaches
+  every stop. Left and Right still stop at the ends. Not tried on a camera yet.
+
+The colour tables are 0.2.6's: prints are the same as 0.2.7's.
+
 ## 0.2.7
 
 - **Develop a roll again** ([#262](../../pull/262)): on a developed roll in the darkroom, RIGHT asks
