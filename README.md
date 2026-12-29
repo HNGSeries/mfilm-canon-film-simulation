@@ -322,6 +322,8 @@ roll you shot with its film, and develops them at full resolution.
 | Every film, full size, EXIF, contact sheets | ✓ | ✓ |
 | *Fast*: every core at once | | ✓ |
 | Price | free, with a Google account | **US$2.99 a month** or **US$14.99 once** (checkout shows your currency), updates included |
+| Effects for each roll (halation, light leaks, grain, blur) | – | ✓ |
+| Export with borders, for Instagram | ✓ | ✓ |
 
 The camera's own darkroom stays free and unlimited. Darkrooms goes with your **Google account**: no key to type in or keep.
 Click the badge at the top right → *Sign in with Google*, then *Get it monthly* or *Get it for life*. After you pay,

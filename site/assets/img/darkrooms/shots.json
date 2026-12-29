@@ -26,5 +26,19 @@
   "h": 824,
   "alt": "Darkrooms 0.3.5: the film canisters",
   "version": "0.3.5"
+ },
+ "effects": {
+  "src": "assets/img/darkrooms/effects-040.webp",
+  "w": 1600,
+  "h": 1000,
+  "alt": "Darkrooms 0.4.0, the Effects page: a night street with halation glowing round its neon signs, and the sliders beside it",
+  "version": "0.4.0"
+ },
+ "export": {
+  "src": "assets/img/darkrooms/export-040.webp",
+  "w": 1600,
+  "h": 1000,
+  "alt": "Darkrooms 0.4.0, the Export page: a developed picture as a film strip on white 4:5 paper",
+  "version": "0.4.0"
  }
 }
