@@ -135,13 +135,7 @@ void fos_text_rtl(int on);
 #define FOS_KEY_TRASH "AV"
 #else
 #define FOS_KEY_INFO  "INFO"
-#ifdef CONFIG_6D2
-/* 用内部标识选择机身图标，不依赖字体里是否有垃圾桶字形。 */
-#define FOS_KEY_TRASH "\001"
-#define FOS_TRASH_ICON
-#else
 #define FOS_KEY_TRASH "TRASH"
-#endif
 #endif
 /* The EOS M and M2 have no trash button. Magic Lantern makes its TRASH of DOWN held half a second,
  * but only on Canon's shooting screen (that is what opens home there); with the film OS up DOWN is

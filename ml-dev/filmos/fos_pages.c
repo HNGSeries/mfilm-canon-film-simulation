@@ -807,11 +807,7 @@ static void preview_finder()
                 fos_fill(cv, sx + sw - 12, sy + 8 + i * 12, 5, 1, FC(RAMP_GRAY, 120));
             fos_tri(cv, sx + sw - 16, sy + 8 + 5 * 12, 6, 0, FC(RAMP_RED, 150), OPAQUE);
             fos_text(cv, &fos_font_xs_fine, sx + 50, sy + sh - 3, "125   f4   12", led, OPAQUE, 16);
-#ifdef CONFIG_6D2
-            if (wind) fos_text(cv, &fos_font_xs_fine, sx + 6, sy + sh - 3, "过片", FC(RAMP_RED, 150), OPAQUE, 16);
-#else
             if (wind) fos_text(cv, &fos_font_xs_fine, sx + 6, sy + sh - 3, "WIND", FC(RAMP_RED, 150), OPAQUE, 16);
-#endif
             if (batt) fos_rrect_line(cv, sx + sw - 16, sy + sh - 24, 10, 6, 1, 1, FC(RAMP_GRAY, 150), OPAQUE);
             break;
         case FOS_HUD_MINIMAL:
@@ -947,11 +943,7 @@ static void preview_chart()
     static const struct { int ramp, level; const char *name; } inks[8] =
     {
         { RAMP_AMBER, 190, "GOLD" }, { RAMP_RED, 150, "RED" }, { RAMP_ORANGE, 160, "PORTRA" }, { RAMP_CRIMSON, 128, "EKTAR" },
-#ifdef CONFIG_6D2
-        { RAMP_GREEN, 140, "FUJI" }, { RAMP_VIOLET, 118, "VELVIA" }, { RAMP_BLUE, 160, "ILFORD" }, { RAMP_LEADER, 120, "胶卷" },
-#else
         { RAMP_GREEN, 140, "FUJI" }, { RAMP_VIOLET, 118, "VELVIA" }, { RAMP_BLUE, 160, "ILFORD" }, { RAMP_LEADER, 120, "FILM" },
-#endif
     };
     int x0 = PV_X + 14, y0 = PV_Y + 16, sw = 50, gap = 6;
     for (int i = 0; i < 8; i++)

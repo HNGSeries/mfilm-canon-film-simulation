@@ -1167,50 +1167,6 @@ static void draw_glyph(struct fos_canvas *cv, const struct tglyph *g,
     }
 }
 
-#ifdef CONFIG_6D2
-#include "fos_zh.h"
-/* 实验卡没有语言包时，机身提示仍使用内置点阵。 */
-static int zh_index(int ch)
-{
-    int code = ch - CH_UNI;
-    if (code < 0x4e00 || code > 0x9fff) return -1;
-    int lo=0, hi=(int)(sizeof(zh_code)/sizeof(zh_code[0]))-1;
-    while (lo<=hi) {
-        int mid=(lo+hi)/2;
-        if (zh_code[mid]==code) return mid;
-        if (zh_code[mid]<code) lo=mid+1; else hi=mid-1;
-    }
-    return -1;
-}
-static int zh_size(const struct fos_font *f)
-{
-    return f->ascent<=16 ? 16 : f->ascent<=20 ? 20 : f->ascent<=27 ? 24 : 36;
-}
-/* 菜单和取景器共用同一套字形，所有写入均按目标画布裁剪。 */
-static void zh_draw(struct fos_canvas *cv,int zi,int x,int y,int size,int ramp,int lv,int solid,int alpha,
-                    uint8_t *buf,int pitch,int w,int h,const uint8_t *map)
-{
-    int side=size==16 ? 16 : 20;
-    const uint8_t *bits=side==16 ? zh_bits16[zi] : zh_bits20[zi];
-    y -= size - size/8;
-    for (int j=0;j<size;j++) {
-        int yy=y+j, row=(size==side ? j : (j*20+10)/size)*side;
-        for (int i=0;i<size;i++) {
-            int xx=x+i, k=row+(size==side ? i : (i*20+10)/size);
-            int v=(bits[k/4]>>((k%4)*2))&3;
-            if (!v) continue;
-            if (cv) {
-                if (xx<cv->cx0 || xx>=cv->cx1 || yy<cv->cy0 || yy>=cv->cy1) continue;
-                uint8_t *q=&PX(cv,xx,yy);
-                int a=v*alpha/3;
-                *q=a>=OPAQUE ? solid : fos_mix(*q,ramp,lv,a);
-            } else if (xx>=0 && xx<w && yy>=0 && yy<h && map[v*5]) buf[yy*pitch+xx]=map[v*5];
-        }
-    }
-}
-
-#endif
-
 int fos_text_w(const struct fos_font *f, const char *s, int track)
 {
     int pen = 0, prev = -1, ch;
@@ -1218,18 +1174,7 @@ int fos_text_w(const struct fos_font *f, const char *s, int track)
     if (track && text_rtl && has_rtl(s)) track = 0;     /* letters that join are never spaced out (text_seen) */
     while ((ch = next_ch(&s)) != 0)
     {
-        if (!glyph_get(f, ch, &g))
-        {
-#ifdef CONFIG_6D2
-            int zi = zh_index(ch);
-            if (zi < 0) continue;
-            int size = zh_size(f);
-            if (prev >= 0) pen += track;
-            pen += (size + 1) * 16;
-            prev = 0;
-#endif
-            continue;
-        }
+        if (!glyph_get(f, ch, &g)) continue;
         pen += GAP(f, prev, g) + g.adv;
         prev = g.kc;
     }
@@ -1267,19 +1212,7 @@ static int text_run(struct fos_canvas *cv, const struct fos_font *f, int x, int 
     struct tglyph g;
     while ((ch = next_ch(&s)) != 0)
     {
-        if (!glyph_get(f, ch, &g))
-        {
-#ifdef CONFIG_6D2
-            int zi = zh_index(ch);
-            if (zi < 0) continue;
-            int size = zh_size(f);
-            if (prev >= 0) pen += track;
-            zh_draw(cv, zi, (pen+8)>>4, y, size, ramp, lv, solid, alpha, 0, 0, 0, 0, 0);
-            pen += (size + 1) * 16;
-            prev = 0;
-#endif
-            continue;
-        }
+        if (!glyph_get(f, ch, &g)) continue;
         pen += GAP(f, prev, g);
         draw_glyph(cv, &g, (pen + 8) >> 4, y, ramp, lv, solid, alpha);
         pen += g.adv;
@@ -1404,19 +1337,7 @@ static int map_run(uint8_t *px, int pitch, int w, int h, const struct fos_font *
     struct tglyph tg;
     while ((ch = next_ch(&s)) != 0)
     {
-        if (!glyph_get(f, ch, &tg))
-        {
-#ifdef CONFIG_6D2
-            int zi = zh_index(ch);
-            if (zi < 0) continue;
-            int size = zh_size(f);
-            if (prev >= 0) pen += track;
-            zh_draw(0, zi, (pen+8)>>4, y, size, 0, 0, 0, 0, px, pitch, w, h, map);
-            pen += (size + 1) * 16;
-            prev = 0;
-#endif
-            continue;
-        }
+        if (!glyph_get(f, ch, &tg)) continue;
         const struct tglyph *g = &tg;
         pen += GAP(f, prev, tg);
         int gx = ((pen + 8) >> 4) + g->ox, gy = y + g->oy;

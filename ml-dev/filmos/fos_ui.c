@@ -10,10 +10,6 @@
 #include "fos_ui.h"
 #include "fos_dev.h"
 #include <string.h>
-#ifdef FOS_TRASH_ICON
-#include "fos_trash.h"
-#define TRASH_CAP_W 32
-#endif
 
 struct fos_canvas *cv;
 uint8_t *ui_bg;
@@ -283,20 +279,6 @@ static const char *key_name(const char *key)
 
 int ui_keycap(int x, int base, const char *key)
 {
-#ifdef FOS_TRASH_ICON
-    if (key[0] == FOS_KEY_TRASH[0])
-    {
-        fos_rrect_line(cv, x, base - 15, TRASH_CAP_W, 20, 6, 1, FC(RAMP_GRAY, 90), OPAQUE);
-        for (int j = 0; j < 16; j++)
-            for (int i = 0; i < 16; i++)
-            {
-                int a = fos_trash_alpha[j][i];
-                if (a) fos_blend(cv, x + (TRASH_CAP_W - 16) / 2 + i, base - 13 + j,
-                                 1, 1, C_TEXT2, a + (a == 255));
-            }
-        return TRASH_CAP_W;
-    }
-#endif
     /* arrows are drawn ("<>", "^v", or "<" alone), words are written; "_v" is DOWN held: the word and the arrow */
     int w;
     key = key_name(key);
@@ -326,9 +308,6 @@ int ui_keycap(int x, int base, const char *key)
 
 static int keycap_w(const char *key)
 {
-#ifdef FOS_TRASH_ICON
-    if (key[0] == FOS_KEY_TRASH[0]) return TRASH_CAP_W;
-#endif
     if (key[0] == '_') return fos_text_w(&fos_font_xs, T("HOLD"), 16) + 31;
     return key[0] == '<' || key[0] == '^' ? (key[1] ? 34 : 22) : fos_text_w(&fos_font_xs, key_name(key), 16) + 14;
 }
@@ -626,11 +605,7 @@ static void boot_draw(int t)
     int a = (int) (ease_out(tk) * 256);
     int track = (int) (160 - 96 * ease_out(tk));
     fos_text_c(cv, &fos_font_lg, 360, 290, FOS_NAME, C_TEXT, a, track);
-#ifdef CONFIG_6D2
-    fos_text_c(cv, &fos_font_xs, 360, 318, "35毫米胶片系统", C_TEXT3, (int) (ease_out(clampf((t - 750) / 600.0f, 0, 1)) * 256), 48);
-#else
     fos_text_c(cv, &fos_font_xs, 360, 318, "35 MM FILM SYSTEM", C_TEXT3, (int) (ease_out(clampf((t - 750) / 600.0f, 0, 1)) * 256), 48);
-#endif
     ui_damage_all();
 }
 

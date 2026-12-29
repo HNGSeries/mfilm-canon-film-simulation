@@ -39,7 +39,9 @@ EOSM2.103     testing   605952      Canon EOS M2 | New, on a port of Magic Lante
 7D2.112       no        -           Canon EOS 7D Mark II
 5D4.133       no        -           Canon EOS 5D Mark IV
 5DSR.112      no        -           Canon EOS 5DS R
-6D2.111       no        -           Canon EOS 6D Mark II
+# 6D2.111 sources match reticulatedpines/magiclantern_simplified dev at 142472e95054d73640f50789ac0fd66325499d82, excluding ML-SETUP.FIR.
+# The experimental build uses that newer ML core. Keep it out of release builds on the pinned base.
+6D2.111       planned   -           Canon EOS 6D Mark II | The film shelf, settings and darkroom screens were tested on firmware 1.1.1 with an experimental 0.2.7 build (#275). No release build yet. | ทดสอบหน้าชั้นฟิล์ม การตั้งค่า และห้องมืดบนเฟิร์มแวร์ 1.1.1 ด้วยรุ่นทดลอง 0.2.7 (#275) ยังไม่มีรุ่นให้ดาวน์โหลด
 850D.100      no        -           Canon EOS 850D / Rebel T8i
 # 800D: Magic Lantern has no platform folder for it at all, so no firmware is named (#161)
 800D.-        no        -           Canon EOS 800D / Rebel T7i / Kiss X9i (Magic Lantern has no port for it yet)

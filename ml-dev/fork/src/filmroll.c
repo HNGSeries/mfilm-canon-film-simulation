@@ -72,16 +72,6 @@ extern int is_continuous_af();  /* focus.c: LiveView, the lens on AF and Continu
 #include "fos_gate.h"
 
 #include <stdarg.h>
-#ifdef CONFIG_6D2
-/* 界面线程只提交单个事件。主任务串行排版和绘制，避免共享可变文本。 */
-enum zh_event { Z_LOG=1, Z_RAW, Z_REVIEW, Z_BOTH, Z_JPEG, Z_FONT, Z_ISO };
-static volatile unsigned zh_pending;
-static void zh_post(unsigned kind, unsigned arg)
-{
-    zh_pending = (kind << 24) | (arg & 0xffffff);
-}
-
-#endif
 
 extern int ml_started;
 extern void set_backlight_level(int level);
@@ -397,11 +387,7 @@ static void log_append(const char *text)
     if (!f)
     {
         film_notify_quiet(3000);
-#ifdef CONFIG_6D2
-        zh_post(Z_LOG,0);
-#else
         NotifyBox(3000, "filmroll: can't write %s", log_path);
-#endif
         return;
     }
     my_fprintf(f, "%s", text);
@@ -675,12 +661,8 @@ static void film_capture_check()
     if (raw && review_off) return;
     dbg("capture: quality %x, review %d", pic_quality, image_review_time);
     film_notify_quiet(6000);
-#ifdef CONFIG_6D2
-    zh_post(raw ? Z_REVIEW : review_off ? Z_RAW : Z_BOTH,0);
-#else
     NotifyBox(6000, "Film: in Canon's menu set %s%s%s", raw ? "" : "Image quality RAW",
               !raw && !review_off ? " and " : "", review_off ? "" : "Image review Off");
-#endif
 }
 
 /* ---------------------------------------------------------------- aperture */
@@ -796,11 +778,7 @@ static void record_frame(int file_number)
         dbg("frame %d: quality %x, no RAW", frames_shot, pic_quality);
         beep();
         film_notify_quiet(5000);
-#ifdef CONFIG_6D2
-        zh_post(Z_JPEG,frames_shot);
-#else
         NotifyBox(5000, "Frame %d is a JPEG: the darkroom can't develop it. Set Image quality RAW", frames_shot);
-#endif
     }
 
     for (int i = MIN(nrecent, FOS_RECENT - 1); i > 0; i--)
@@ -980,7 +958,7 @@ static uint8_t photo_pal[FOS_PRINT_COLOURS][3];
 #ifdef CONFIG_6D2
 extern void film6d2_publish(const uint32_t *);
 extern uint32_t ml_refresh_display_needed;
-#include "film6d2_palette.h"
+#include "fos_6d2_palette.h"
 #else
 static void palette_ours()
 {
@@ -1224,11 +1202,7 @@ static void open_ui(int screen)
         return;
     if (!fos_fonts_ready())
     {
-#ifdef CONFIG_6D2
-        zh_post(Z_FONT,0);
-#else
         NotifyBox(5000, "Film OS: ML/DATA/" FOS_FONT_FILE " is missing");
-#endif
         return;
     }
     ui_running = 1;
@@ -1432,39 +1406,31 @@ static int overdrawn(struct overdraw_check *o, const uint8_t *vram, uint8_t *sta
     return n;
 }
 
+#ifdef CONFIG_6D2
 /* 6D2 屏幕是 32 位图层。界面和行校验必须使用同一块 8 位索引画布，
  * 由魔灯的刷新任务负责颜色转换。bmp_vram() 已包含可视区偏移。 */
 static inline uint8_t *film_canvas(void)
 {
-#ifdef CONFIG_6D2
     _Static_assert(FOS_W == 720 && FOS_H == 480 && BMPPITCH == 960, "6D2 LCD");
     uint8_t *p = bmp_vram();
     /* 核心把偏移量加到画布基址上，分配失败时也可能返回偏移量本身。 */
     return (uintptr_t)p > BMP_HDMI_OFFSET ? p : NULL;
-#else
-    return bmp_vram_real();
-#endif
 }
 
 static inline void film_request_refresh(void)
 {
-#ifdef CONFIG_6D2
     __asm__ volatile(".arch armv7-a\n dmb ish\n .arch armv5te" ::: "memory");
     __atomic_store_n(&ml_refresh_display_needed, 1, __ATOMIC_RELAXED);
-#endif
 }
 
 /* 6D2 禁用斑马纹时，普通刷新跳过透明像素。仅在撤下拍摄信息时
  * 调用魔灯自身的图层清除接口，再由索引画布还原保留的内容。 */
 static void film_hud_removed(void)
 {
-#ifdef CONFIG_6D2
     if (DISPLAY_IS_ON) rgba_buffer_clear();
     film_request_refresh();
-#endif
 }
 
-#ifdef CONFIG_6D2
 /* 6D2 与佳能共用同一张 RGBA 图层。只走已有魔灯接口，屏幕几何不符、
  * 忙或未就绪时回到核心。仅在任务上下文调用，绝不在按键回调中合成。 */
 extern int XimrExe(void *);
@@ -1617,7 +1583,11 @@ static void ui_overdrawn_check(int at_once)
     int now = get_ms_clock();
     if (now - last < 50 && !at_once) return;
     last = now;
+#ifdef CONFIG_6D2
     uint8_t *vram = film_canvas();
+#else
+    uint8_t *vram = bmp_vram_real();
+#endif
     if (!vram || !DISPLAY_IS_ON) return;
     int y0, y1;
     if (vram_moved(vram))
@@ -1638,7 +1608,11 @@ static void ui_overdrawn_check(int at_once)
 
 void fos_port_present(const uint8_t *rows, int pitch, int y0, int y1)
 {
+#ifdef CONFIG_6D2
     uint8_t *vram = film_canvas();
+#else
+    uint8_t *vram = bmp_vram_real();
+#endif
     if (!vram || !DISPLAY_IS_ON)
         return;
     y0 = COERCE(y0, 0, FOS_H);
@@ -1666,8 +1640,6 @@ void fos_port_present(const uint8_t *rows, int pitch, int y0, int y1)
         film_publish_palette();
         return;
     }
-#endif
-#ifdef CONFIG_6D2
     if (ui_running && !photo_mode && !lv)
     {
         if (!lcd_alloc_tried && film_rgb() && winsys_sem && !ui_abort && !ml_shutdown_requested)
@@ -1678,8 +1650,8 @@ void fos_port_present(const uint8_t *rows, int pitch, int y0, int y1)
         lcd_present(0);
         return;
     }
-#endif
     film_request_refresh();
+#endif
 }
 
 void fos_port_palette()
@@ -2274,12 +2246,7 @@ static int cam_lang()
         said = canon_lang;
         dbg("language: Canon's menu language is %d", canon_lang);
     }
-#ifdef CONFIG_6D2
-    /* R4.4 实验卡默认简体中文，手动选择的语言仍优先。 */
-    return FOS_LANG_ZHCN;
-#else
     return -1;
-#endif
 }
 
 int fos_port_get(int s)
@@ -2738,16 +2705,13 @@ static void hud_draw(int lit, int blink, int plate, int all, int only_stale)
     int counter_now = clean && (h.flash || h.need_wind || h.finished);
     if (counter_up && clean && !counter_now && put != 0) film_hud_removed();
     counter_up = counter_now;
-#endif
-#ifdef CONFIG_6D2
     if (plate && put != 0)
     {
         if (plate_allowed()) lcd_present(1);
         else hud_dirty = 1;
     }
-    else
+    else if (put != 0) film_request_refresh();
 #endif
-    if (put != 0) film_request_refresh();
 #if !FOS_LV_ONLY
     if (put < 0 && plate) plate_sums();
 #else
@@ -2761,7 +2725,9 @@ static void hud_clear()
     if (vram)
     {
         fos_hud_clear(vram, BMPPITCH, COERCE(hud_style, 0, FOS_HUD_STYLES - 1), &hud_pal);
+#ifdef CONFIG_6D2
         film_hud_removed();
+#endif
     }
     hud_all_stale();
 }
@@ -2920,7 +2886,9 @@ static void hud_step()
         if (vram && (display_idle() || (canon_held && lv)) && !ui_running)
         {
             fos_hud_plate_clear(vram, BMPPITCH, &hud_pal);
+#ifdef CONFIG_6D2
             film_hud_removed();
+#endif
         }
 #endif
         plate_drawn = 0;
@@ -3309,11 +3277,7 @@ static void iso_lock_step()
     if (now - wait_until < 0 || film_movie_mode() || get_halfshutter_pressed() || !job_state_ready_to_take_pic()) return;
     if (logged++ < 20) dbg("iso lock: raw ISO %d, back to the film's %d (raw %d)", lens_info.raw_iso, f->iso, want);
     lens_set_rawiso(want);
-#ifdef CONFIG_6D2
-    zh_post(Z_ISO,f->box_iso);
-#else
     NotifyBox(2000, "ISO locked to the film: %d", f->box_iso);
-#endif
     wait_until = now + 1000;
 #endif
 }
@@ -3335,65 +3299,6 @@ static void af_method_log()
 /* Everything runs from one task that waits for ML to finish booting, so
  * nothing touches Canon's GUI state before it exists: start screen first,
  * then frame logging and the HUD. */
-#ifdef CONFIG_6D2
-static void zh_message(char *text, int capacity, unsigned kind, int arg)
-{
-    switch (kind) {
-        case Z_LOG: snprintf(text,capacity,"胶卷日志写入失败 请检查存储卡"); break;
-        case Z_RAW: snprintf(text,capacity,"请在佳能菜单将画质设为 RAW"); break;
-        case Z_REVIEW: snprintf(text,capacity,"请在佳能菜单关闭图像确认"); break;
-        case Z_BOTH: snprintf(text,capacity,"请将画质设为 RAW 并关闭图像确认"); break;
-        case Z_JPEG: snprintf(text,capacity,"第%d张仅有 JPEG 无法冲洗 请改用 RAW",arg); break;
-        case Z_ISO: snprintf(text,capacity,"感光度已锁定为 ISO %d",arg); break;
-        default: snprintf(text,capacity,"字库缺失或损坏 请重新复制原版字库"); break;
-    }
-}
-static void zh_banner(uint8_t *pixels, int pitch, const char *text, int white, int black)
-{
-    uint8_t map[16];
-    for (int i=0; i<16; ++i) map[i]=i>=5 ? white : 0;
-    const struct fos_font *font=&fos_font_mdb;
-    int x=(FOS_W-fos_text_w(font,text,0))/2;
-    if (x<10) x=10;
-    for (int y=48; y<86; ++y) memset(pixels+y*pitch+10,black,FOS_W-20);
-    fos_text_map(pixels,pitch,FOS_W,86,font,x,74,text,map,0);
-}
-/* 仅使用已有的取景器绘图接口，按 720x480 可见区裁剪。 */
-static void zh_tick(void)
-{
-    static unsigned active, start;
-    static int shown;
-    unsigned now = (unsigned)get_ms_clock();
-    unsigned pending = zh_pending;
-    if (pending) {
-        zh_pending = 0;
-        active = fos_fonts_ready() ? pending : (Z_FONT << 24);
-        start = now;
-    }
-    if (!active) return;
-    unsigned kind = active >> 24;
-    int arg = active & 0xffffff;
-    unsigned duration = kind==Z_ISO ? 2000 : kind==Z_LOG ? 3000 : kind==Z_FONT || kind==Z_JPEG ? 5000 : 6000;
-    if (now-start >= duration || ui_running) {
-        active = 0;
-        if (shown && !ui_running && display_is_on()) redraw();
-        shown = 0;
-        return;
-    }
-    if (!display_is_on() || !display_idle() || film_movie_mode()) return;
-#ifdef CONFIG_6D2
-    if (film_busy()) return;
-#endif
-    uint8_t *pixels = bmp_vram();
-    if (!pixels || ui_running) return;
-    char text[112];
-    zh_message(text, sizeof(text), kind, arg);
-    zh_banner(pixels, BMPPITCH, text, COLOR_WHITE, COLOR_BLACK);
-    film_request_refresh();
-    shown = 1;
-}
-
-#endif
 static void filmroll_task()
 {
     while (!ml_started)
@@ -3412,9 +3317,6 @@ static void filmroll_task()
     TASK_LOOP
     {
         poll_frames();
-#ifdef CONFIG_6D2
-        zh_tick();
-#endif
 
         /* the roll has just been finished: once the camera is quiet, ask
          * whether to develop it now or load a new one first */
@@ -3442,11 +3344,11 @@ static void filmroll_task()
             af_method_log();
         }
 #if !FOS_LV_ONLY
-        else if (
 #ifdef CONFIG_6D2
-            !dialing &&
+        else if (!dialing && plate_overdrawn())
+#else
+        else if (plate_overdrawn())
 #endif
-            plate_overdrawn())
             hud_step();                     /* Canon drew over the plate: at once */
 #endif
         dbg_flush_step();                   /* the lines kept while Canon saved a frame (the 50D, #240) */

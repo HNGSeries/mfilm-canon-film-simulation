@@ -1463,21 +1463,22 @@ static void info_fade(int alpha, int xo)
 /* what draw_info shows, as one number: it draws again only when this changes */
 static int info_sig = -1;
 
+#ifdef CONFIG_6D2
 static float info_alpha(int place)
 {
-#ifdef CONFIG_6D2
     return clampf(1 - absf(pos.x - place) * 2.2f, 0, 1) * (1 - 0.16f * drop.x);
-#else
-    (void) place;
-    return 1 - drop.x;
-#endif
 }
+#endif
 
 static int info_now()
 {
     int place = (int) (pos.x + 100.5f) - 100;
     place = fos_clamp(place, 0, nlist - 1);
+#ifdef CONFIG_6D2
     int alpha = (int) (info_alpha(place) * 256);
+#else
+    int alpha = (int) ((1 - drop.x) * 256);
+#endif
     int roll = (int) (exp_roll.x * 64);
     return ((list[place] * 2 + is_fav(list[place])) * 257 + alpha) * 65 * FOS_NEXP + roll * FOS_NEXP + exp_sel;
 }
@@ -1490,7 +1491,11 @@ static void draw_info()
     int place = (int) (pos.x + 100.5f) - 100;
     place = fos_clamp(place, 0, nlist - 1);
     int ni = list[place];
+#ifdef CONFIG_6D2
     float a = info_alpha(place);
+#else
+    float a = 1 - drop.x;
+#endif
     a = a * a * (3 - 2 * a);
     int alpha = (int) (a * 256);
     int xo = 0;
