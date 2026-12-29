@@ -36,7 +36,7 @@ From the [latest release](../../releases/latest) (or the newest run under *Actio
 | Canon EOS 1100D / Rebel T3 / Kiss X50 | 1.0.5 | `mfilm-1100d-105-<version>.zip` |
 | Canon EOS 1200D / Rebel T5 / Kiss X70 | 1.0.2 | `mfilm-1200d-102-<version>.zip` |
 | Canon EOS 1300D / Rebel T6 / Kiss X80 | 1.1.0 | `mfilm-1300d-110-<version>_BETA.zip` |
-| Canon EOS M2 | 1.0.3 | `mfilm-eosm2-103-<version>_BETA.zip` |
+| Canon EOS M2 | 1.0.3 | `mfilm-eosm2-103-<version>.zip` |
 <!-- cameras:end -->
 
 The firmware must match exactly (MENU → last settings tab → *Firmware ver.*).
