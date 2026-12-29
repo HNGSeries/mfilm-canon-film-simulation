@@ -20,7 +20,8 @@ Install
   1. Check the camera's Canon firmware (MENU > the last settings tab > Firmware ver.).
      It must be the version in this zip's name. If not, update Canon's firmware first (on the
      1100D, Canon's newest is 1.0.6 and M-Film needs 1.0.5: on 1.0.6, go back to 1.0.5 with
-     Canon's 1.0.5 updater first).
+     Canon's 1.0.5 updater first; on the 650D, Canon's newest is 1.0.5 and M-Film needs 1.0.4:
+     update only to 1.0.4, not 1.0.5, #334).
   2. Format the card in the camera, then copy everything in this zip to its root. The card's top
      level must show autoexec.bin, ML-SETUP.FIR and the ML folder, not a folder with them inside
      (unzipping often makes one). Without the ML folder there, the update in step 3 stops with
