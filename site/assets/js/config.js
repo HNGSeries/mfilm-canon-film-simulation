@@ -55,15 +55,15 @@ window.MF_CONFIG = {
      Public since 2026-12-17 (0.1.0 Full since 2026-12-20, then 0.1.4 Full): one fixed release in this repo (made by .github/workflows/sony.yml from sony/),
      so its files are linked by name. The app's source stays private. */
   sony: {
-    version: '0.1.4 Full',
+    version: '0.1.0 Full',            // 0.1.4 once sony-v0.1.4 is published: version, tag and apk below
     public: true,
     release: 'HNGSeries/mfilm-canon-film-simulation',   // where the files are published
-    tag: 'sony-v0.1.4',
+    tag: 'sony-v0.1.0',
     files: {
       win: 'MFilm-Sony-Installer-Windows.zip',
       macArm: 'MFilm-Sony-Installer-Mac-Apple-Silicon.zip',
       macIntel: 'MFilm-Sony-Installer-Mac-Intel.zip',
-      apk: 'mfilm-sony-0.1.4.apk',
+      apk: 'mfilm-sony-0.1.0.apk',
       sums: 'SHA256SUMS.txt',
     },
     pmca: 'https://github.com/ma1co/Sony-PMCA-RE/releases/latest',   // pmca-console, for installing by hand
