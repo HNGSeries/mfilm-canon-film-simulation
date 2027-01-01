@@ -6,13 +6,18 @@ The camera side, version by version. The files for each are in the
 
 ## 0.3.1
 
-Fixes from reports, for every camera. Nothing new to press, and a roll develops to the same colour as in 0.3.0.
+Fixes from reports, for every camera, and a red band at the end of a roll. Nothing new to press, and a roll develops
+to the same colour as in 0.3.0.
 
 **Tried on a camera so far:** only the 700D's part (#253), as a test build on one tester's 700D. Everything else
 here has passed our tests on a computer and has not been tried on a camera yet: tell us how it goes on yours.
 
 On every camera:
 
+- **A red band at the end of a roll** ([#327](../../pull/327), by [cedric-r](https://github.com/cedric-r), and
+  [#344](../../pull/344)): END OF ROLL across the picture when the last frame is taken, and NOT ON THE ROLL for each
+  frame taken past it, which the darkroom does not develop. In all 25 languages, in every viewfinder style and on the
+  top plate; with *Settings → Viewfinder* off it is not drawn.
 - **Develop again keeps prints it can't make again** ([#323](../../pull/323)). In 0.3.0 it cleared a roll's prints
   first, also when some of its RAW files were no longer on the card, and those prints were lost. It is refused on
   such a roll now, and Delete roll says so before the prints go.

@@ -53,6 +53,7 @@ Magic Lantern from the card instead, over USB. How: M-FILM-README.txt, next to t
   Mac                     mlinstall.app (made for Intel Macs; on Apple silicon macOS runs it with Rosetta).
                           macOS can't check who made it: the first time, System Settings > Privacy &
                           Security > Open Anyway.
+                          Its Card tab doesn't work on a Mac: do that one step on Windows or Linux.
   Linux                   mlinstall-linux-x86_64.AppImage, or -arm64 on an ARM computer
 
 mlinstall is free software under the GNU GPL version 2 (LICENSE.txt). Its source, at this release and with

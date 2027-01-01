@@ -73,7 +73,7 @@ the frame will get: with a slow film, or an adapted lens stopped down, it can be
 
 ### New in 0.3
 
-**0.3.1** is fixes from reports: *Develop again* keeps prints it can't make again, the shelf keeps its canisters,
+**0.3.1** is fixes from reports, and a red band at the end of a roll: *Develop again* keeps prints it can't make again, the shelf keeps its canisters,
 and the 5D Mark III, 6D, 70D, 700D, 50D and 1300D each get one of their own. Most of it has not been tried on a
 camera yet ([what's new](CHANGELOG.md#031)).
 
@@ -372,7 +372,7 @@ Magic Lantern runs from the SD card and changes nothing permanent in the camera.
 **How do I uninstall M-Film and go back to Canon's camera?**
 Format the card in the camera. To stop the camera looking for Magic Lantern completely, run `ML-SETUP.FIR` again from *Firmware ver.* and choose to remove the boot flag.
 
-- **EOS 1300D:** connect to `mlinstall` and choose **Disable Boot Disk** instead.
+- **EOS 1300D:** connect to `mlinstall` and choose **Disable Custom Boot** instead.
 - **EOS M2:** **don't format the card** (it must keep its boot flags, and M-Film's zip has no `ML-SETUP.FIR`). Delete `autoexec.bin` and the `ML` folder from the card. To go back to the Magic Lantern you had before M-Film, copy back the files you kept when you installed it.
 
 Full steps: [TESTING.md — Remove it](TESTING.md#4-remove-it).

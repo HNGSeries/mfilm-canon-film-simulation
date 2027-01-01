@@ -44,16 +44,20 @@ Taking the card out
   builds, 4.4.6 and 4.4.7, and Canon's menu shows 1.1.0 for both. On 4.4.7 the screen stays black at
   power on: take the battery out, take this card out, and put the battery back. 4.4.7 isn't supported,
   so keep this card out of that camera. To stop it looking for a Magic Lantern card at all, connect it
-  to mlinstall and choose Disable Boot Disk:
+  to mlinstall and choose Disable Custom Boot:
   https://github.com/HNGSeries/mfilm-canon-film-simulation/blob/main/TESTING.md#4-remove-it
+  Check which one yours is before this card goes in: camera on, without this card, connected by USB. In
+  mlinstall (below) press Connect to Camera and read "Build version" in its log. 4.4.6: go on. 4.4.7, or
+  any other number: stop, M-Film doesn't start on it. This only reads from the camera.
   In step 2, copy everything but the folder mlinstall-for-your-computer. Step 3 is done from a computer
   instead, with mlinstall (by petabyt, GPL-2.0), which is in that folder: its README.txt says which file is
   for Windows, Mac or Linux.
-  a. Camera on, connected by USB. In mlinstall, wait until it finds the camera, then Enable Boot Disk
-     (Enable Custom Boot in some versions).
-  b. Camera off, card in the computer's reader. In mlinstall's card tab, Write card boot flags. This
-     needs administrator rights (Windows: Run as administrator; Mac and Linux: sudo), and writes to the
-     first card called EOS_DIGITAL it finds: have only that card plugged in.
+  a. Camera on, connected by USB. In mlinstall, Connect to Camera, then Enable Custom Boot (Enable Boot
+     Disk in some versions).
+  b. Camera off, card in the computer's reader. In mlinstall's Card tab, under Card Boot Flags, press
+     Enable. This needs administrator rights (Windows: Run as administrator; Linux: sudo), and writes to
+     the first card called EOS_DIGITAL it finds: have only that card plugged in. On a Mac, mlinstall 1.1.2
+     can't do this step: use a Windows or Linux computer for it.
   c. Card back in the camera, then step 4.
   More, with what to know first: https://github.com/HNGSeries/mfilm-canon-film-simulation/blob/main/TESTING.md#canon-eos-1300d
 
@@ -75,8 +79,8 @@ Update to a new version
   1. Finish the roll and develop it (in the camera or with Darkrooms).
   2. Copy your photos off the card (the DCIM folder).
   3. Format the card in the camera, and choose to remove Magic Lantern.
-  4. Install the new version as above, Firmware ver. > update included (on the 1300D: Write card
-     boot flags in mlinstall again).
+  4. Install the new version as above, Firmware ver. > update included (on the 1300D: step b
+     again).
   Your settings go back to their defaults.
 
 Develop on your computer: Darkrooms

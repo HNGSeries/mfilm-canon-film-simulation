@@ -635,6 +635,7 @@ function md(s) {
 function whatsNew() {
   const untried = `<span class="st alpha"><i></i>${T('Not tried on a camera yet', 'ยังไม่ได้ลองบนกล้องจริง')}</span>`;
   const items = [
+    [T('A red band at the end of a roll', 'แถบแดงเมื่อหมดม้วน'), 'v0.3.1', T('The picture says END OF ROLL at the last frame, and NOT ON THE ROLL for each one past it. In 25 languages.', 'ขึ้น “หมดม้วน” กลางภาพที่เฟรมสุดท้าย และ “ไม่อยู่ในม้วน” เมื่อถ่ายเลยไป มีครบ 25 ภาษา'), untried],
     [T('Develop again is safer', 'ล้างใหม่ได้ปลอดภัยขึ้น'), 'v0.3.1', T('A roll whose RAW files are not all on the card keeps its prints: they could not be made again.', 'ม้วนที่ไฟล์ RAW ไม่อยู่ครบในการ์ดจะเก็บรูปเดิมไว้ เพราะทำใหม่ไม่ได้'), untried],
     [T('The shelf keeps its canisters', 'กลักฟิล์มไม่หายจากชั้น'), 'v0.3.1', T('After a quick run along the shelf, a camera short of memory no longer shows names without canisters.', 'เลื่อนชั้นเร็ว ๆ บนกล้องที่หน่วยความจำเหลือน้อย กลักไม่หายเหลือแต่ชื่อแล้ว'), untried],
     [T('Fixes for six cameras', 'ตัวแก้ของกล้อง 6 รุ่น'), 'v0.3.1', T('5D Mark III, 6D, 70D: M-Film opens whatever the movie setting says. 700D: less flicker. 50D: the top plate comes back sooner. 1300D: its own button names. Only the 700D’s has been tried, on one tester’s camera.', '5D Mark III, 6D, 70D: เปิด M-Film ได้แม้กล้องบอกว่าตั้งโหมดวิดีโอ 700D: จอกะพริบน้อยลง 50D: ภาพฝาบนกล้องกลับมาเร็วขึ้น 1300D: ชื่อปุ่มตรงกับบนกล้อง ลองบนกล้องจริงแล้วแค่ของ 700D หนึ่งเครื่อง'), ''],
