@@ -347,7 +347,7 @@ Magic Lantern รันจากการ์ด SD ไม่ได้แก้�
 **ถอนการติดตั้งและกลับไปใช้กล้อง Canon แบบเดิมยังไง?**
 ฟอร์แมตการ์ดในกล้อง ถ้าไม่ให้กล้องมองหา Magic Lantern อีกเลย ให้รัน `ML-SETUP.FIR` อีกครั้งจาก *Firmware ver.* แล้วเลือกลบ boot flag
 
-- **EOS 1300D:** ต่อกล้องกับ `mlinstall` แล้วเลือก **Disable Boot Disk** แทน
+- **EOS 1300D:** ต่อกล้องกับ `mlinstall` แล้วเลือก **Disable Custom Boot** แทน
 - **EOS M2:** **ห้ามฟอร์แมตการ์ด** (การ์ดต้องเก็บ boot flag ไว้ และใน zip ของ M-Film ไม่มี `ML-SETUP.FIR`) ให้ลบ `autoexec.bin` กับโฟลเดอร์ `ML` ออกจากการ์ด ถ้าจะกลับไปใช้ Magic Lantern ตัวเดิมก่อนลง M-Film ให้ก๊อปไฟล์ที่สำรองไว้ตอนติดตั้งกลับลงไป
 
 ดูขั้นตอนเต็มได้ที่ [TESTING.md — Remove it](TESTING.md#4-remove-it)

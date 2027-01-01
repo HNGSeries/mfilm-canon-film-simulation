@@ -364,7 +364,7 @@ Magic Lantern runs from the SD card and changes nothing permanent in the camera.
 **How do I uninstall M-Film and go back to Canon's camera?**
 Format the card in the camera. To stop the camera looking for Magic Lantern completely, run `ML-SETUP.FIR` again from *Firmware ver.* and choose to remove the boot flag.
 
-- **EOS 1300D:** connect to `mlinstall` and choose **Disable Boot Disk** instead.
+- **EOS 1300D:** connect to `mlinstall` and choose **Disable Custom Boot** instead.
 - **EOS M2:** **don't format the card** (it must keep its boot flags, and M-Film's zip has no `ML-SETUP.FIR`). Delete `autoexec.bin` and the `ML` folder from the card. To go back to the Magic Lantern you had before M-Film, copy back the files you kept when you installed it.
 
 Full steps: [TESTING.md — Remove it](TESTING.md#4-remove-it).

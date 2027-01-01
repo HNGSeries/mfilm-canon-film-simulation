@@ -85,7 +85,7 @@ first: the M2's card must not be formatted, and neither camera uses *Firmware ve
 > If that happens, take the battery out, take the M-Film card out, and put the battery back: the camera
 > starts without Magic Lantern again. 4.4.7 isn't supported, so keep the M-Film card out of that camera.
 > To stop it looking for a Magic Lantern card at all, connect it to mlinstall and choose
-> **Disable Boot Disk** ([Remove it](#4-remove-it)).
+> **Disable Custom Boot** ([Remove it](#4-remove-it)).
 
 The 1300D has no `ML-SETUP.FIR`: Magic Lantern doesn't make one for it. Step 2 above is done from a
 computer instead, with [mlinstall](https://github.com/petabyt/mlinstall) (free, GPL), as Magic
@@ -93,20 +93,31 @@ Lantern's developers suggest. From 0.2.4 the 1300D's zip carries it, in the fold
 (Windows, Mac and Linux; its `README.txt` says which file is which): that folder doesn't go on the card ([magiclantern_simplified#325](https://github.com/reticulatedpines/magiclantern_simplified/issues/325)).
 Magic Lantern's 1300D port is new (October 2026) and marked experimental by its authors.
 
-1. Format a card in the camera and copy the zip's files to it, as in step 1, all but `mlinstall-for-your-computer`.
-2. Camera on, connected to the computer by USB. In mlinstall, wait until it finds the camera, then
-   **Enable Boot Disk** (*Enable Custom Boot* in some versions). This tells the camera to start Magic
-   Lantern from a card. It doesn't need administrator rights.
-3. Camera off, card in the computer's reader. In mlinstall's card tab, **Write card boot flags**
-   (`EOS_DEVELOP` and `BOOTDISK`). This one needs administrator rights (Windows: *Run as
-   administrator*; Mac and Linux: `sudo`). It writes to the first card called `EOS_DIGITAL` it finds:
-   have only that card plugged in.
-4. Card back in the camera, camera on, then step 4 above.
+The buttons below are named as in mlinstall 1.1.2, the one in the zip; other versions may word them differently.
+
+1. **Check Canon's internal build first**, before any M-Film card goes in. Camera on, with no M-Film card in
+   it, connected to the computer by USB. In mlinstall's USB tab press **Connect to Camera**, and read the line
+   `Build version` in its log. Connecting only reads from the camera: nothing is installed yet.
+   - `Build version: 4.4.6 …`: this is the one M-Film is made for. Go on.
+   - `Build version: 4.4.7 …`, or any other number: **stop here.** M-Film doesn't start on it: the screen stays black.
+   - No `Build version` line, or `Failed to get build version`: don't go on by guessing. Press Disconnect and
+     connect again; if it still doesn't show, ask us in an [issue](../../issues) first.
+
+   Canon's own menu can't tell you this: it says 1.1.0 for both.
+2. Format a card in the camera and copy the zip's files to it, as in step 1 above, all but `mlinstall-for-your-computer`.
+3. Camera on, connected by USB again. In mlinstall, **Connect to Camera**, then **Enable Custom Boot** (*Enable
+   Boot Disk* in some versions). This tells the camera to start Magic Lantern from a card. It doesn't need
+   administrator rights.
+4. Camera off, card in the computer's reader. In mlinstall's **Card** tab, under *Card Boot Flags*, press
+   **Enable** (*Write card boot flags* in some versions; it writes `EOS_DEVELOP` and `BOOTDISK`). This one needs
+   administrator rights (Windows: *Run as administrator*; Linux: `sudo`). It writes to the first card called
+   `EOS_DIGITAL` it finds: have only that card plugged in. **On a Mac, mlinstall 1.1.2 can't do this step**
+   (its Card tab says so): do it on a Windows or Linux computer. The steps over USB work on a Mac.
+5. Card back in the camera, camera on, then set Canon's menu as in step 4 above.
 
 Good to know before you start:
 - **Two builds called 1.1.0** (the note above). Magic Lantern can't tell them apart yet, so it starts on
-  4.4.7 too and hangs there. If yours starts and shows the film shelf, it is most likely 4.4.6: tell us,
-  and attach `ML/FILMROLL.LOG`.
+  4.4.7 too and hangs there: step 1 is the only check before the card goes in.
 - **Loading a roll doesn't change the camera's settings here.** Magic Lantern can't change ISO, white
   balance or picture style on the 1300D yet, so set ISO yourself. The film's look comes when the roll is
   developed, in the camera or in Darkrooms.
@@ -134,7 +145,7 @@ Magic Lantern:
 2. Delete `autoexec.bin` and the `ML` folder from the card, then copy everything from the zip to its root.
 3. Card in, camera on: the film shelf should appear. Then step 4 above.
 
-If your M2 has never run Magic Lantern, mlinstall may set it up as on the 1300D (steps 2 and 3 there),
+If your M2 has never run Magic Lantern, mlinstall may set it up as on the 1300D (steps 3 and 4 there),
 but no one has tried it on an M2 yet. If you try, tell us what happened.
 
 Canon's newest firmware for the M2 is 1.0.4, and M-Film needs 1.0.3: stay on 1.0.3, don't update to 1.0.4.
@@ -289,8 +300,8 @@ which camera and firmware, and whether the card light stayed on.
 
 Format the card in the camera. To stop the camera looking for Magic Lantern at all, run
 `ML-SETUP.FIR` again from *Firmware ver.* and choose to remove the boot flag. On the 1300D, connect it to
-mlinstall and **Disable Boot Disk**. On the EOS M2, don't format the card: it has to keep its boot flags,
-and M-Film's zip has no `ML-SETUP.FIR` to put them back, or to remove the camera's boot flag (no one has
+mlinstall and **Disable Custom Boot** (*Disable Boot Disk* in some versions). On the EOS M2, don't format
+the card: it has to keep its boot flags, and M-Film's zip has no `ML-SETUP.FIR` to put them back, or to remove the camera's boot flag (no one has
 tried mlinstall on an M2 yet). Instead, delete `autoexec.bin` and the `ML` folder from the card and copy
 back what you kept in step 1 of [Canon EOS M2](#canon-eos-m2).
 
