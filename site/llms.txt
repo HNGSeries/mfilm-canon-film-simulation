@@ -9,7 +9,7 @@ The film looks are made in the style of real film stocks (Kodak Portra, Gold, Ek
 - [Which cameras run M-Film](https://mfilm.app/cameras.html): every Canon EOS, Canon PowerShot and Sony model, ready, beta or planned, with its firmware
 - [Install on Canon EOS](https://mfilm.app/install.html?cam=eos): Magic Lantern cameras such as the EOS M, 100D, 600D, 650D, 6D and 5D Mark III
 - [Install on Canon PowerShot](https://mfilm.app/install.html?cam=pshot): the G7 X Mark II with firmware 1.01 (ready: 79 films, touch, started from the card); the G7 X and G16 (ready: the same M-Film with all 79 films, buttons only); G5 X, G15, S110, G1 X, SX50 HS, G12 and S95 (beta for testers, a zip for each camera)
-- [Install on Sony](https://mfilm.app/install.html?cam=sony): a5000, a5100, a6000, a6500, a7 II and NEX-5R (used on real cameras); a6300 and NEX-5T (tried, with a known problem); the rest of the a7 and a7 II families, RX100 III-V, RX10 II-III, RX1R II, NEX-6 and HX60/HX90/HX400/WX500 (beta), with a one-click installer for Windows and Mac. Sony cameras without PlayMemories Camera Apps (a6400, a6600, a7 III, ZV-E10) can't run it
+- [Install on Sony](https://mfilm.app/install.html?cam=sony): a5000, a5100, a6000, a6300, a6500, a7 II, RX100 IV, NEX-5R and HX90V (used on real cameras); NEX-5T (tried, with a known problem); the rest of the a7 and a7 II families, RX100 III and V, RX10 II-III, RX1R II, NEX-6 and HX60/HX90/HX400/WX500 (beta), with a one-click installer for Windows and Mac. Sony cameras without PlayMemories Camera Apps (a6400, a6600, a7 III, ZV-E10) can't run it
 
 ## Films
 

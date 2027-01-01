@@ -15,7 +15,7 @@ export const K = { UP: 'up', DOWN: 'down', LEFT: 'left', RIGHT: 'right', ENTER: 
 
 const SHUTTERS = [[30, 1], [15, 1], [8, 1], [4, 1], [2, 1], [1, 1], [1, 2], [1, 4], [1, 8], [1, 15], [1, 30], [1, 60], [1, 125], [1, 250], [1, 500], [1, 1000], [1, 2000], [1, 4000]];
 const APERTURES = [350, 400, 450, 500, 560, 630, 710, 800, 900, 1000, 1100, 1300, 1400, 1600, 1800, 2000, 2200];
-const TESTED = ['ILCE-5000', 'ILCE-5100', 'ILCE-6000', 'ILCE-6500', 'ILCE-7M2', 'NEX-5R'];
+const TESTED = ['ILCE-5000', 'ILCE-5100', 'ILCE-6000', 'ILCE-6300', 'ILCE-6500', 'ILCE-7M2', 'NEX-5R', 'DSC-RX100M4', 'DSC-HX90V'];
 const STORE = 'mf-sony-sim';
 const MODE_TOAST_MS = 1500;
 
@@ -43,7 +43,7 @@ export class SonyApp extends EventTarget {
     this.st = loadState();
     this.m.storeState = this.st;
     this.m.displayInfo = body.model + ' \u00b7 web simulator';
-    // as in the app: "Beta" on the bodies nobody has confirmed (CameraBody.TESTED in 0.1.4)
+    // as in the app: "Beta" on the bodies nobody has confirmed (CameraBody.TESTED in 0.1.5)
     if (!TESTED.includes(body.model)) this.m.versionText += ' Beta';
     this.m.dBootLine = 'SONY \u00b7 FULL ' + this.m.versionText.toUpperCase();
     if (body.jpeg) this.m.storageFmt = 'fine';
