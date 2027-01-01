@@ -14,7 +14,7 @@ The camera side is free and open, for everyone.
 [![Buy the developer a coffee](https://img.shields.io/badge/Buy%20the%20developer%20a%20coffee-ffdd00?style=for-the-badge&logo=buymeacoffee&logoColor=black)](https://buy.stripe.com/7sY14p8d93QE5Ny5M58so02)
 
 [![License GPL-2.0](https://img.shields.io/badge/license-GPL--2.0-3b352f)](LICENSE)
-[![Cameras](https://img.shields.io/badge/cameras-15%20work%20%C2%B7%201%20with%20a%20problem%20%C2%B7%202%20in%20testing-3b352f)](#cameras)
+[![Cameras](https://img.shields.io/badge/cameras-16%20work%20%C2%B7%202%20with%20a%20problem-3b352f)](#cameras)
 [![Films](https://img.shields.io/badge/films-79-3b352f)](FILMS.md)
 
 [![Instagram](https://img.shields.io/badge/Instagram-%40mfilm.official-3b352f?logo=instagram&logoColor=white)](https://www.instagram.com/mfilm.official/)
@@ -72,6 +72,10 @@ the frame will get: with a slow film, or an adapted lens stopped down, it can be
 (Not on the 600D, 1100D and 1300D: Magic Lantern can't set it there.)
 
 ### New in 0.3
+
+**0.3.1** is fixes from reports, and a red band at the end of a roll: *Develop again* keeps prints it can't make again, the shelf keeps its canisters,
+and the 5D Mark III, 6D, 70D, 700D, 50D and 1300D each get one of their own. Most of it has not been tried on a
+camera yet ([what's new](CHANGELOG.md#031)).
 
 **0.3.0** is Film OS 2: a faster shelf and darkroom, the film OS in 25 languages (*Settings → Language*), and
 on the EOS M, M-Film Core, which starts straight into M-Film with no Magic Lantern menu
@@ -170,6 +174,10 @@ asks, and remembers) or in *Settings → Print size*:
 - **Basic:** shoot, then develop. Stop early with *Finish roll* on the roll's page (the first row of Home).
 - **Realistic:** like a real film camera. Rewind the roll before it can be developed.
 - Either way the roll is the same on the card, so Darkrooms reads both.
+- **End of roll:** the viewfinder and the top plate show a red band across the picture when the last
+  frame is taken, and again for each frame taken past the end, which the roll does not hold and the
+  darkroom does not develop. Magic Lantern's beep is a stub on the cameras it has no beeper for, so
+  the band is what says it there.
 
 ### On a DSLR: a top plate
 
@@ -252,17 +260,17 @@ still wrong. If you have one marked *needs a tester*, you can help: [TESTING.md]
 | Canon EOS 550D / Rebel T2i / Kiss X4 | 1.0.9 | ✅ **Works** | Works since 0.1.5, the film OS as a module, darkroom included ([#48](../../issues/48), [#50](../../issues/50)). | `mfilm-550d-109-<version>.zip` |
 | Canon EOS 600D / Rebel T3i / Kiss X5 | 1.0.2 | ✅ **Works** | Starts and shoots since 0.1.5, the film OS as a module ([#46](../../issues/46)). On a tester's 600D the in-camera darkroom develops at all three sizes, Large at about a minute a frame, and every viewfinder HUD draws in LiveView ([#153](../../issues/153)). Shoot with Image quality RAW. | `mfilm-600d-102-<version>.zip` |
 | Canon EOS 650D / Rebel T4i / Kiss X6i | 1.0.4 | ✅ **Works** | Works with the film OS as a module, darkroom included ([#54](../../issues/54)). From 0.1.3 to 0.1.5 the plain zip came without the darkroom (with it built in, the 650D doesn't start: [#34](../../issues/34)): in 0.1.5, take the `-module.zip`. Canon's newest firmware for it is 1.0.5, and M-Film needs 1.0.4: don't update to 1.0.5 ([#334](../../issues/334)). | `mfilm-650d-104-<version>.zip` |
-| Canon EOS 700D / Rebel T5i / Kiss X7i | 1.1.5 | ⚠️ Tried, known problem | 0.1.5's module build works on a tester's 700D, darkroom included ([#19](../../issues/19)), but M-Film's and Canon's menus still glitch over each other; 0.1.6 holds Canon's screen as the film OS opens, and as it closes back to the HUD. A test build that keeps it also while the display goes off, and as LiveView starts, held it over three shots on a tester's 700D ([#286](../../issues/286)); it is in the release after 0.3.0 ([#253](../../issues/253)): reports wanted. From 0.1.3 to 0.1.5 the plain zip came without the darkroom: in 0.1.5, take the `-module.zip`. | `mfilm-700d-115-<version>_BETA.zip` |
+| Canon EOS 700D / Rebel T5i / Kiss X7i | 1.1.5 | ⚠️ Tried, known problem | 0.1.5's module build works on a tester's 700D, darkroom included ([#19](../../issues/19)), but M-Film's and Canon's menus still glitch over each other; 0.1.6 holds Canon's screen as the film OS opens, and as it closes back to the HUD. A test build that keeps it also while the display goes off, and as LiveView starts, held it over three shots on a tester's 700D ([#286](../../issues/286)); it is in 0.3.1 ([#253](../../issues/253)): reports wanted. From 0.1.3 to 0.1.5 the plain zip came without the darkroom: in 0.1.5, take the `-module.zip`. | `mfilm-700d-115-<version>_BETA.zip` |
 | Canon EOS 1100D / Rebel T3 / Kiss X50 | 1.0.5 | ✅ **Works** | Works on testers' 1100Ds ([#81](../../issues/81), [#109](../../issues/109)): shooting, the frame count in LiveView (the optical viewfinder has nowhere to show one) and the in-camera darkroom at all three sizes, at about 11, 24 and 37 seconds a frame for Small, Medium and Large. Canon's newest firmware for it is 1.0.6, and M-Film needs 1.0.5: on 1.0.6, go back with Canon's 1.0.5 updater first ([#81](../../issues/81)), or *Firmware ver.* → update can stay on *Loading* ([TESTING.md](TESTING.md#if-firmware-ver--update-stays-on-loading)). | `mfilm-1100d-105-<version>.zip` |
 | Canon EOS 1200D / Rebel T5 / Kiss X70 | 1.0.2 | ✅ **Works** | New in 0.2.5, on Magic Lantern's 1200D (1.0.2) port, rebased onto the base (not in Magic Lantern yet). Works on testers' 1200Ds: it starts into the film OS ([#187](../../issues/187)), and with 0.3.0 a roll was shot and developed in the camera ([#319](../../issues/319)). LiveView isn't tried yet. | `mfilm-1200d-102-<version>.zip` |
-| Canon EOS 1300D / Rebel T6 / Kiss X80 | 1.1.0 | 🧪 Builds, needs a tester | **Only Canon's internal build 4.4.6 of firmware 1.1.0.** Canon shipped 1.1.0 as at least two internal builds, 4.4.6 and 4.4.7, and Canon's menu shows 1.1.0 for both. Magic Lantern's 1300D port is made for 4.4.6: on 4.4.7 the screen stays black at power on and nothing is written to the card ([#299](../../issues/299)). If that happens, take the battery out, take the M-Film card out, and put the battery back: the camera starts without Magic Lantern again. 4.4.7 isn't supported, so keep the M-Film card out of that camera. To stop it looking for a Magic Lantern card at all, connect it to mlinstall and choose **Disable Boot Disk** (TESTING.md, Remove it). New in 0.2.1, on Magic Lantern's own 1300D port, which is new and experimental. Installed with mlinstall over USB, not a firmware update ([TESTING.md](TESTING.md#canon-eos-1300d)). Loading a roll doesn't set ISO, white balance or picture style here: Magic Lantern can't change Canon's settings on the 1300D yet, so the look comes when the roll is developed. Set the camera's white balance to Daylight yourself (Tungsten for a tungsten film): the darkroom develops with the white balance the camera was on. The first tester's 1300D froze at power on with 0.2.1 and 0.2.3: Magic Lantern's 1300D port asked for a lock it hadn't made yet ([#85](../../issues/85)). Their fix is in 0.2.4: with it the film shelf, rolls in the viewfinder and LiveView, and the in-camera darkroom all worked on their camera. Take 0.2.4 or later and say if it works on yours. | `mfilm-1300d-110-<version>_BETA.zip` |
-| Canon EOS M2 | 1.0.3 | 🧪 Builds, needs a tester | New, on a port of Magic Lantern to the M2 made by its community, which isn't in Magic Lantern's own source and hasn't been tried with M-Film yet. Canon's newest firmware for it is 1.0.4, and M-Film needs 1.0.3: stay on 1.0.3, don't update to 1.0.4. The zip has no `ML-SETUP.FIR`, so *Firmware ver.* → update can't set the camera to start Magic Lantern: for now it's for M2s that already start Magic Lantern from a card ([TESTING.md](TESTING.md#canon-eos-m2)). mlinstall may set this up, as on the 1300D, but no one has tried it on an M2 yet. Try it and say if it starts. | `mfilm-eosm2-103-<version>_BETA.zip` |
+| Canon EOS 1300D / Rebel T6 / Kiss X80 | 1.1.0 | ⚠️ Tried, known problem | **Only Canon's internal build 4.4.6 of firmware 1.1.0.** Canon shipped 1.1.0 as at least two internal builds, 4.4.6 and 4.4.7, and Canon's menu shows 1.1.0 for both. Magic Lantern's 1300D port is made for 4.4.6: on 4.4.7 the screen stays black at power on and nothing is written to the card ([#299](../../issues/299)). If that happens, take the battery out, take the M-Film card out, and put the battery back: the camera starts without Magic Lantern again. 4.4.7 isn't supported, so keep the M-Film card out of that camera. To stop it looking for a Magic Lantern card at all, connect it to mlinstall and choose **Disable Boot Disk** (TESTING.md, Remove it). New in 0.2.1, on Magic Lantern's own 1300D port, which is new and experimental. Installed with mlinstall over USB, not a firmware update ([TESTING.md](TESTING.md#canon-eos-1300d)). Loading a roll doesn't set ISO, white balance or picture style here: Magic Lantern can't change Canon's settings on the 1300D yet, so the look comes when the roll is developed. Set the camera's white balance to Daylight yourself (Tungsten for a tungsten film): the darkroom develops with the white balance the camera was on. The first tester's 1300D froze at power on with 0.2.1 and 0.2.3: Magic Lantern's 1300D port asked for a lock it hadn't made yet ([#85](../../issues/85)). Their fix is in 0.2.4: with it the film shelf, rolls in the viewfinder and LiveView, and the in-camera darkroom all worked on their camera, and a second owner has shot and developed whole rolls with 0.2.4 ([#243](../../issues/243)). Take 0.2.4 or later. | `mfilm-1300d-110-<version>_BETA.zip` |
+| Canon EOS M2 | 1.0.3 | ✅ **Works** | Works on an owner's M2 with firmware 1.0.3 ([#181](../../issues/181)): the film shelf, every button, LiveView and the in-camera darkroom. *Hide Canon's graphics* doesn't hold there: they come back at a half-press ([#182](../../issues/182)). It runs on a port of Magic Lantern to the M2 made by its community, which isn't in Magic Lantern's own source. Canon's newest firmware for it is 1.0.4, and M-Film needs 1.0.3: stay on 1.0.3, don't update to 1.0.4. The zip has no `ML-SETUP.FIR`, so *Firmware ver.* → update can't set the camera to start Magic Lantern: for now it's for M2s that already start Magic Lantern from a card ([TESTING.md](TESTING.md#canon-eos-m2)). mlinstall may set this up, as on the 1300D, but no one has tried it on an M2 yet. | `mfilm-eosm2-103-<version>.zip` |
 
 **Not yet:** 5D Mark IV, 5DS R, 7D Mark II, 77D, 80D, 200D, 750D, 850D, M50, R, R5, R6, RP, SX70 HS, SX740 HS (Magic Lantern itself is still experimental on these) · 7D (Magic Lantern's current source doesn't build it) · 800D, M6 (Magic Lantern has no port for it yet).
 <!-- cameras:end -->
 
 ✅ tried on the camera and works · ⚠️ tried, with a problem · 🧪 builds; waiting for someone to try it. From 0.2 the film OS is a module on every camera ([why](ml-dev/MEMORY.md)): one zip a camera. *0.2 not confirmed here yet*: the camera worked up to 0.1.6, with the film OS built in, and nobody has said yet whether 0.2's module starts on it. The card files are in each
-[release](../../releases/latest). From 0.2.5 a zip is named for the camera, its firmware and the version, `mfilm-eosm-202-0.2.5.zip`, with `_BETA` on the cameras not yet tried, or with a known problem (`mfilm-eosm2-103-0.2.5_BETA.zip`); 0.2.4's were `M-Film-0.2.4-camera-EOSM.202.zip`, and up to 0.2.3 a zip's name had no version in it: `M-Film-camera-EOSM.202.zip`. The list lives in [`ml-dev/cameras.txt`](ml-dev/cameras.txt); porting
+[release](../../releases/latest). From 0.2.5 a zip is named for the camera, its firmware and the version, `mfilm-eosm-202-0.2.5.zip`, with `_BETA` on the cameras not yet tried, or with a known problem (`mfilm-1300d-110-0.2.5_BETA.zip`); 0.2.4's were `M-Film-0.2.4-camera-EOSM.202.zip`, and up to 0.2.3 a zip's name had no version in it: `M-Film-camera-EOSM.202.zip`. The list lives in [`ml-dev/cameras.txt`](ml-dev/cameras.txt); porting
 notes in [PORTING.md](PORTING.md).
 
 ### Putting it on the camera
@@ -322,6 +330,8 @@ roll you shot with its film, and develops them at full resolution.
 | Rolls a day | 2, of up to 36 frames each, counted when developed (the same roll again that day doesn't count, nor does a roll that printed nothing) | as many as you like |
 | Every film, full size, EXIF, contact sheets | ✓ | ✓ |
 | *Fast*: every core at once | | ✓ |
+| Effects for each roll: halation, light leaks, grain, blur | | ✓ |
+| Export with borders, for Instagram | ✓ | ✓ |
 | Price | free, with a Google account | **US$2.99 a month** or **US$14.99 once** (checkout shows your currency), updates included |
 
 The camera's own darkroom stays free and unlimited. Darkrooms goes with your **Google account**: no key to type in or keep.
@@ -363,7 +373,7 @@ Magic Lantern runs from the SD card and changes nothing permanent in the camera.
 **How do I uninstall M-Film and go back to Canon's camera?**
 Format the card in the camera. To stop the camera looking for Magic Lantern completely, run `ML-SETUP.FIR` again from *Firmware ver.* and choose to remove the boot flag.
 
-- **EOS 1300D:** connect to `mlinstall` and choose **Disable Boot Disk** instead.
+- **EOS 1300D:** connect to `mlinstall` and choose **Disable Custom Boot** instead.
 - **EOS M2:** **don't format the card** (it must keep its boot flags, and M-Film's zip has no `ML-SETUP.FIR`). Delete `autoexec.bin` and the `ML` folder from the card. To go back to the Magic Lantern you had before M-Film, copy back the files you kept when you installed it.
 
 Full steps: [TESTING.md — Remove it](TESTING.md#4-remove-it).

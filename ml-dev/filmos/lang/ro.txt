@@ -1365,3 +1365,15 @@ Film de cinema de noapte, albastru tungsten
 
 Kodak's new cine daylight stock
 Noul film de cinema de zi al Kodak
+
+END OF ROLL
+Sfârșitul rolei
+
+%d frames · rewind or finish the roll
+%d cadre · derulează sau termină rola
+
+NOT ON THE ROLL
+Nu e pe rolă
+
+past the last frame · this one is not developed
+după ultimul cadru · nu se developează
