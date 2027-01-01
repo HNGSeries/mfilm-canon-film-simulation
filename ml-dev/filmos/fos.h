@@ -143,6 +143,8 @@ enum
     FS_CAF,             /* read only: 1 while Canon's Continuous AF can move the lens (LiveView, the lens on AF,
                            Continuous AF on in Canon's menu); with no picture to focus on, as while a roll
                            develops, the lens hunts (#295) */
+    FS_NO_LV,           /* read only: 1 with LiveView off on a camera whose screen then has nothing of Canon's worth
+                           showing through ours: its picture layer is left as it was and can be noise */
     FS_COUNT
 };
 #define FOS_SCR_STEPS 6
