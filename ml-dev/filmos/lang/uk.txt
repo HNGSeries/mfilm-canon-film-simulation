@@ -1370,10 +1370,10 @@ END OF ROLL
 Кінець плівки
 
 %d frames · rewind or finish the roll
-%d кадрів · перемотайте або завершіть плёнку
+Кадрів: %d · перемотайте або завершіть плівку
 
 NOT ON THE ROLL
-Не на плёнці
+Не на плівці
 
 past the last frame · this one is not developed
 за останнім кадром · не проявиться

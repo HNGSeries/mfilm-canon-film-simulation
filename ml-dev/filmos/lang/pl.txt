@@ -1370,7 +1370,7 @@ END OF ROLL
 Koniec rolki
 
 %d frames · rewind or finish the roll
-%d klatek · zwiń lub zakończ rolkę
+Klatek: %d · zwiń lub zakończ rolkę
 
 NOT ON THE ROLL
 Nie ma na rolce
