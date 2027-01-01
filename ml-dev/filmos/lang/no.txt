@@ -1365,3 +1365,15 @@ Kino-nattfilm, tungsten-blått
 
 Kodak's new cine daylight stock
 Kodaks nye kino-dagslysfilm
+
+END OF ROLL
+Rullen er slutt
+
+%d frames · rewind or finish the roll
+%d bilder · spol tilbake eller avslutt rullen
+
+NOT ON THE ROLL
+Ikke på rullen
+
+past the last frame · this one is not developed
+etter siste bilde · dette fremkalles ikke

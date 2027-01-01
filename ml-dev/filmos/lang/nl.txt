@@ -1365,3 +1365,15 @@ Cine-nachtfilm, kunstlichtblauw
 
 Kodak's new cine daylight stock
 Kodaks nieuwe cine-daglichtfilm
+
+END OF ROLL
+Einde rolletje
+
+%d frames · rewind or finish the roll
+%d opnamen · spoel terug of rond af
+
+NOT ON THE ROLL
+Niet op het rolletje
+
+past the last frame · this one is not developed
+na de laatste opname · wordt niet ontwikkeld

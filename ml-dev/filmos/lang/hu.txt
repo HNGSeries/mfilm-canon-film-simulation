@@ -1365,3 +1365,15 @@ Mozis éjszakai film, műfényes kék
 
 Kodak's new cine daylight stock
 A Kodak új nappali mozifilmje
+
+END OF ROLL
+Tekercs vége
+
+%d frames · rewind or finish the roll
+%d kocka · csévéld vissza vagy fejezd be
+
+NOT ON THE ROLL
+Nincs a tekercsen
+
+past the last frame · this one is not developed
+az utolsó kocka után · ezt nem hívja elő
