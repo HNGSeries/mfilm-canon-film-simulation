@@ -157,7 +157,7 @@
       <p data-i18n="ig.6.d2">Magic Lantern's installer appears and says when it's done (a few seconds). Switch the camera off.</p>
       </div>
       <div data-setup="usb" hidden>
-      <p data-i18n="ig.6u.d">This camera has no installer on the card: it is done from a computer, with the free program mlinstall, over USB: it is in the zip, in the folder mlinstall-for-your-computer (that folder doesn't go on the card). It takes two clicks: Enable Boot Disk with the camera connected, then Write card boot flags with the card in the reader.</p>
+      <p data-i18n="ig.6u.d">This camera has no installer on the card: it is done from a computer, with the free program mlinstall, over USB: it is in the zip, in the folder mlinstall-for-your-computer (that folder doesn't go on the card). Check first, without the M-Film card in the camera: press Connect to Camera and read Build version. Only 4.4.6 works. On 4.4.7 or any other number, stop: the screen would stay black. Then it takes two clicks: Enable Custom Boot with the camera connected, and Enable under Card Boot Flags with the card in the reader (Windows or Linux: on a Mac mlinstall can't do this one).</p>
       <a class="btn ghost" href="https://github.com/HNGSeries/mfilm-canon-film-simulation/blob/main/TESTING.md#canon-eos-1300d" data-i18n="ig.6u.btn">The steps, with mlinstall →</a>
       </div>
       <div data-setup="m2" hidden>
@@ -191,7 +191,7 @@
       <p data-i18n="ig.h.4.a">On some cameras M-Film loads as a module after the camera starts, and it didn't load. The Modules tab says why on its line: tell us what it says.</p></details>
     <details><summary data-i18n="ig.h.5.q">How do I take it off?</summary>
       <p data-setup="fir" data-i18n="ig.h.5.a">Format the card in the camera. To stop the camera looking for Magic Lantern at all, run Firmware ver. → update again with the card in, and choose to remove the boot flag.</p>
-      <p data-setup="usb" hidden data-i18n="ig.h.5u.a">Format the card in the camera. To stop the camera looking for Magic Lantern at all, connect it to mlinstall and choose Disable Boot Disk.</p>
+      <p data-setup="usb" hidden data-i18n="ig.h.5u.a">Format the card in the camera. To stop the camera looking for Magic Lantern at all, connect it to mlinstall and choose Disable Custom Boot.</p>
       <p data-setup="m2" hidden data-i18n="ig.h.5m.a">Delete autoexec.bin and the ML folder from the card, then copy back what was on it before M-Film, which you kept in step 4. Don't format the card: it has to keep its boot flags, and M-Film's zip has no ML-SETUP.FIR to put them back, or to remove the camera's boot flag. No one has tried mlinstall on an M2 yet.</p></details>
     <p class="muted" data-i18n="ig.h.more">Still stuck? <a class="link" href="https://github.com/HNGSeries/mfilm-canon-film-simulation/issues/new/choose">Ask on GitHub</a>, with your camera and its firmware.</p>
   </section>
@@ -203,6 +203,6 @@
 <script src="assets/js/data.js?v=34"></script>
 <script src="assets/js/photofw.js?v=34"></script>
 <script src="assets/js/app.js?v=38"></script>
-<script type="module" src="assets/eos/install.js?v=30"></script>
+<script type="module" src="assets/eos/install.js?v=31"></script>
 </body>
 </html>
