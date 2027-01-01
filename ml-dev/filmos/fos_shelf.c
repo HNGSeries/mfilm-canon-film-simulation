@@ -83,6 +83,9 @@ static int sheet_drawn;             /* the last frame had the sheet on it */
 
 static char baked_clock[16];
 static void bake();
+#ifdef CONFIG_6D2
+static int shelf_pending;
+#endif
 
 /* the sample, full screen; changing what is shown goes through black, as
  * the prints do (fos_dark.c) */
@@ -436,7 +439,11 @@ static int shelf_list(int g, int film)
 /* the labels the shelf will show first, painted now rather than mid-glide */
 static void paint_around(int at)
 {
+#ifdef CONFIG_6D2
+    for (int d = 0; d <= 1; d++)
+#else
     for (int d = 0; d <= 2; d++)
+#endif
     {
         if (at + d < nlist) ui_can(list[at + d]);
         if (d && at - d >= 0) ui_can(list[at - d]);
@@ -590,6 +597,9 @@ static void contact_shadow(int cx, int y, int rx, int ry, int strength)
 
 void shelf_enter(int arg)
 {
+#ifdef CONFIG_6D2
+    shelf_pending=0;
+#endif
     exp_sel = fos_clamp(fos_port_get(FS_EXP), 0, FOS_NEXP - 1);
     exp_prev = exp_sel;
     exp_roll.x = 1; exp_roll.v = 0;
@@ -749,6 +759,14 @@ static int sample_update(int dt)
     switch (sm_state)
     {
         case SM_WAIT:
+#ifdef CONFIG_6D2
+            sm_load();
+            sm_palette(256);
+            sm_state = SM_SHOW;
+            sm_t = 0;
+            ui_damage_all();
+            return 1;
+#else
             /* once the screen is black in the film OS's colours, the picture */
             if (!sm_black) return 1;
             sm_load();
@@ -756,11 +774,23 @@ static int sample_update(int dt)
             sm_state = SM_IN;
             sm_t = 0;
             return 1;
+#endif
         case SM_IN:
             sm_palette(fos_clamp(sm_t * 256 / SM_FADE_MS, 0, 256));
             if (sm_t >= SM_FADE_MS) sm_state = SM_SHOW;
             return 1;
         case SM_OUT:
+#ifdef CONFIG_6D2
+            /* 连拨看样片时保留上一张，等下张像素和调色板都准备好再一起提交。 */
+            if (sm_next == SM_NEXT_LOAD)
+            {
+                sm_load();
+                sm_palette(256);
+                sm_state = SM_SHOW;
+                sm_t = 0;
+                return 1;
+            }
+#else
             sm_palette(fos_clamp(256 - sm_t * 256 / SM_FADE_MS, 0, 256));
             if (sm_t < SM_FADE_MS) return 1;
             if (sm_next == SM_NEXT_LOAD)
@@ -770,12 +800,14 @@ static int sample_update(int dt)
                 sm_t = 0;
                 return 1;
             }
-            /* back to the shelf's colours, on black, at the film shown last */
+#endif
             sm_state = SM_OFF;
             if (sm_have) fos_print_free(&sm_print);
             sm_have = 0;
+#ifndef CONFIG_6D2
             memset(cv->px, fos_ix(FC(RAMP_GRAY, 0)), FOS_W * FOS_H);
             fos_port_present(cv->px, FOS_W, 0, FOS_H);
+#endif
             fos_port_palette();
             pos.x = target; pos.v = 0;
             paint_around(target);
@@ -882,10 +914,15 @@ static void next_shelf(int dir)
     pos.x = target; pos.v = 0;
     drop.x = 1; drop.v = 0;
     drop_dir = dir;
+#ifdef CONFIG_6D2
+    /* 连续触摸或拨轮只为最后选中的分类准备背景。 */
+    shelf_pending = 1;
+#else
     /* no label is painted here: the canisters drop in out of the dark, the middle one
      * first, and each is painted in the frame that first shows it (draw_canisters).
      * Painting the seven of them before the first frame held the shelf's change back */
     bake();
+#endif
     ui_clobbered = 1;
 }
 
@@ -979,6 +1016,14 @@ void shelf_key(int k)
 
 int shelf_update(int dt)
 {
+#ifdef CONFIG_6D2
+    if (shelf_pending)
+    {
+        shelf_pending=0;
+        if (sm_state==SM_OFF) paint_around(target);
+        bake();
+    }
+#endif
     if (sm_state != SM_OFF) return sample_update(dt);
     int moving = 0;
     char clock[16];
@@ -995,11 +1040,25 @@ int shelf_update(int dt)
         ui_clobbered = 1;
     }
     float goal = target + (nudge ? nudge * 0.18f : 0);
+#ifdef CONFIG_6D2
+    /* 尾段低于一像素时仍要交付一次精确的停靠帧。 */
+    int glide = pos.x != goal || pos.v != 0;
+    spring_step(&pos, goal, dt, 3.15f, 0.90f);
+    if (absf(pos.x-goal)<0.004f && absf(pos.v)<0.22f) { pos.x=goal; pos.v=0; }
+    moving |= glide;
+#else
     moving |= spring_step(&pos, goal, dt, 2.1f, 0.86f);
+#endif
     if (nudge && absf(pos.x - goal) < 0.05f) nudge = 0;
     moving |= spring_step(&exp_roll, 1, dt, 3.2f, 0.9f);
     moving |= spring_step(&sheet, asking ? 1 : 0, dt, 3.0f, 0.95f);
+#ifdef CONFIG_6D2
+    int falling = drop.x != 0 || drop.v != 0;
+    spring_step(&drop, 0, dt, 3.5f, 0.91f);
+    moving |= falling;
+#else
     moving |= spring_step(&drop, 0, dt, 2.6f, 0.9f);
+#endif
     if (loading)
     {
         load_t += dt;
@@ -1108,6 +1167,9 @@ static void draw_canisters(float lift_mid, float spread, float fade_sides, int l
         {
             /* a new shelf: its canisters drop in from above (or rise from below), the far ones a little later */
             float t = clampf(drop.x * (1 + absf(d) * 0.25f), 0, 1);
+#ifdef CONFIG_6D2
+            t *= 0.16f;
+#endif
             dy -= (int) (t * DROP_REACH * drop_dir);
             light = (int) (light * (1 - t));
         }
@@ -1213,6 +1275,39 @@ static int shelf_shown(int g, int recent)
     return 0;
 }
 
+#ifdef CONFIG_6D2
+/* 复用实际排版的标签范围，收藏和最近出现时也跟随移动。 */
+static int touch_lo[NSHELVES], touch_hi[NSHELVES];
+void shelf_touch(int k, int x, int y)
+{
+    if (loading || asking || (sm_state != SM_OFF && sm_state != SM_SHOW)) return;
+    if (k == FK_TWO) { shelf_key(sm_state == SM_SHOW ? FK_PLAY : FK_DIAL_R); return; }
+    if (k == FK_HOLD || k == FK_SWIPE_R) { shelf_key(FK_WHEEL_L); return; }
+    if (k == FK_SWIPE_L) { shelf_key(FK_WHEEL_R); return; }
+    if (k == FK_SWIPE_U || k == FK_SWIPE_D)
+    {
+        if (sm_state == SM_OFF) shelf_key(k == FK_SWIPE_U ? FK_DIAL_R : FK_DIAL_L);
+        return;
+    }
+    if (k != FK_TAP) return;
+    if (!x || !y) { shelf_key(FK_WHEEL_R); return; }
+    if (sm_state == SM_OFF && y >= TABS_Y-24 && y <= TABS_Y+17)
+    {
+        for (int i=0; i<NSHELVES; i++)
+            if (x >= touch_lo[i] && x < touch_hi[i])
+            {
+                for (int n=0; n<NSHELVES && group != shelf_order[i]; n++) shelf_key(FK_DIAL_R);
+                return;
+            }
+        return;
+    }
+    if (sm_state == SM_OFF && (y < 76 || y > 424)) return;
+    if (x < 262) shelf_key(FK_WHEEL_L);
+    else if (x >= 458) shelf_key(FK_WHEEL_R);
+    else if (has_samples) shelf_key(FK_PLAY);
+}
+#endif
+
 static void draw_static(int alpha)
 {
     /* seven don't fit the row: with the samples, MENU's Back goes (MENU goes back on every screen) */
@@ -1240,10 +1335,17 @@ static void draw_static(int alpha)
     for (int k = 0; k < NSHELVES; k++)
     {
         int g = shelf_order[k];
+#ifdef CONFIG_6D2
+        touch_lo[k] = touch_hi[k] = 0;
+#endif
         if (!shelf_shown(g, recent)) continue;
         int w = fos_text_w(tf, shelf_name(g), 64);
         fos_text(cv, tf, tx, TABS_Y, shelf_name(g), g == group ? C_ACCENT : C_TEXT3, alpha, 64);
         if (g == group) fos_rrect(cv, tx + w / 2 - 8, TABS_Y + 6, 16, 3, 1, C_ACCENT, alpha);
+#ifdef CONFIG_6D2
+        touch_lo[k] = tx - 12;
+        touch_hi[k] = tx + w + 12;
+#endif
         tx += w + 30;
     }
     for (int i = 0; i < 3; i++)
@@ -1361,11 +1463,22 @@ static void info_fade(int alpha, int xo)
 /* what draw_info shows, as one number: it draws again only when this changes */
 static int info_sig = -1;
 
+#ifdef CONFIG_6D2
+static float info_alpha(int place)
+{
+    return clampf(1 - absf(pos.x - place) * 2.2f, 0, 1) * (1 - 0.16f * drop.x);
+}
+#endif
+
 static int info_now()
 {
     int place = (int) (pos.x + 100.5f) - 100;
     place = fos_clamp(place, 0, nlist - 1);
+#ifdef CONFIG_6D2
+    int alpha = (int) (info_alpha(place) * 256);
+#else
     int alpha = (int) ((1 - drop.x) * 256);
+#endif
     int roll = (int) (exp_roll.x * 64);
     return ((list[place] * 2 + is_fav(list[place])) * 257 + alpha) * 65 * FOS_NEXP + roll * FOS_NEXP + exp_sel;
 }
@@ -1378,7 +1491,11 @@ static void draw_info()
     int place = (int) (pos.x + 100.5f) - 100;
     place = fos_clamp(place, 0, nlist - 1);
     int ni = list[place];
+#ifdef CONFIG_6D2
+    float a = info_alpha(place);
+#else
     float a = 1 - drop.x;
+#endif
     a = a * a * (3 - 2 * a);
     int alpha = (int) (a * 256);
     int xo = 0;

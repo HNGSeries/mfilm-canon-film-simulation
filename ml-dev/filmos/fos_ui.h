@@ -13,8 +13,13 @@
 #define C_PANEL_HI  FC(RAMP_GRAY, 32)
 #define C_LINE      FC(RAMP_GRAY, 40)
 #define C_TEXT      FC(RAMP_GRAY, 240)
+#ifdef CONFIG_6D2
+#define C_TEXT2     FC(RAMP_GRAY, 198)
+#define C_TEXT3     FC(RAMP_GRAY, 155)
+#else
 #define C_TEXT2     FC(RAMP_GRAY, 170)
 #define C_TEXT3     FC(RAMP_GRAY, 112)
+#endif
 #define C_ACCENT    FC(RAMP_AMBER, 186)
 #define C_ACCENT2   FC(RAMP_AMBER, 120)
 #define C_RED       FC(RAMP_RED, 150)

@@ -30,7 +30,11 @@ static int cv_on_screen;                    /* the screen shows the canvas as it
 /* screen change in progress */
 static int tr_t, tr_len;                    /* the fade: tr_t counts up to tr_len (ms); 0 = none */
 static int go_shown;                        /* the screen gone to has reached the panel once */
+#ifdef CONFIG_6D2
+#define FADE_LEN 150
+#else
 #define FADE_LEN 320
+#endif
 static int leaving;                         /* 1 while the shutter opens on LiveView */
 static int leave_t;
 static int quit;
@@ -38,8 +42,16 @@ static int boot_then_leave;
 
 /* opening: the shutter closes over LiveView, then opens on us */
 static int enter_t;
+#ifdef CONFIG_6D2
+#define ENTER_LEN 180
+#else
 #define ENTER_LEN 420
+#endif
+#ifdef CONFIG_6D2
+#define LEAVE_LEN 140
+#else
 #define LEAVE_LEN 380
+#endif
 
 /* the toast */
 static char toast_msg[240];
@@ -608,7 +620,13 @@ void ui_go(int to, int arg, int how)
      * is off */
     int fades = fos_port_get(FS_FADE), fade = how == GO_FADE && fades;
     if (!fades && buf_snap) { fos_port_free(buf_snap); buf_snap = 0; }
+#ifdef CONFIG_6D2
+    /* 两种调色板的索引不能相混。回放页只在新图就绪后换页。 */
+    if (to==SCR_PRINTS || screen==SCR_PRINTS || screen==SCR_NONE) fade=0;
+    if (fade && !buf_snap) buf_snap = fos_port_alloc(2 * FOS_W * FOS_H);
+#else
     if (fade && !buf_snap) buf_snap = fos_port_alloc(FOS_W * FOS_H);
+#endif
     if (fade && buf_snap) memcpy(buf_snap, cv->px, FOS_W * FOS_H);
     else fade = 0;
     screen_from = screen;
@@ -655,8 +673,29 @@ void ui_leave()
 
 /* ---------------------------------------------------------------- the loop */
 
+#ifdef CONFIG_6D2
+extern void home_touch(int k, int x, int y);
+extern void shelf_touch(int k, int x, int y);
+#endif
 static void screen_key(int k)
 {
+#ifdef CONFIG_6D2
+    int action = k & 255;
+    if (action >= FK_TAP && action <= FK_SWIPE_D)
+    {
+        if (!ui_settled()) return;
+        int x = (k >> 9) & 1023, y = (k >> 19) & 511;
+        if (screen == SCR_HOME) home_touch(action,x,y);
+        else if (screen == SCR_SHELF) shelf_touch(action,x,y);
+        else if (screen == SCR_PAGE)
+        {
+            if (action == FK_TWO) page_key(FK_MENU);
+            else if (action == FK_TAP || action == FK_SWIPE_U) page_key(FK_WHEEL_R);
+            else if (action == FK_HOLD || action == FK_SWIPE_D) page_key(FK_WHEEL_L);
+        }
+        return;
+    }
+#endif
     /* the top dial is the wheel everywhere but on the shelf, where it changes shelves */
     if (screen != SCR_SHELF && (k == FK_DIAL_L || k == FK_DIAL_R))
         k = k == FK_DIAL_L ? FK_WHEEL_L : FK_WHEEL_R;
@@ -708,11 +747,26 @@ static void screen_draw()
 /* the fade between screens: the old one (the snapshot) sinks into the dark,
  * the new one rises from it, a row at a time straight into the presented
  * rows */
+#ifndef CONFIG_6D2
 static uint8_t row_buf[FOS_W];
 static uint8_t dim_lut[256];
+#endif
 
 static void present_transition(float t)
 {
+#ifdef CONFIG_6D2
+    /* 同色表画面直接交叉渐变，不经过黑场。只混合变化的像素。 */
+    int a=fos_clamp((int)(t*256),0,256);
+    uint8_t *out=buf_snap+FOS_W*FOS_H;
+    for (int y=0;y<FOS_H;y++)
+        for (int x=0;x<FOS_W;x++)
+        {
+            int i=y*FOS_W+x;
+            uint8_t from=buf_snap[i],to=cv->px[i];
+            out[i]=from==to || !a ? from : fos_glaze(from,to,a,x,y);
+        }
+    fos_port_present(out,FOS_W,0,FOS_H);
+#else
     int k = t < 0.45f ? (int) ((1 - t / 0.45f) * 256) : (int) (ease_out((t - 0.45f) / 0.55f) * 256);
     const uint8_t *src = t < 0.45f ? buf_snap : cv->px;
     for (int i = 0; i < 256; i++)
@@ -726,6 +780,7 @@ static void present_transition(float t)
             row_buf[x] = dim_lut[src[y * FOS_W + x]];
         fos_port_present(row_buf, FOS_W, y, y + 1);
     }
+#endif
 }
 
 static int ui_alloc()
@@ -845,7 +900,13 @@ void fos_ui_run(int open)
     toast_t = TOAST_LEN;
     screen = SCR_NONE;
     screen_from = SCR_NONE;
+#ifdef CONFIG_6D2
+    /* 机背保留旧画面直到新页可见，首帧直接交付整页。 */
+    enter_t = ENTER_LEN;
+    ui_damage_all();
+#else
     enter_t = 0;
+#endif
 
     /* what is under the shutter while it closes: LiveView */
     memset(buf_cv, IX_CLEAR, FOS_W * FOS_H);
@@ -879,7 +940,11 @@ void fos_ui_run(int open)
     while (!quit)
     {
         int now = fos_port_ms();
+#ifdef CONFIG_6D2
+        int dt = fos_clamp(now - last, 0, 105);
+#else
         int dt = fos_clamp(now - last, 0, 60);
+#endif
         last = now;
         /* the rest after the last animated frame, slept or taken by others */
         if (frame_end) { stat.rest_ms += now - frame_end; frame_end = 0; }
@@ -931,6 +996,9 @@ void fos_ui_run(int open)
             if (tr_len && tr_t < tr_len) { tr_t += dt; moving = 1; }
         }
 
+#ifdef CONFIG_6D2
+        if (leaving) break;
+#endif
         int in_tr = tr_len && tr_t < tr_len;
         int t_draw = fos_port_ms();
         int painted_first = ui_paint_ms;    /* labels painted before the drawing: the screen entered */
@@ -1014,7 +1082,11 @@ void fos_ui_run(int open)
         int painted_drawing = ui_paint_ms - painted_first, painted = labels_counted();
         if (moving || in_tr)
             frame_stats(t_present - t_draw - painted_drawing, painted, fos_port_ms() - t_present);
+#ifdef CONFIG_6D2
+        fos_port_sleep(moving || in_tr ? frame_rest(now) : 20);
+#else
         fos_port_sleep(moving || in_tr ? frame_rest(now) : 40);
+#endif
     }
     if (stat.frames || stat.open_ms || stat.labels) fos_port_stat(&stat);     /* the last part second */
     if (screen == SCR_SHELF) shelf_leave();

@@ -1695,6 +1695,14 @@ int prints_update(int dt)
     switch (pv_state)
     {
         case PV_WAIT:
+#ifdef CONFIG_6D2
+            pv_load();
+            pv_palette(256);
+            pv_state = PV_SHOW;
+            pv_t = pv_info_t = 0;
+            ui_damage_all();
+            return 1;
+#else
             if (!ui_settled()) return 1;
             pv_load();
             pv_palette(0);
@@ -1702,11 +1710,23 @@ int prints_update(int dt)
             pv_t = 0;
             pv_info_t = 0;
             return 1;
+#endif
         case PV_IN:
             pv_palette(fos_clamp(pv_t * 256 / FADE_MS, 0, 256));
             if (pv_t >= FADE_MS) pv_state = PV_SHOW;
             return 1;
         case PV_OUT:
+#ifdef CONFIG_6D2
+            if (pv_next == NEXT_LOAD)
+            {
+                pv_load();
+                pv_palette(256);
+                pv_state=PV_SHOW;
+                pv_t=0;
+                ui_damage_all();
+                return 1;
+            }
+#else
             pv_palette(fos_clamp(256 - pv_t * 256 / FADE_MS, 0, 256));
             if (pv_t < FADE_MS) return 1;
             if (pv_next == NEXT_LOAD)
@@ -1716,13 +1736,15 @@ int prints_update(int dt)
                 pv_t = 0;
                 return 1;
             }
-            /* back to the film OS's colours, on black */
+#endif
             pv_state = PV_NONE;
             pv_zoom_close();
             if (pv_have) fos_print_free(&pv_print);
             pv_have = 0;
+#ifndef CONFIG_6D2
             memset(cv->px, fos_ix(FC(RAMP_GRAY, 0)), FOS_W * FOS_H);
             fos_port_present(cv->px, FOS_W, 0, FOS_H);
+#endif
             fos_port_palette();
             memset(ui_bg, fos_ix(FC(RAMP_GRAY, 0)), FOS_W * FOS_H);
             pv_back();

@@ -201,11 +201,53 @@ void home_key(int k)
     ui_damage(LIST_Y0, LIST_Y1);
 }
 
+#ifdef CONFIG_6D2
+void home_touch(int k, int x, int y)
+{
+    if (k == FK_TAP && x && y)
+    {
+        if (x < LIST_X || x >= LIST_X + LIST_W) return;
+        for (int i=0; i<home_n; i++)
+            if (y >= home_y[i]+4 && y < home_y[i+1]-4)
+            {
+                home_sel = i;
+                home_open(home_rows[i]);
+                return;
+            }
+        return;
+    }
+    /* 无坐标时，短触只移动选中行，长触才打开。 */
+    if (k == FK_TAP || k == FK_SWIPE_U) home_key(FK_WHEEL_R);
+    else if (k == FK_SWIPE_D) home_key(FK_WHEEL_L);
+    else if (k == FK_HOLD) home_key(FK_SET);
+}
+#endif
+
+#ifdef CONFIG_6D2
+/* 一行约 60 像素。距离小于半像素时直接落位，提交最终一帧。 */
+static int menu_slide(struct spring *v, int target, int dt)
+{
+    if (v->x==target && v->v==0) return 0;
+    spring_step(v, target, dt, 5.6f, 0.86f);
+    float d=v->x-target;
+    if (d>-0.006f && d<0.006f && v->v>-0.7f && v->v<0.7f)
+    {
+        v->x=target;
+        v->v=0;
+    }
+    return 1;
+}
+#endif
+
 int home_update(int dt)
 {
     int moving = 0;
     home_t += dt;
+#ifdef CONFIG_6D2
+    if (menu_slide(&home_hl, home_sel, dt))
+#else
     if (spring_step(&home_hl, home_sel, dt, 3.4f, 0.82f))
+#endif
     {
         home_list = 1;
         ui_damage(LIST_Y0, LIST_Y1);
@@ -694,8 +736,16 @@ void page_key(int k)
 int page_update(int dt)
 {
     int dirty = 0;
+#ifdef CONFIG_6D2
+    if (menu_slide(&page_hl, page_sel, dt)) dirty |= D_LIST;
+#else
     if (spring_step(&page_hl, page_sel, dt, 3.6f, 0.82f)) dirty |= D_LIST;
+#endif
+#ifdef CONFIG_6D2
+    if (menu_slide(&page_scroll, page_top, dt)) dirty |= D_LIST;
+#else
     if (spring_step(&page_scroll, page_top, dt, 3.0f, 0.95f)) dirty |= D_LIST;
+#endif
     for (int i = 0; i < pages[page].n && i < P_KNOBS; i++)
         if (spring_step(&knob[i], knob_target(&pages[page].items[i]), dt, 4.0f, 0.75f))
             dirty |= D_LIST;
