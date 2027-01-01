@@ -260,28 +260,30 @@ static int text_on(const struct fos_font *f, int x, int y, const char *s, uint8_
  * Where the HUD is drawn straight onto the screen (the EOS M and the M2, and a DSLR whose memory
  * can't hold the off-screen band) nothing puts the picture back from under the band: there it is
  * steady while the warning is up, and wiped once when it goes. Where the HUD is put together
- * off-screen the band flashes: its off half is simply not drawn. */
+ * off-screen the band flashes: its off half is simply not drawn.
+ *
+ * end_band_wipe comes before the viewfinder is drawn and end_band after it: the classic one's focusing
+ * box stands in the band's rows, and a wipe after it would take the box too, until the next draw. */
+static void end_band_wipe(const struct fos_hud *h, const struct fos_hud_palette *p)
+{
+    if (h->warn || !end_up) return;
+    fill(0, END_Y, W, END_H, p->clear);     /* the band has gone: the picture again */
+    end_up = 0;
+    end_wipe = band_h != H;                 /* off-screen: the pass that copies the clear rows claims them */
+}
+
 static void end_band(const struct fos_hud *h, const struct fos_hud_palette *p)
 {
     const int whole = band_h == H;      /* straight onto the screen: the picture is not put back for us */
-    if (!h->warn)
-    {
-        if (end_up)
-        {
-            fill(0, END_Y, W, END_H, p->clear);     /* the band has gone: the picture again */
-            end_up = 0;
-            end_wipe = !whole;                      /* off-screen: the pass that copies the clear rows claims them */
-        }
-        return;
-    }
+    if (!h->warn) return;
     end_up = 1;
     end_wipe = 0;
     if (!whole && !h->blink) return;    /* the band's off half: the off-screen band is clear there */
     fill(0, END_Y, W, END_H, p->red);
     fill(0, END_Y, W, 3, p->dark_red);
     fill(0, END_Y + END_H - 3, W, 3, p->dark_red);
-    char line[96];
-    const char *title;
+    char line[128];                     /* bytes: a Thai letter is three */
+    const char *title, *under = line;
     if (h->warn == 1)
     {
         /* i18n: lg */
@@ -294,12 +296,14 @@ static void end_band(const struct fos_hud *h, const struct fos_hud_palette *p)
         /* i18n: lg */
         title = T("NOT ON THE ROLL");
         /* i18n: sm */
-        snprintf(line, sizeof(line), "%s", T("past the last frame " T_DOT " this one is not developed"));
+        under = T("past the last frame " T_DOT " this one is not developed");
     }
+    /* room above the title for the accents and the Thai and Chinese signs, taller than English's
+     * capitals: a row outside the band is not wiped with it */
     int w = fos_text_w(&fos_font_lg, title, 0);
-    text_on(&fos_font_lg, (W - w) / 2, END_Y + 20, title, p->black, p->red, 0);
-    w = fos_text_w(&fos_font_sm, line, 0);
-    text_on(&fos_font_sm, (W - w) / 2, END_Y + 58, line, p->black, p->red, 0);
+    text_on(&fos_font_lg, (W - w) / 2, END_Y + 35, title, p->black, p->red, 0);
+    w = fos_text_w(&fos_font_sm, under, 0);
+    text_on(&fos_font_sm, (W - w) / 2, END_Y + 65, under, p->black, p->red, 0);
 }
 
 /* the parts of screen row y the HUD draws on, as x0, x1 pairs: for the
@@ -491,6 +495,7 @@ static void hud_clean(const struct fos_hud *h, const struct fos_hud_palette *p)
 void fos_hud_draw_rows(uint8_t *buf, int pitch, int y0, int rows, const struct fos_hud *h, const struct fos_hud_palette *p)
 {
     band(buf, pitch, y0, rows, p);
+    end_band_wipe(h, p);
     switch (h->style)
     {
         case FOS_HUD_MINIMAL: hud_minimal(h, p); break;
