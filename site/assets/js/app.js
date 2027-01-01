@@ -631,10 +631,15 @@ function md(s) {
     .replace(/(^|[\s(,])#(\d+)/g, (_, p, n) => `${p}<a class="link" href="${repo}/issues/${n}">#${n}</a>`);
 }
 
-/* M-Film EOS v0.3.0: what a user gets (from the v0.2.6 to v0.3.0 release notes; "not tried on a camera" is their wording) */
+/* M-Film EOS v0.3.1: what a user gets (from the v0.2.6 to v0.3.1 release notes; "not tried on a camera" is their wording) */
 function whatsNew() {
   const untried = `<span class="st alpha"><i></i>${T('Not tried on a camera yet', 'ยังไม่ได้ลองบนกล้องจริง')}</span>`;
   const items = [
+    [T('A red band at the end of a roll', 'แถบแดงเมื่อหมดม้วน'), 'v0.3.1', T('The picture says END OF ROLL at the last frame, and NOT ON THE ROLL for each one past it. In 25 languages.', 'ขึ้น “หมดม้วน” กลางภาพที่เฟรมสุดท้าย และ “ไม่อยู่ในม้วน” เมื่อถ่ายเลยไป มีครบ 25 ภาษา'), untried],
+    [T('Develop again is safer', 'ล้างใหม่ได้ปลอดภัยขึ้น'), 'v0.3.1', T('A roll whose RAW files are not all on the card keeps its prints: they could not be made again.', 'ม้วนที่ไฟล์ RAW ไม่อยู่ครบในการ์ดจะเก็บรูปเดิมไว้ เพราะทำใหม่ไม่ได้'), untried],
+    [T('The shelf keeps its canisters', 'กลักฟิล์มไม่หายจากชั้น'), 'v0.3.1', T('After a quick run along the shelf, a camera short of memory no longer shows names without canisters.', 'เลื่อนชั้นเร็ว ๆ บนกล้องที่หน่วยความจำเหลือน้อย กลักไม่หายเหลือแต่ชื่อแล้ว'), untried],
+    [T('Fixes for six cameras', 'ตัวแก้ของกล้อง 6 รุ่น'), 'v0.3.1', T('5D Mark III, 6D, 70D: M-Film opens whatever the movie setting says. 700D: less flicker. 50D: the top plate comes back sooner. 1300D: its own button names. Only the 700D’s has been tried, on one tester’s camera.', '5D Mark III, 6D, 70D: เปิด M-Film ได้แม้กล้องบอกว่าตั้งโหมดวิดีโอ 700D: จอกะพริบน้อยลง 50D: ภาพฝาบนกล้องกลับมาเร็วขึ้น 1300D: ชื่อปุ่มตรงกับบนกล้อง ลองบนกล้องจริงแล้วแค่ของ 700D หนึ่งเครื่อง'), ''],
+    [T('A warning before developing', 'เตือนก่อนล้าง'), 'v0.3.1', T('It says when Continuous AF is on, and warns of a low battery from about 30%.', 'บอกเมื่อ Continuous AF เปิดอยู่ และเตือนแบตอ่อนตั้งแต่ราว 30%'), untried],
     [T('M-Film Core on the EOS M', 'M-Film Core บน EOS M'), 'v0.3.0', T('The EOS M starts straight into M-Film, with no Magic Lantern menu. Shelf 13.5 → 20-28 frames a second, a Medium print 72-89 s → 48-50 s a frame.', 'EOS M เปิดแล้วเข้า M-Film เลย ไม่มีเมนู Magic Lantern ชั้นฟิล์ม 13.5 → 20-28 เฟรมต่อวินาที ล้างรูป Medium 72-89 → 48-50 วินาทีต่อเฟรม'), ''],
     [T('25 languages', '25 ภาษา'), 'v0.3.0', T('Settings → Language: the EOS M’s menu languages, Thai, Chinese, Japanese, Korean and Arabic included.', 'Settings → Language: ตามภาษาเมนูของ EOS M รวมไทย จีน ญี่ปุ่น เกาหลี และอาหรับ'), ''],
     [T('Rewind from the Darkroom', 'กรอฟิล์มจากหน้า Darkroom'), 'v0.3.0', T('SET on the roll in the camera rewinds it; it then waits in the list to be developed.', 'กด SET ที่ม้วนในกล้องเพื่อกรอ แล้วม้วนนั้นรอล้างในรายการ'), ''],

@@ -4,6 +4,48 @@ The camera side, version by version. The files for each are in the
 [releases](https://github.com/HNGSeries/mfilm-canon-film-simulation/releases); Darkrooms has
 [its own](https://github.com/HNGSeries/Darkrooms-app/releases). [ภาษาไทย](CHANGELOG.th.md)
 
+## 0.3.1
+
+Fixes from reports, for every camera, and a red band at the end of a roll. Nothing new to press, and a roll develops
+to the same colour as in 0.3.0.
+
+**Tried on a camera so far:** only the 700D's part (#253), as a test build on one tester's 700D. Everything else
+here has passed our tests on a computer and has not been tried on a camera yet: tell us how it goes on yours.
+
+On every camera:
+
+- **A red band at the end of a roll** ([#327](../../pull/327), by [cedric-r](https://github.com/cedric-r), and
+  [#344](../../pull/344)): END OF ROLL across the picture when the last frame is taken, and NOT ON THE ROLL for each
+  frame taken past it, which the darkroom does not develop. In all 25 languages, in every viewfinder style and on the
+  top plate; with *Settings → Viewfinder* off it is not drawn.
+- **Develop again keeps prints it can't make again** ([#323](../../pull/323)). In 0.3.0 it cleared a roll's prints
+  first, also when some of its RAW files were no longer on the card, and those prints were lost. It is refused on
+  such a roll now, and Delete roll says so before the prints go.
+- **The newest roll is always in the Darkroom's list** ([#323](../../pull/323)): with more than 48 rolls on the card
+  it was left out. And a roll with a picture deleted before it was developed is no longer "3 OF 4 DEVELOPED" for ever.
+- **The shelf keeps its canisters** ([#336](../../pull/336)): after a quick run along it, a camera short of memory
+  could show the films' names without their canisters until M-Film was closed.
+- **Before developing** ([#295](../../issues/295), [#296](../../pull/296)): it says when Canon's Continuous AF is on,
+  which makes the lens hunt while a roll develops, and warns of a low battery from about 30% instead of 10%.
+- **Arabic** ([#296](../../pull/296)): a film's name such as 800T stays whole in a line read right to left.
+
+On some cameras:
+
+- **5D Mark III, 6D, 70D** ([#219](../../issues/219)): M-Film opens with LiveView off even if the camera says its
+  movie setting is on. On one 5D Mark III it never opened.
+- **700D** ([#253](../../issues/253)): M-Film keeps the screen while the display goes off and as LiveView starts.
+  It held over three shots on one tester's 700D ([#286](../../issues/286)). This is a part of the fix: Canon's screen can still
+  flash as a menu opens or closes.
+- **50D** ([#240](../../issues/240)): the top plate should come back at once after a shot, not when the card light
+  goes out.
+- **1300D** ([#243](../../issues/243)): the buttons go by the names printed on the camera, DISP and AV.
+- **Every camera but the EOS M** ([#320](../../issues/320)): when the card has lost the `.sym` file in
+  `ML/modules`, the message says so and how to put it back, instead of asking whether the battery was pulled.
+
+The EOS M2's and the 1200D's zips have no `_BETA` any more: their owners have shot and developed with M-Film
+([#181](../../issues/181), [#319](../../issues/319)). The 700D and the 1300D keep it. On a 1300D only Canon's
+internal build 4.4.6 of firmware 1.1.0 works; 4.4.7 stays black ([#299](../../issues/299)).
+
 ## 0.3.0
 
 Film OS 2: a faster shelf and darkroom, the film OS in 25 languages, and on the EOS M, M-Film Core.
