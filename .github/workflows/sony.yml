@@ -150,14 +150,14 @@ jobs:
           VER=$(echo "$apk" | sed -E 's/^mfilm-sony-(.*)\.apk$/\1/')
           case "$apk" in *beta*) pre=--prerelease; full= ;; *) pre=--prerelease=false; full=" Full" ;; esac
           notes=$(printf '%s\n' \
-            "M-Film Sony $VER$full (PlayMemories Camera Apps) for every Sony with PlayMemories Camera Apps M-Film knows: a5000, a6000, a5100, a6300, a6500, the a7 and a7 II families, RX100 III-V, RX10 II-III, RX1R II, NEX-5R/5T/6, HX60/HX90/HX400/WX500. Ready on the a5000, a5100, a6000, a6500, a7 II and NEX-5R; beta on the others. Installs over any earlier 0.1.x: rolls, prints and settings stay." \
+            "M-Film Sony $VER$full (PlayMemories Camera Apps) for every Sony with PlayMemories Camera Apps M-Film knows: a5000, a6000, a5100, a6300, a6500, the a7 and a7 II families, RX100 III-V, RX10 II-III, RX1R II, NEX-5R/5T/6, HX60/HX90/HX400/WX500. Ready on the a5000, a5100, a6000, a6300, a6500, a7 II, RX100 IV, NEX-5R and HX90V; beta on the others. Installs over any earlier 0.1.x: rolls, prints and settings stay." \
             "" \
             "Install guide: https://mfilm.app/install.html?cam=sony" \
             "" \
             "- One-click installer: MFilm-Sony-Installer-Windows.zip, -Mac-Apple-Silicon.zip, -Mac-Intel.zip. Unzip, open it, set the camera's USB Connection to MTP, plug it in." \
             "- By hand: $apk with pmca-console from Sony-PMCA-RE (https://github.com/ma1co/Sony-PMCA-RE/releases): pmca-console install -f $apk" \
             "" \
-            "Owners have shot with earlier versions on a real a5000, a5100, a6000, a6500, a7 II and NEX-5R; $VER itself has not run on a camera yet. The other cameras are supported by this build but not yet confirmed on a real one.")
+            "Owners have shot with earlier versions on a real a5000, a5100, a6000, a6300, a6500, a7 II, RX100 IV, NEX-5R and HX90V; $VER itself has not run on a camera yet. The other cameras are supported by this build but not yet confirmed on a real one.")
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" pub/* --clobber
             gh release edit "$TAG" --title "M-Film Sony ${TAG#sony-v}$full" --notes "$notes" $pre --latest=false
