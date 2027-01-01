@@ -65,8 +65,8 @@ const FAMILIES = {
     releaseKind: T('release', 'release'),
     repo: GH(CFG.sony.release) + '/releases/tag/' + CFG.sony.tag, public: true,
     sim: 'sony',
-    blurb: T(`An in-camera app for ${SONY_N} Sony bodies, with all 79 films. One-click installer for Windows and Mac. Used on a real a5000, a5100, a6000, a6500, a7 II and NEX-5R; the others are in beta.`,
-             `แอปในกล้องสำหรับ Sony ${SONY_N} รุ่น ฟิล์มครบ 79 แบบ มีโปรแกรมติดตั้งคลิกเดียวทั้ง Windows และ Mac ใช้บนกล้องจริงแล้วทั้ง a5000, a5100, a6000, a6500, a7 II และ NEX-5R ส่วนรุ่นอื่นเป็น Beta`),
+    blurb: T(`An in-camera app for ${SONY_N} Sony bodies, with all 79 films. One-click installer for Windows and Mac. Used on a real a5000, a5100, a6000, a6300, a6500, a7 II, RX100 IV, NEX-5R and HX90V; the others are in beta.`,
+             `แอปในกล้องสำหรับ Sony ${SONY_N} รุ่น ฟิล์มครบ 79 แบบ มีโปรแกรมติดตั้งคลิกเดียวทั้ง Windows และ Mac ใช้บนกล้องจริงแล้วทั้ง a5000, a5100, a6000, a6300, a6500, a7 II, RX100 IV, NEX-5R และ HX90V ส่วนรุ่นอื่นเป็น Beta`),
   },
 };
 
@@ -152,7 +152,7 @@ const SONY_SIM = [
   ['ILCE-7RM2', 'a7R II', 'ILCE-7', 'a7m2', [1600, 1123], [222, 495, 691, 521]],
   ['ILCE-7SM2', 'a7S II', 'ILCE-7', 'a7m2', [1600, 1123], [222, 495, 691, 521]],
   ['DSC-RX100M3', 'RX100 III', 'DSC-RX100M3', 'rx100m3', [1600, 929], [137, 136, 942, 709]],
-  ['DSC-RX100M4', 'RX100 IV', 'DSC-RX100M3', 'rx100m3', [1600, 929], [137, 136, 942, 709]],
+  ['DSC-RX100M4', 'RX100 IV', 'DSC-RX100M4', 'rx100m3', [1600, 929], [137, 136, 942, 709]],
   ['DSC-RX100M5', 'RX100 V', 'DSC-RX100M3', 'rx100m5', [1600, 922], [147, 134, 940, 704]],
   ['DSC-RX10M2', 'RX10 II', 'DSC-RX100M3', 'rx10m2', [1600, 1061], [240, 449, 714, 534]],
   ['DSC-RX10M3', 'RX10 III', 'DSC-RX100M3', 'rx10m3', [1600, 1117], [241, 481, 712, 534]],
@@ -160,10 +160,10 @@ const SONY_SIM = [
   ['NEX-5R', 'NEX-5R', 'NEX-5R', 'nex5r', [1600, 835], [178, 204, 897, 505]],
   ['NEX-5T', 'NEX-5T', 'NEX-5T', 'nex5t', [1600, 837], [184, 211, 884, 495]],
   ['NEX-6', 'NEX-6', 'NEX-6', 'nex6', [1600, 858], [245, 326, 810, 459]],
-  ['DSC-HX60V', 'HX60V', 'DSC-HX90V', 'hx60', [1600, 963], [218, 212, 899, 656]],
+  ['DSC-HX60V', 'HX60V', 'DSC-HX60', 'hx60', [1600, 963], [218, 212, 899, 656]],
   ['DSC-HX90V', 'HX90V', 'DSC-HX90V', 'hx90', [1600, 970], [170, 152, 954, 704]],
-  ['DSC-HX400V', 'HX400V', 'DSC-HX90V', 'hx400', [1600, 1190], [167, 497, 765, 566]],
-  ['DSC-WX500', 'WX500', 'DSC-HX90V', 'wx500', [1600, 958], [169, 151, 955, 697]],
+  ['DSC-HX400V', 'HX400V', 'DSC-HX60', 'hx400', [1600, 1190], [167, 497, 765, 566]],
+  ['DSC-WX500', 'WX500', 'DSC-HX60', 'wx500', [1600, 958], [169, 151, 955, 697]],
 ];
 
 const ST = {
@@ -271,7 +271,7 @@ function modelsOf(fam) {
 /* the playable cameras: the real film OS of the Canon EOS cameras (assets/sim/embed.js) and of the PowerShots
    (assets/sim/ps/embed.js), and the M-Film Sony app's screens (assets/sim/sony/embed.js). One per stage, put in when the stage is on screen (lazy) or at
    once, and taken out when the visitor picks another body or family */
-const SIMS = { wasm: '../sim/embed.js?v=35', pshot: '../sim/ps/embed.js?v=35', sony: '../sim/sony/embed.js?v=36' };
+const SIMS = { wasm: '../sim/embed.js?v=35', pshot: '../sim/ps/embed.js?v=35', sony: '../sim/sony/embed.js?v=37' };
 const simModules = {};
 const loadSim = kind => simModules[kind] || (simModules[kind] = import(SIMS[kind]));
 function unmountSim(host) {
