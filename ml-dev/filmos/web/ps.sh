@@ -7,7 +7,7 @@
 # in chdk/core there: the same sources, patch and settings as on the cameras (chdk/build_core.sh). ps.c is the port.
 # MFILM_CHDK: a clone of that repository. Without it CHDK_REV is fetched from GitHub, where it is public.
 set -euo pipefail
-CHDK_REV=f6735b2                # github.com/HNGSeries/mfilm-canon-film-simulation-CHDK: what the page plays
+CHDK_REV=2603237                # github.com/HNGSeries/mfilm-canon-film-simulation-CHDK: what the page plays
 CHDK_URL=https://github.com/HNGSeries/mfilm-canon-film-simulation-CHDK
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/../../.." && pwd)
