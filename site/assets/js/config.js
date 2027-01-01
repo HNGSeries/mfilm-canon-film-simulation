@@ -31,8 +31,8 @@ window.MF_CONFIG = {
     repo: 'HNGSeries/mfilm-canon-film-simulation-CHDK',
     /* The same M-Film for ten PowerShots, one zip for each, named after the camera (`file` in app.js's PSHOT).
        full: those an owner has used it on. beta: the others, a pre-release */
-    full: { version: '0.1.4 Full', tag: 'v0.1.4', file: cam => `MFilm-${cam}-0.1.4-Full.zip` },
-    beta: { version: '0.1.4 Beta', tag: 'v0.1.4-beta', file: cam => `MFilm-${cam}-0.1.4-Beta.zip` },
+    full: { version: '0.1.5 Full', tag: 'v0.1.5', file: cam => `MFilm-${cam}-0.1.5-Full.zip` },
+    beta: { version: '0.1.5 Beta', tag: 'v0.1.5-beta', file: cam => `MFilm-${cam}-0.1.5-Beta.zip` },
     chdkTrunk: 'https://mighty-hoernsche.de/trunk/',   // CHDK 1.7.0 (trunk) builds for each camera and firmware
   },
 
